@@ -1,0 +1,1 @@
+export const DEFAULT_FISCAL_YEAR = 2026;

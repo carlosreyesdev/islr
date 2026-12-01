@@ -1,0 +1,2 @@
+minimumReleaseAgeExclude:
+  - '@carlosreyesdev/ui@1.5.1'

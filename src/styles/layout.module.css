@@ -1,0 +1,131 @@
+.shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-inline: var(--cr-space-4);
+}
+
+.header {
+  border-bottom: var(--cr-border-width) solid var(--cr-border);
+  background-color: var(--cr-surface);
+}
+
+.headerInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cr-space-3) var(--cr-space-4);
+  padding-block: var(--cr-space-4);
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-1);
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.headerControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cr-space-3);
+  flex-shrink: 0;
+}
+
+.main {
+  flex: 1 0 auto;
+  padding-block: var(--cr-space-6);
+}
+
+.workspaceStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-6);
+}
+
+.cardHeaderRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cr-space-2) var(--cr-space-4);
+}
+
+.cardBodyStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-5);
+}
+
+.scopeList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--cr-space-3);
+}
+
+.scopeItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-1);
+  padding: var(--cr-space-4);
+  background-color: var(--cr-bg);
+  border: var(--cr-border-width) solid var(--cr-border);
+  border-radius: var(--cr-radius-control);
+  min-width: 0;
+}
+
+.scopeTitle {
+  font-family: var(--cr-font-label);
+  font-size: var(--cr-text-xs);
+  font-weight: var(--cr-font-bold);
+  color: var(--cr-accent-text);
+  letter-spacing: var(--cr-tracking-wide);
+}
+
+.footer {
+  padding-bottom: var(--cr-space-8);
+}
+
+.footerStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-4);
+}
+
+.footerMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cr-space-2) var(--cr-space-4);
+}
+
+@media (min-width: 768px) {
+  .container {
+    padding-inline: var(--cr-space-6);
+  }
+
+  .headerInner {
+    padding-block: var(--cr-space-5);
+  }
+
+  .main {
+    padding-block: var(--cr-space-8);
+  }
+
+  .scopeList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
