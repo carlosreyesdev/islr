@@ -2,6 +2,11 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { OFFICIAL_FISCAL_PARAMETERS } from '../domain/fiscal-parameters';
 import { calculateIslr } from '../domain/islr';
+import {
+  compareDeductionRegimes,
+  createInitialItemizedDeductionsDraft,
+  resolveItemizedDeductions,
+} from '../domain/itemized-deductions';
 import { utToBs } from '../domain/numeric';
 import { TaxResultSummaryCard } from './TaxResultSummaryCard';
 
@@ -94,5 +99,50 @@ describe('TaxResultSummaryCard', () => {
     expect(screen.getByText('Sin impuesto a pagar')).toBeInTheDocument();
     expect(screen.getByText(/no genera saldo a favor/i)).toBeInTheDocument();
     expect(screen.getByText('—')).toBeInTheDocument();
+  });
+
+  it('displays active regime mode badge and savings/suboptimal callouts when comparison is provided', () => {
+    const draft = createInitialItemizedDeductionsDraft('2026-03-06');
+    draft.housingType = 'mortgage';
+    draft.mortgage.amountDraft = '43000'; // 1,000 UT
+    draft.medicalServices.amountDraft = '11782'; // 274 UT -> total 1,274 UT
+    const resolved = resolveItemizedDeductions(draft, {
+      bcvSeries: null,
+      fiscalParameters: OFFICIAL_FISCAL_PARAMETERS,
+      globalReferenceRateBs: 66,
+      globalReferenceRateDate: '2026-03-10',
+    });
+
+    const autoComparison = compareDeductionRegimes({
+      fiscalParameters: OFFICIAL_FISCAL_PARAMETERS,
+      annualNetEnrichmentBs: utToBs(2774, OFFICIAL_FISCAL_PARAMETERS.utValueBs),
+      itemizedDeductions: resolved,
+      regimeSelection: 'auto',
+      dependentCount: 0,
+      credits: ZERO_CREDITS,
+      globalReferenceRateBs: 66,
+    });
+
+    const { rerender } = render(
+      <TaxResultSummaryCard result={autoComparison.activeResult} comparison={autoComparison} />,
+    );
+    expect(screen.getByText('Automático')).toBeInTheDocument();
+    expect(screen.getByTestId('summary-savings-callout')).toHaveTextContent('Bs. 2.580,00');
+
+    const manualSuboptimal = compareDeductionRegimes({
+      fiscalParameters: OFFICIAL_FISCAL_PARAMETERS,
+      annualNetEnrichmentBs: utToBs(2774, OFFICIAL_FISCAL_PARAMETERS.utValueBs),
+      itemizedDeductions: resolved,
+      regimeSelection: 'single',
+      dependentCount: 0,
+      credits: ZERO_CREDITS,
+      globalReferenceRateBs: 66,
+    });
+
+    rerender(
+      <TaxResultSummaryCard result={manualSuboptimal.activeResult} comparison={manualSuboptimal} />,
+    );
+    expect(screen.getByText('Manual')).toBeInTheDocument();
+    expect(screen.getByTestId('summary-suboptimal-callout')).toHaveTextContent('+Bs. 2.580,00');
   });
 });

@@ -8,6 +8,8 @@ import type { CrEmptyState } from '@carlosreyesdev/ui/empty-state';
 import type { CrHeading } from '@carlosreyesdev/ui/heading';
 import type { CrIconButton } from '@carlosreyesdev/ui/icon-button';
 import type { CrInput } from '@carlosreyesdev/ui/input';
+import type { CrProgress } from '@carlosreyesdev/ui/progress';
+import type { CrRadio, CrRadioGroup } from '@carlosreyesdev/ui/radio';
 import type { CrSegmentedControl } from '@carlosreyesdev/ui/segmented-control';
 import type { CrSpinner } from '@carlosreyesdev/ui/spinner';
 import type { CrStat } from '@carlosreyesdev/ui/stat';
@@ -73,6 +75,19 @@ declare module 'react' {
           'oncr-input'?: (event: CustomEvent<{ value: string }>) => void;
           'oncr-change'?: (event: CustomEvent<{ value: string }>) => void;
           'oncr-clear'?: (event: CustomEvent<void>) => void;
+        }
+      >;
+      'cr-progress': CrElementProps<CrProgress>;
+      'cr-radio': CrElementProps<
+        CrRadio,
+        {
+          'oncr-radio-select'?: (event: CustomEvent<{ value: string }>) => void;
+        }
+      >;
+      'cr-radio-group': CrElementProps<
+        CrRadioGroup,
+        {
+          'oncr-change'?: (event: CustomEvent<{ value: string }>) => void;
         }
       >;
       'cr-segmented-control': CrElementProps<

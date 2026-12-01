@@ -249,7 +249,10 @@ export function calculateIslr(input: IslrCalculationInput): IslrCalculationResul
       : utToBs(configuredDeductionUt, utValueBs);
 
   const appliedDeductionUt = roundUt(Math.min(annualNetEnrichmentUt, configuredDeductionUt));
-  const appliedDeductionBs = utToBs(appliedDeductionUt, utValueBs);
+  const appliedDeductionBs =
+    annualNetEnrichmentUt <= configuredDeductionUt
+      ? annualNetEnrichmentBs
+      : Math.min(annualNetEnrichmentBs, configuredDeductionBs);
 
   // Step 3: Taxable Net Enrichment (floored at 0)
   const taxableEnrichmentUt = roundUt(Math.max(0, annualNetEnrichmentUt - configuredDeductionUt));

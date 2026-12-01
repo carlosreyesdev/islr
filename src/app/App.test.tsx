@@ -126,4 +126,54 @@ describe('App shell', () => {
       setItemSpy.mockRestore();
     }
   });
+
+  it('mounts DeductionsSection between Income and Rebates and updates TaxResultSummaryCard reactively on regime switch', () => {
+    const { container } = render(<App />);
+
+    expect(screen.getByText('Desgravámenes (Art. 59 y 60)')).toBeInTheDocument();
+
+    const lumpSumInput = Array.from(
+      container.querySelectorAll<HTMLElement & { name?: string }>('cr-input'),
+    ).find((el) => el.name === 'lumpSumAmount');
+    expect(lumpSumInput).toBeDefined();
+
+    act(() => {
+      lumpSumInput?.dispatchEvent(
+        new CustomEvent('cr-input', { detail: { value: '119.282,00' }, bubbles: true }),
+      );
+    });
+
+    const educationInput = Array.from(
+      container.querySelectorAll<HTMLElement & { name?: string }>('cr-input'),
+    ).find((el) => el.name === 'education-amount');
+    expect(educationInput).toBeDefined();
+
+    // 1,274 UT = Bs. 54.782,00 -> Auto picks Itemized (tax Bs. 4.085,00)
+    act(() => {
+      educationInput?.dispatchEvent(
+        new CustomEvent('cr-input', { detail: { value: '54.782,00' }, bubbles: true }),
+      );
+    });
+
+    const summaryAside = screen.getByRole('complementary', {
+      name: 'Resumen del cálculo de ISLR',
+    });
+    expect(summaryAside).toHaveTextContent('Desgravamen detallado (1.274 UT)');
+    expect(summaryAside).toHaveTextContent('Bs. 4.085,00');
+
+    // Switch regime selector manually to Single -> updates sticky summary card immediately to Bs. 6.665,00
+    const regimeControl = Array.from(
+      container.querySelectorAll<HTMLElement & { label?: string }>('cr-segmented-control'),
+    ).find((el) => el.label === 'Régimen de desgravamen');
+    expect(regimeControl).toBeDefined();
+
+    act(() => {
+      regimeControl?.dispatchEvent(
+        new CustomEvent('cr-change', { detail: { value: 'single' }, bubbles: true }),
+      );
+    });
+
+    expect(summaryAside).toHaveTextContent('Desgravamen único (774 UT)');
+    expect(summaryAside).toHaveTextContent('Bs. 6.665,00');
+  });
 });

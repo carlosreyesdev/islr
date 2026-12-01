@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
 import { AppFooter } from '../components/AppFooter';
 import { AppHeader } from '../components/AppHeader';
+import { DeductionsSection } from '../components/DeductionsSection';
 import { FiscalParametersDrawer } from '../components/FiscalParametersDrawer';
 import { FiscalSummaryBar } from '../components/FiscalSummaryBar';
 import { IncomeSection } from '../components/IncomeSection';
 import { RebatesAndCreditsSection } from '../components/RebatesAndCreditsSection';
 import { TaxResultSummaryCard } from '../components/TaxResultSummaryCard';
-import { calculateIslr } from '../domain/islr';
+import { compareDeductionRegimes } from '../domain/itemized-deductions';
 import { useBcvRates } from '../hooks/useBcvRates';
+import { useDeductions } from '../hooks/useDeductions';
 import { useFiscalParameters } from '../hooks/useFiscalParameters';
 import { useIncomeEntries } from '../hooks/useIncomeEntries';
 import { useTaxAdjustments } from '../hooks/useTaxAdjustments';
@@ -28,10 +30,16 @@ export function App() {
   } = useFiscalParameters();
   const bcv = useBcvRates();
   const income = useIncomeEntries(bcv.series, parameters);
+  const deductions = useDeductions(
+    bcv.series,
+    parameters,
+    income.summary.globalReferenceRateBs,
+    income.summary.globalReferenceRateDate,
+  );
   const adjustments = useTaxAdjustments(parameters.utValueBs, income.summary.globalReferenceRateBs);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
-  const taxResult = useMemo(() => {
+  const comparison = useMemo(() => {
     const grossOverrideResolved = adjustments.resolved.grossIncomeOverride.resolved;
     const annualGrossIncomeBs =
       adjustments.draft.grossIncomeOverride.enabled &&
@@ -40,10 +48,12 @@ export function App() {
         ? grossOverrideResolved.amountBs
         : null;
 
-    return calculateIslr({
+    return compareDeductionRegimes({
       fiscalParameters: parameters,
       annualNetEnrichmentBs: income.summary.totalIncomeBs,
       annualGrossIncomeBs,
+      itemizedDeductions: deductions.resolved,
+      regimeSelection: deductions.draft.regimeSelection,
       dependentCount: adjustments.resolved.dependentCount,
       credits: {
         withholdingsBs: adjustments.resolved.withholdings.amountBs,
@@ -56,6 +66,8 @@ export function App() {
     parameters,
     income.summary.totalIncomeBs,
     income.summary.globalReferenceRateBs,
+    deductions.resolved,
+    deductions.draft.regimeSelection,
     adjustments.draft.grossIncomeOverride.enabled,
     adjustments.draft.grossIncomeOverride.amountDraft,
     adjustments.resolved.grossIncomeOverride.resolved,
@@ -106,6 +118,16 @@ export function App() {
                 onDuplicateEntry={income.duplicateEntry}
                 onRemoveEntry={income.removeEntry}
               />
+              <DeductionsSection
+                fiscalParameters={parameters}
+                draft={deductions.draft}
+                resolved={deductions.resolved}
+                comparison={comparison}
+                onChangeRegimeSelection={deductions.setRegimeSelection}
+                onChangeHousingType={deductions.setHousingType}
+                onUpdateField={deductions.updateField}
+                onRevertFieldRate={deductions.revertFieldRateToBcv}
+              />
               <RebatesAndCreditsSection
                 fiscalParameters={parameters}
                 annualNetEnrichmentBs={income.summary.totalIncomeBs}
@@ -124,7 +146,7 @@ export function App() {
             </div>
 
             <div className={styles.resultsColumn}>
-              <TaxResultSummaryCard result={taxResult} />
+              <TaxResultSummaryCard result={comparison.activeResult} comparison={comparison} />
             </div>
           </div>
         </div>

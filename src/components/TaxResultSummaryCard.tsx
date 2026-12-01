@@ -5,11 +5,13 @@ import '@carlosreyesdev/ui/divider';
 import '@carlosreyesdev/ui/heading';
 import '@carlosreyesdev/ui/text';
 import type { IslrCalculationResult } from '../domain/islr';
+import type { DeductionComparisonResult } from '../domain/itemized-deductions';
 import { formatBs, formatPercent, formatRate, formatUsd, formatUt } from '../domain/numeric';
 import styles from './TaxResultSummaryCard.module.css';
 
 export interface TaxResultSummaryCardProps {
   result: IslrCalculationResult;
+  comparison?: DeductionComparisonResult;
 }
 
 function formatSubtractionBs(value: number): string {
@@ -87,13 +89,28 @@ function getZeroOutcomeNote(result: IslrCalculationResult): string {
   return 'Tus rebajas cubren exactamente el impuesto según tarifa (Bs. 0,00 a pagar).';
 }
 
-export function TaxResultSummaryCard({ result }: TaxResultSummaryCardProps) {
+export function TaxResultSummaryCard({ result, comparison }: TaxResultSummaryCardProps) {
   const filingAlert = getFilingAlertContent(result);
+
+  const regimeModeLabel = comparison
+    ? comparison.regimeSelection === 'auto'
+      ? 'Automático'
+      : 'Manual'
+    : null;
 
   const regimeBadgeText =
     result.deductionRegime === 'single'
       ? `Desgravamen único (${formatUt(result.configuredDeductionUt, { maxDecimals: 2 })})`
       : `Desgravamen detallado (${formatUt(result.configuredDeductionUt, { maxDecimals: 2 })})`;
+
+  const showItemizedSavingsCallout =
+    Boolean(comparison) &&
+    !comparison?.isTie &&
+    (comparison?.savingsBs ?? 0) > 0 &&
+    comparison?.activeRegime === 'itemized' &&
+    !comparison?.isSuboptimalManualSelection;
+
+  const showSuboptimalManualCallout = Boolean(comparison?.isSuboptimalManualSelection);
 
   const heroClassName =
     result.outcome === 'tax-payable'
@@ -157,9 +174,19 @@ export function TaxResultSummaryCard({ result }: TaxResultSummaryCardProps) {
           <cr-heading level={2} size="md">
             Resultado estimado ISLR
           </cr-heading>
-          <cr-badge variant="outline" size="sm">
-            {regimeBadgeText}
-          </cr-badge>
+          <div className={styles.headerBadges}>
+            {regimeModeLabel ? (
+              <cr-badge
+                variant={comparison?.regimeSelection === 'auto' ? 'mint' : 'violet'}
+                size="sm"
+              >
+                {regimeModeLabel}
+              </cr-badge>
+            ) : null}
+            <cr-badge variant="outline" size="sm">
+              {regimeBadgeText}
+            </cr-badge>
+          </div>
         </div>
 
         <div className={styles.bodyStack}>
@@ -167,6 +194,27 @@ export function TaxResultSummaryCard({ result }: TaxResultSummaryCardProps) {
           <cr-alert variant={filingAlert.variant} heading={filingAlert.heading}>
             {filingAlert.body}
           </cr-alert>
+
+          {/* Compact Regime Comparison Callouts */}
+          {showItemizedSavingsCallout && comparison ? (
+            <div className={styles.savingsCallout} data-testid="summary-savings-callout">
+              <span className={styles.calloutLabel}>Ahorro con desgravamen detallado</span>
+              <span className={styles.calloutValue}>
+                {formatBs(comparison.savingsBs)} ·{' '}
+                {formatUt(comparison.savingsUt, { maxDecimals: 2 })}
+                {comparison.savingsUsd !== null ? ` · ${formatUsd(comparison.savingsUsd)}` : ''}
+              </span>
+            </div>
+          ) : null}
+
+          {showSuboptimalManualCallout && comparison ? (
+            <div className={styles.suboptimalCallout} data-testid="summary-suboptimal-callout">
+              <span className={styles.calloutLabel}>Selección manual</span>
+              <span className={styles.calloutValueWarning}>
+                +{formatBs(comparison.manualSelectionPenaltyBs)} sobre el régimen óptimo
+              </span>
+            </div>
+          ) : null}
 
           {/* Hero Final Outcome */}
           <div className={heroClassName} data-outcome={result.outcome} aria-live="polite">

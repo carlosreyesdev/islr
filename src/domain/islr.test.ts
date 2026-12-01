@@ -375,4 +375,34 @@ describe('calculateIslr — Tarifa N° 1 engine', () => {
     expect(result.annualNetEnrichmentUsd).toBeNull();
     expect(result.effectiveRatePercent).toBe(4.03); // 121 / 3000 * 100 = 4.0333... -> 4.03
   });
+
+  it('preserves exact Bs for itemized deductions without Bs -> UT -> Bs round-trip drift', () => {
+    const customParams = createDefaultFiscalParameters();
+    customParams.utValueBs = 300; // Large UT where 4-decimal UT round-trip drifts by centavos
+
+    // 100.01 / 300 = 0.333366... -> 0.3334 UT; 0.3334 * 300 = 100.02 (drift if converted back)
+    const result = calculateIslr({
+      fiscalParameters: customParams,
+      annualNetEnrichmentBs: 500000,
+      deduction: { regime: 'itemized', amountUt: 0.3334, amountBs: 100.01 },
+      dependentCount: 0,
+      credits: ZERO_CREDITS,
+      globalReferenceRateBs: null,
+    });
+
+    expect(result.configuredDeductionBs).toBe(100.01);
+    expect(result.appliedDeductionBs).toBe(100.01);
+
+    // When net enrichment <= configured deduction, appliedDeductionBs preserves exact annualNetEnrichmentBs
+    const cappedByIncome = calculateIslr({
+      fiscalParameters: customParams,
+      annualNetEnrichmentBs: 100.01,
+      deduction: { regime: 'itemized', amountUt: 10, amountBs: 3000 },
+      dependentCount: 0,
+      credits: ZERO_CREDITS,
+      globalReferenceRateBs: null,
+    });
+
+    expect(cappedByIncome.appliedDeductionBs).toBe(100.01);
+  });
 });

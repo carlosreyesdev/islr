@@ -10,6 +10,58 @@
   gap: var(--cr-space-2);
 }
 
+.headerBadges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cr-space-1);
+}
+
+.savingsCallout,
+.suboptimalCallout {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--cr-space-2) var(--cr-space-3);
+  border: var(--cr-border-width) solid var(--cr-border-strong);
+  border-left-width: 3px;
+  border-radius: var(--cr-radius-control);
+}
+
+.savingsCallout {
+  border-left-color: var(--cr-accent);
+  background-color: var(--cr-accent-surface);
+}
+
+.suboptimalCallout {
+  border-left-color: var(--cr-warning);
+  background-color: var(--cr-warning-surface);
+}
+
+.calloutLabel {
+  font-family: var(--cr-font-label);
+  font-size: 0.7rem;
+  letter-spacing: var(--cr-tracking-wide);
+  text-transform: uppercase;
+  color: var(--cr-text-secondary);
+}
+
+.calloutValue {
+  font-family: var(--cr-font-mono);
+  font-size: var(--cr-text-xs);
+  font-weight: var(--cr-font-bold);
+  color: var(--cr-accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.calloutValueWarning {
+  font-family: var(--cr-font-mono);
+  font-size: var(--cr-text-xs);
+  font-weight: var(--cr-font-bold);
+  color: var(--cr-warning-text);
+  font-variant-numeric: tabular-nums;
+}
+
 .bodyStack {
   display: flex;
   flex-direction: column;
