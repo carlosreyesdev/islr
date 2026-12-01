@@ -8,8 +8,8 @@
 - **draft:** 5
 - **refined:** 1
 - **in-progress:** 0
-- **in-review:** 1
-- **done:** 2
+- **in-review:** 0
+- **done:** 3
 - **blocked:** 0
 
 ## Story Board
@@ -34,10 +34,7 @@
 _None._
 
 ### In Review
-
-| ID | Title | Epic | Priority | Dependencies | File |
-| --- | --- | --- | --- | --- | --- |
-| US-003 | Income entry in Bs and USD with date-based BCV exchange rate conversion | Tax Engine & BCV Conversion | high | US-002 | `.backlog/stories/US-003-income-entry-bs-usd-bcv-rate.md` |
+_None._
 
 ### Done
 
@@ -45,6 +42,7 @@ _None._
 | --- | --- | --- | --- | --- | --- |
 | US-001 | Base app shell with `@carlosreyesdev/ui`, light/dark theme, and GitHub Pages deployment | App Foundation & Deployment | high | — | `.backlog/stories/US-001-app-shell-design-system-gh-pages.md` |
 | US-002 | Configurable fiscal year parameters | Tax Engine & BCV Conversion | high | US-001 | `.backlog/stories/US-002-configurable-fiscal-parameters.md` |
+| US-003 | Income entry in Bs and USD with date-based BCV exchange rate conversion | Tax Engine & BCV Conversion | high | US-002 | `.backlog/stories/US-003-income-entry-bs-usd-bcv-rate.md` |
 
 ### Blocked
 _None._

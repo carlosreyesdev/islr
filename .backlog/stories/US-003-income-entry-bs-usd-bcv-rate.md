@@ -2,7 +2,7 @@
 id: US-003
 title: Income entry in Bs and USD with date-based BCV exchange rate conversion
 epic: Tax Engine & BCV Conversion
-status: in-review
+status: done
 priority: high
 depends_on: [US-002]
 created_at: 2026-12-01
@@ -29,11 +29,11 @@ As an individual in Venezuela earning income in Bolívares (`Bs`) and/or `USD` t
   - Currencies other than `Bs` and `USD` (e.g., EUR or crypto) in this version.
 
 ## Acceptance Criteria
-- [ ] Given a user adding a `USD` income entry with a specific date (or the default current date), when the entry is created or its date changes, then the system fetches and applies the pertinent official BCV rate for that date (when online and available) and computes its exact equivalent in `Bs`.
-- [ ] Given an entry with an auto-suggested BCV rate, when the user manually edits the exchange rate field, then the entry immediately recalculates its `Bs` amount using the custom rate and clearly indicates a manual override (with an option to revert to the suggested BCV rate).
-- [ ] Given an entry recorded directly in `Bs`, when included in the annual total, then its `Bs` value is preserved without conversion rounding distortion and contributes directly to the total in `Bs` and `UT`.
-- [ ] Given an offline browser or a BCV rate lookup failure/unavailable date (e.g., weekend, holiday, or future date), when the user enters or modifies a `USD` amount, then the app discreetly informs the user (falling back to the nearest prior business-day rate or configurable reference rate) and lets them edit the rate manually without blocking calculation.
-- [ ] Given multiple mixed `Bs` and `USD` entries, when the user adds, updates, duplicates, or removes any entry, then consolidated totals (`Bs`, `UT`, and reference `USD`) update reactively in real time.
+- [x] Given a user adding a `USD` income entry with a specific date (or the default current date), when the entry is created or its date changes, then the system fetches and applies the pertinent official BCV rate for that date (when online and available) and computes its exact equivalent in `Bs`.
+- [x] Given an entry with an auto-suggested BCV rate, when the user manually edits the exchange rate field, then the entry immediately recalculates its `Bs` amount using the custom rate and clearly indicates a manual override (with an option to revert to the suggested BCV rate).
+- [x] Given an entry recorded directly in `Bs`, when included in the annual total, then its `Bs` value is preserved without conversion rounding distortion and contributes directly to the total in `Bs` and `UT`.
+- [x] Given an offline browser or a BCV rate lookup failure/unavailable date (e.g., weekend, holiday, or future date), when the user enters or modifies a `USD` amount, then the app discreetly informs the user (falling back to the nearest prior business-day rate or configurable reference rate) and lets them edit the rate manually without blocking calculation.
+- [x] Given multiple mixed `Bs` and `USD` entries, when the user adds, updates, duplicates, or removes any entry, then consolidated totals (`Bs`, `UT`, and reference `USD`) update reactively in real time.
 
 ## Edge Cases & Constraints
 - Official BCV rates are published for Venezuelan banking business days; when a user selects a weekend or holiday, the UI must clearly indicate which rate date was applied (e.g., previous business day / effective value date) and allow manual override.
@@ -382,4 +382,16 @@ pnpm test:e2e
   - `pnpm test:e2e`: passed (15 Playwright tests across `app-shell`, `fiscal-parameters`, and `income-bcv`)
 
 ## Verification Log
-_Not verified._
+- **Date:** 2026-12-01
+- **Verdict:** PASS (`done`)
+- **Automated Checks:**
+  - `pnpm typecheck` — passed (`tsc -b --noEmit`, 0 errors)
+  - `pnpm lint` — passed (`biome check .`, 51 files checked, 0 errors)
+  - `pnpm test` — passed (`vitest run`, 11 test files, 70 tests passed)
+  - `pnpm build` — passed (`tsc -b && vite build`, static bundle built cleanly)
+  - `pnpm test:e2e` — passed (`playwright test`, 15/15 Chromium E2E tests passed across `app-shell`, `fiscal-parameters`, and `income-bcv`)
+- **Audit Summary:**
+  - Verified all 5 acceptance criteria across pure domain modules (`src/domain/numeric.ts`, `src/domain/bcv-rates.ts`, `src/domain/income.ts`), BCV caching/failover service (`src/services/bcv-rates.ts`), hooks (`src/hooks/useBcvRates.ts`, `src/hooks/useIncomeEntries.ts`), UI components (`BcvReferenceBar`, `IncomeTotalsCard`, `IncomeEntryRow`, `IncomeSection`), and Playwright browser flows.
+  - Confirmed architectural boundaries: `src/domain/` contains zero browser globals or React imports; US-003 CSS modules use semantic `--cr-*` tokens exclusively with zero hardcoded color values; no leftover debug logs or TODOs.
+  - Confirmed zero horizontal overflow at `360x800` and `1280x800` in both dark and light themes, plus live UT synchronization with `FiscalParametersDrawer` (US-002).
+  - Findings: 0 Blocker, 0 Major, 1 Minor (optional future test addition: explicit `AbortController` timeout-triggered failover unit test in `src/services/bcv-rates.test.ts`).
