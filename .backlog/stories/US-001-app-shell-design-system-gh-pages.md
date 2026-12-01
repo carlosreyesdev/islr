@@ -2,7 +2,7 @@
 id: US-001
 title: Base app shell with @carlosreyesdev/ui, light/dark theme, and GitHub Pages deployment
 epic: App Foundation & Deployment
-status: in-review
+status: done
 priority: high
 depends_on: []
 created_at: 2026-12-01
@@ -27,11 +27,11 @@ As a Venezuelan taxpayer accessing the calculator from a desktop or mobile brows
   - Multi-language UI beyond Venezuelan Spanish (`es-VE`).
 
 ## Acceptance Criteria
-- [ ] Given a user opening the deployed app on GitHub Pages (both at root and under a `/<repo>/` subpath), when the page finishes loading, then all styles, fonts, scripts, and static assets load with zero 404 errors in the browser console.
-- [ ] Given the main interface, when viewed across mobile (≥ 360px), tablet, and desktop viewports, then UI components and visual tokens come from `@carlosreyesdev/ui` and the layout adapts without horizontal overflow.
-- [ ] Given a first-time visitor, when the app loads, then the initial theme matches the system preference (`prefers-color-scheme`).
-- [ ] Given a user switching between light and dark themes, when they reload the page, then their chosen theme persists without visual inconsistencies across `@carlosreyesdev/ui` components.
-- [ ] Given any primary view of the application, when the user inspects the footer or informational banner, then they see a clear disclaimer in Spanish stating that the calculator is for reference purposes for Venezuelan Individual Annual Definitive ISLR returns (Tarifa N° 1) and does not replace official SENIAT filing.
+- [x] Given a user opening the deployed app on GitHub Pages (both at root and under a `/<repo>/` subpath), when the page finishes loading, then all styles, fonts, scripts, and static assets load with zero 404 errors in the browser console.
+- [x] Given the main interface, when viewed across mobile (≥ 360px), tablet, and desktop viewports, then UI components and visual tokens come from `@carlosreyesdev/ui` and the layout adapts without horizontal overflow.
+- [x] Given a first-time visitor, when the app loads, then the initial theme matches the system preference (`prefers-color-scheme`).
+- [x] Given a user switching between light and dark themes, when they reload the page, then their chosen theme persists without visual inconsistencies across `@carlosreyesdev/ui` components.
+- [x] Given any primary view of the application, when the user inspects the footer or informational banner, then they see a clear disclaimer in Spanish stating that the calculator is for reference purposes for Venezuelan Individual Annual Definitive ISLR returns (Tarifa N° 1) and does not replace official SENIAT filing.
 
 ## Edge Cases & Constraints
 - The application must be 100% client-side and output static assets deployable to GitHub Pages.
@@ -210,4 +210,15 @@ pnpm test:e2e
 - **Minor Deviations:** Added `@types/node` to `devDependencies` for strict typechecking of `vite.config.ts`, `playwright.config.ts`, and `e2e/helpers/static-server.ts`; added `"DOM"` and `"DOM.Iterable"` to `tsconfig.node.json` `lib` for Playwright `page.evaluate` browser globals; migrated `biome.json` `linter.rules.recommended` to Biome v2 `preset` syntax via `biome migrate`.
 
 ## Verification Log
-_Not verified._
+- **Date:** 2026-12-01
+- **Verdict:** PASS (`done`) — Commit `016dae8`
+- **Automated Checks:**
+  - `pnpm typecheck` (`tsc -b --noEmit`) — passed
+  - `pnpm lint` (`biome check .`) — passed (20 files, 0 issues)
+  - `pnpm test` (`vitest run`) — passed (2 files, 14/14 tests)
+  - `pnpm build` (`tsc -b && vite build`) — passed (`dist/index.html` and built CSS emit relative `./` asset URLs)
+  - `pnpm test:e2e` (`playwright test`) — passed (7/7 Chromium E2E tests against `dist/` at `/` and strict `/islr/` mount)
+- **Audit Summary:**
+  - All 5 acceptance criteria and all edge cases (100% static client-side bundle, blocked `localStorage` resilience, zero FOUC across reloads) verified with automated tests and direct code/artifact inspection.
+  - Zero hardcoded hex colors in `src/`, zero debug statements, zero tracked secrets or `.npmrc` files, full alignment with ADR-001, ADR-002, and ADR-003.
+  - Visual review confirmed `@carlosreyesdev/ui` sharp geometry, contrast, typography (`Roboto Mono` / `Roboto`), and zero overflow in dark desktop, light desktop, and 360px mobile viewports.

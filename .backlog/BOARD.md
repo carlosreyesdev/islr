@@ -8,8 +8,8 @@
 - **draft:** 5
 - **refined:** 3
 - **in-progress:** 0
-- **in-review:** 1
-- **done:** 0
+- **in-review:** 0
+- **done:** 1
 - **blocked:** 0
 
 ## Story Board
@@ -36,13 +36,13 @@
 _None._
 
 ### In Review
+_None._
+
+### Done
 
 | ID | Title | Epic | Priority | Dependencies | File |
 | --- | --- | --- | --- | --- | --- |
 | US-001 | Base app shell with `@carlosreyesdev/ui`, light/dark theme, and GitHub Pages deployment | App Foundation & Deployment | high | — | `.backlog/stories/US-001-app-shell-design-system-gh-pages.md` |
-
-### Done
-_None._
 
 ### Blocked
 _None._
