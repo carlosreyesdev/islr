@@ -1,0 +1,93 @@
+# Architecture Overview — Venezuela ISLR Calculator
+
+> Living technical reference for the repository. Updated whenever stories introduce structural or architectural changes.
+
+## 1. System Purpose & Boundaries
+- **Product:** Interactive Individual Annual Definitive ISLR Calculator for Venezuela (Tarifa N° 1, Art. 50 Venezuelan ISLR Law).
+- **Runtime model:** 100% client-side static Single-Page Application (SPA) deployed to GitHub Pages. No custom backend, no user accounts, no server-side persistence.
+- **Language conventions:**
+  - Source code, comments, technical documentation, ADRs, backlog items, and git commits: **English**.
+  - End-user UI copy, labels, tax terminology, and legal disclaimers: **Venezuelan Spanish (`es-VE`)**.
+
+## 2. Tech Stack
+
+| Layer | Technology | Rationale |
+| :--- | :--- | :--- |
+| Build & Dev Server | **Vite** + **pnpm** (`12.23.0`) | Fast HMR, tree-shaking, relative static bundling (`base: './'`) for GitHub Pages. |
+| UI Framework | **React 19** + **TypeScript** (strict) | Native Custom Elements event/property support (`oncr-*`, JS props) and ergonomic reactive form state. |
+| Design System | **`@carlosreyesdev/ui`** (`^1.5.1`) | Lit 3 Web Components (`<cr-*>`) and dark-first `--cr-*` CSS design tokens from GitHub Packages. |
+| Styling | **Native CSS & CSS Modules** | Built on `@carlosreyesdev/ui/tokens.css` + `@carlosreyesdev/ui/base.css`; semantic `--cr-*` tokens only. |
+| Typography | **`@fontsource/roboto`** & **`@fontsource/roboto-mono`** | Self-hosted brand fonts; zero external CDN dependency, offline-ready. |
+| Unit / Component Tests | **Vitest** + **Testing Library** (`jsdom`) | Fast deterministic verification of domain math, storage/codecs, and React hooks/components. |
+| Browser E2E Tests | **Playwright** (Chromium headless) | Real browser verification of Shadow DOM, CSS/theming, FOUC, subpath loading, print, and WCAG AA (US-009). |
+| Linting & Formatting | **Biome** | Unified fast linter and formatter. |
+| Deployment | **GitHub Actions** -> **GitHub Pages** | Automated static build & deploy with GitHub Packages auth (`GITHUB_TOKEN`). |
+
+## 3. Repository & Module Structure
+
+```text
+.
+├── .backlog/                 # Backlog board, stories, ARCHITECTURE.md, and ADRs
+├── .github/workflows/
+│   └── deploy.yml            # CI/CD build & deploy to GitHub Pages
+├── e2e/                      # Playwright browser tests & static subpath test server
+├── public/                   # Static assets referenced with relative paths (e.g. ./favicon.svg)
+├── src/
+│   ├── app/                  # Top-level application shell & composition (App.tsx)
+│   ├── components/           # Presentational & interactive UI components wrapping <cr-*>
+│   ├── domain/               # Pure TypeScript tax engine, fiscal defaults, BCV math (US-002..006)
+│   ├── hooks/                # React hooks bridging browser APIs and domain state (e.g. useTheme.ts)
+│   ├── services/             # Side-effect boundaries: localStorage, theme, BCV client, URL codec
+│   ├── styles/               # Global CSS setup, print styles (US-008), and layout CSS Modules
+│   ├── types/                # Ambient & shared TypeScript types (incl. cr-elements.d.ts)
+│   └── main.tsx              # Application entry point (tokens, fonts, component registrations)
+├── index.html                # Document shell with lang="es-VE" and synchronous anti-FOUC script
+├── biome.json                # Biome lint & format configuration
+├── playwright.config.ts      # Playwright configuration (Chromium headless)
+├── tsconfig.json             # TypeScript project references / strict compiler config
+└── vite.config.ts            # Vite + Vitest config with relative base path
+```
+
+### Architectural Boundaries
+1. **`src/domain/` stays pure:** No DOM, `window`, `localStorage`, `fetch`, or React imports. Every tax formula, bracket lookup, cap enforcement, fiscal parameter validator, and rounding/formatting helper is a deterministic pure function.
+   - `src/domain/numeric.ts`: Zero-dependency financial rounding (`roundTo`, `roundBs`, `roundUsd`, `roundUt`, `roundRate`), `bsToUt` / `utToBs` / `usdToBs` / `bsToUsd` conversions with finite/positive guards, `es-VE` locale-aware parsing, and deterministic `Bs.` / `USD` / `UT` / `%` / rate formatting.
+   - `src/domain/fiscal-parameters.ts`: Official Venezuelan ISLR defaults (Decreto-Ley de ISLR, G.O. Ext. N° 6.210; UT Bs. 43,00 per G.O. N° 43.140 / Providencia SNAT/2025/000048), draft conversion, strict parameter & bracket validation, and customization detection.
+   - `src/domain/bcv-rates.ts`: Pure BCV historical series normalization (`bcv.today` and `ve.dolarapi.com`), ISO date validation, `America/Caracas` date helper, and `O(log n)` binary-search date lookup resolving exact business days, prior-business-day carry-forward (weekends/holidays), future dates, and out-of-range dates.
+   - `src/domain/income.ts`: Dual-mode (`lump-sum` | `itemized`) income state draft, per-entry `Bs`/`USD` resolution with exact `Bs` preservation and explicit `AppliedRateSource` tagging, and reactive annual consolidation (`totalIncomeBs`, `totalIncomeUt`, `referenceTotalUsd`).
+   - `src/domain/tax-adjustments.ts`: Dual-layer draft/effective validation for family dependents (`0..50` integer), 3 SENIAT-aligned tax credit fields (`withholdings`, `advances`, `priorCredits`), and optional Art. 77 annual gross income override (`Bs` exact preservation + `USD` reference/manual rate conversion).
+   - `src/domain/islr.ts`: Pure Venezuelan Resident Individual Tarifa N° 1 tax engine computing progressive tax in `UT` through `Impuesto del Ejercicio` (floored at `0`), reconciling final payable/credit balance in `Bs`, evaluating Art. 77 mandatory filing thresholds, and exposing regime-agnostic deduction seams (`US-005`) and bracket/effective-rate outputs (`US-006`).
+2. **`src/services/` isolates browser side effects:** All `localStorage`, `matchMedia`, `navigator.clipboard`, `fetch`, and URL hash/query access lives in guarded services with graceful degradation (e.g. private browsing / offline mode).
+   - `src/services/bcv-rates.ts`: Client-side dual-provider BCV fetcher (`bcv.today` primary → `ve.dolarapi.com` fallback, 8 s `AbortController` timeout) with compact `localStorage` caching (`islr:bcv-rates-v1`, 6 h TTL + stale-cache offline fallback).
+3. **`src/components/` & `src/app/` own UI composition:** Consume `@carlosreyesdev/ui` components via per-component tree-shakeable entry points (`@carlosreyesdev/ui/<component>`). Never invent custom props/events/tokens — verify against `node_modules/@carlosreyesdev/ui/custom-elements.json` and `dist/tokens.css`.
+   - Editable domain configuration (e.g., fiscal parameters) uses a dual-layer state model (`draft` raw strings + always-valid `effectiveParameters`) rendered in a `<cr-drawer>` so active simulation inputs remain mounted and downstream calculations never receive `NaN` or `Infinity`.
+   - Desktop workspace layout (`>= 1024px`) uses an asymmetric 2-column grid (inputs left, sticky live `<TaxResultSummaryCard />` right), stacking cleanly into 1 column on `< 1024px` viewports.
+
+## 4. Design System & Theming Conventions
+- **Import order in `src/main.tsx`:**
+  1. `@fontsource/roboto` (300, 400, 500, 700) and `@fontsource/roboto-mono` (400, 500, 700)
+  2. `@carlosreyesdev/ui/tokens.css`
+  3. `@carlosreyesdev/ui/base.css`
+  4. Local `src/styles/global.css`
+  5. Per-component `@carlosreyesdev/ui/<component>` side-effect imports (or co-located in the component file that renders them).
+- **Theme model:**
+  - Dark-first (`:root, [data-theme="dark"]` is dark; `[data-theme="light"]` is light).
+  - Storage key: `islr:theme` (`'light' | 'dark'`).
+  - Anti-FOUC: Synchronous inline script in `index.html` `<head>` resolves stored preference (inside `try/catch`) or falls back to `window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'` and writes `document.documentElement.dataset.theme` before first paint.
+  - Runtime updates: `useTheme` manages the active theme, syncs with `prefers-color-scheme` changes only while no explicit user override is saved, and degrades to in-memory state when `localStorage` throws.
+- **Visual language:**
+  - Use only semantic `--cr-*` tokens (`--cr-bg`, `--cr-surface`, `--cr-text`, `--cr-border`, `--cr-accent`, etc.).
+  - Sharp `0px` geometry (`--cr-radius-control`), hairline `1px` borders (`--cr-border`), `Roboto Mono` for headings/KPIs/numeric values, `Roboto` for body and form copy.
+  - Mint (`--cr-accent`) for primary interactive accents; Violet (`--cr-secondary`) strictly for secondary highlights.
+
+## 5. Build, Registry & Deployment
+- **Registry:** `@carlosreyesdev/ui` is resolved from `https://npm.pkg.github.com`. Local development uses either user-level `~/.npmrc` or a gitignored repo `.npmrc` (documented in `.npmrc.example`).
+- **Base path:** `base: process.env.BASE_PATH ?? './'` in `vite.config.ts`. Static files in `public/` are referenced with relative paths (`./favicon.svg`) so a single build runs identically at `/` and `/<repo>/`.
+- **CI/CD:** `.github/workflows/deploy.yml` runs typecheck, lint, unit tests, production build, and deploys `dist/` via `actions/upload-pages-artifact` and `actions/deploy-pages`.
+
+## 6. Architectural Decision Records
+- [ADR-001: Frontend Stack, Design System Integration, and Typography](decisions/ADR-001-frontend-stack-and-design-system.md)
+- [ADR-002: Testing Strategy and Code Quality Tooling](decisions/ADR-002-testing-and-code-quality-tooling.md)
+- [ADR-003: Static GitHub Pages Deployment and GitHub Packages Registry Auth](decisions/ADR-003-static-github-pages-deployment-and-package-auth.md)
+- [ADR-004: Financial Arithmetic, Locale Parsing, and Fiscal Parameter Validation State](decisions/ADR-004-financial-arithmetic-and-fiscal-parameters-state.md)
+- [ADR-005: Client-Side BCV Exchange Rate Lookup, Caching, and Dual-Mode Income State](decisions/ADR-005-bcv-exchange-rate-client-and-income-model.md)
+- [ADR-006: Tarifa N° 1 ISLR Tax Engine, SENIAT Credits Model, and Sticky Two-Column Workspace Layout](decisions/ADR-006-islr-tax-engine-credits-and-workspace-layout.md)
