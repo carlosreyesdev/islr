@@ -11,6 +11,7 @@ import type { CrInput } from '@carlosreyesdev/ui/input';
 import type { CrSegmentedControl } from '@carlosreyesdev/ui/segmented-control';
 import type { CrSpinner } from '@carlosreyesdev/ui/spinner';
 import type { CrStat } from '@carlosreyesdev/ui/stat';
+import type { CrSwitch } from '@carlosreyesdev/ui/switch';
 import type { CrText } from '@carlosreyesdev/ui/text';
 import type { DetailedHTMLProps, HTMLAttributes } from 'react';
 
@@ -82,6 +83,12 @@ declare module 'react' {
       >;
       'cr-spinner': CrElementProps<CrSpinner>;
       'cr-stat': CrElementProps<CrStat>;
+      'cr-switch': CrElementProps<
+        CrSwitch,
+        {
+          'oncr-change'?: (event: CustomEvent<{ checked: boolean }>) => void;
+        }
+      >;
       'cr-text': CrElementProps<CrText>;
       [tagName: `cr-${string}`]: DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> &
         CrEventHandlers &

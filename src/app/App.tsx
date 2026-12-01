@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AppFooter } from '../components/AppFooter';
 import { AppHeader } from '../components/AppHeader';
 import { FiscalParametersDrawer } from '../components/FiscalParametersDrawer';
 import { FiscalSummaryBar } from '../components/FiscalSummaryBar';
 import { IncomeSection } from '../components/IncomeSection';
-import { WorkspacePlaceholder } from '../components/WorkspacePlaceholder';
+import { RebatesAndCreditsSection } from '../components/RebatesAndCreditsSection';
+import { TaxResultSummaryCard } from '../components/TaxResultSummaryCard';
+import { calculateIslr } from '../domain/islr';
 import { useBcvRates } from '../hooks/useBcvRates';
 import { useFiscalParameters } from '../hooks/useFiscalParameters';
 import { useIncomeEntries } from '../hooks/useIncomeEntries';
+import { useTaxAdjustments } from '../hooks/useTaxAdjustments';
 import { useTheme } from '../hooks/useTheme';
 import styles from '../styles/layout.module.css';
 
@@ -25,7 +28,42 @@ export function App() {
   } = useFiscalParameters();
   const bcv = useBcvRates();
   const income = useIncomeEntries(bcv.series, parameters);
+  const adjustments = useTaxAdjustments(parameters.utValueBs, income.summary.globalReferenceRateBs);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  const taxResult = useMemo(() => {
+    const grossOverrideResolved = adjustments.resolved.grossIncomeOverride.resolved;
+    const annualGrossIncomeBs =
+      adjustments.draft.grossIncomeOverride.enabled &&
+      adjustments.draft.grossIncomeOverride.amountDraft.trim().length > 0 &&
+      grossOverrideResolved?.isValid
+        ? grossOverrideResolved.amountBs
+        : null;
+
+    return calculateIslr({
+      fiscalParameters: parameters,
+      annualNetEnrichmentBs: income.summary.totalIncomeBs,
+      annualGrossIncomeBs,
+      dependentCount: adjustments.resolved.dependentCount,
+      credits: {
+        withholdingsBs: adjustments.resolved.withholdings.amountBs,
+        advancesBs: adjustments.resolved.advances.amountBs,
+        priorCreditsBs: adjustments.resolved.priorCredits.amountBs,
+      },
+      globalReferenceRateBs: income.summary.globalReferenceRateBs,
+    });
+  }, [
+    parameters,
+    income.summary.totalIncomeBs,
+    income.summary.globalReferenceRateBs,
+    adjustments.draft.grossIncomeOverride.enabled,
+    adjustments.draft.grossIncomeOverride.amountDraft,
+    adjustments.resolved.grossIncomeOverride.resolved,
+    adjustments.resolved.dependentCount,
+    adjustments.resolved.withholdings.amountBs,
+    adjustments.resolved.advances.amountBs,
+    adjustments.resolved.priorCredits.amountBs,
+  ]);
 
   return (
     <div className={styles.shell}>
@@ -47,26 +85,48 @@ export function App() {
             onOpenDrawer={() => setIsDrawerOpen(true)}
             onRestoreDefaults={restoreDefaults}
           />
-          <IncomeSection
-            fiscalParameters={parameters}
-            bcvStatus={bcv.status}
-            latestBcvRate={bcv.latestRate}
-            bcvNoticeMessage={bcv.noticeMessage}
-            onRefreshBcv={bcv.refresh}
-            incomeState={income.state}
-            incomeSummary={income.summary}
-            onChangeMode={income.setMode}
-            onChangeGlobalRate={income.setGlobalReferenceRate}
-            onRevertGlobalRate={income.revertGlobalReferenceRate}
-            onUpdateLumpSum={income.updateLumpSum}
-            onRevertLumpSumRate={income.revertLumpSumRate}
-            onAddEntry={income.addEntry}
-            onUpdateEntry={income.updateEntry}
-            onRevertEntryRate={income.revertEntryRateToBcv}
-            onDuplicateEntry={income.duplicateEntry}
-            onRemoveEntry={income.removeEntry}
-          />
-          <WorkspacePlaceholder parameters={parameters} />
+          <div className={styles.workspaceGrid}>
+            <div className={styles.inputsColumn}>
+              <IncomeSection
+                fiscalParameters={parameters}
+                bcvStatus={bcv.status}
+                latestBcvRate={bcv.latestRate}
+                bcvNoticeMessage={bcv.noticeMessage}
+                onRefreshBcv={bcv.refresh}
+                incomeState={income.state}
+                incomeSummary={income.summary}
+                onChangeMode={income.setMode}
+                onChangeGlobalRate={income.setGlobalReferenceRate}
+                onRevertGlobalRate={income.revertGlobalReferenceRate}
+                onUpdateLumpSum={income.updateLumpSum}
+                onRevertLumpSumRate={income.revertLumpSumRate}
+                onAddEntry={income.addEntry}
+                onUpdateEntry={income.updateEntry}
+                onRevertEntryRate={income.revertEntryRateToBcv}
+                onDuplicateEntry={income.duplicateEntry}
+                onRemoveEntry={income.removeEntry}
+              />
+              <RebatesAndCreditsSection
+                fiscalParameters={parameters}
+                annualNetEnrichmentBs={income.summary.totalIncomeBs}
+                globalReferenceRateBs={income.summary.globalReferenceRateBs}
+                draft={adjustments.draft}
+                resolved={adjustments.resolved}
+                onChangeDependentCount={adjustments.setDependentCountDraft}
+                onIncrementDependents={adjustments.incrementDependents}
+                onDecrementDependents={adjustments.decrementDependents}
+                onUpdateCreditField={adjustments.updateCreditField}
+                onRevertCreditFieldRate={adjustments.revertCreditFieldRate}
+                onToggleGrossIncomeOverride={adjustments.setGrossIncomeOverrideEnabled}
+                onUpdateGrossIncomeOverride={adjustments.updateGrossIncomeOverride}
+                onRevertGrossIncomeOverrideRate={adjustments.revertGrossIncomeOverrideRate}
+              />
+            </div>
+
+            <div className={styles.resultsColumn}>
+              <TaxResultSummaryCard result={taxResult} />
+            </div>
+          </div>
         </div>
       </main>
       <FiscalParametersDrawer

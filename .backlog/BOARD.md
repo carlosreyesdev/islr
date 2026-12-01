@@ -6,9 +6,9 @@
 ## Status Summary
 
 - **draft:** 5
-- **refined:** 1
+- **refined:** 0
 - **in-progress:** 0
-- **in-review:** 0
+- **in-review:** 1
 - **done:** 3
 - **blocked:** 0
 
@@ -25,16 +25,16 @@
 | US-009 | Mobile ergonomics, WCAG AA accessibility, metadata, and offline resilience | Quality & Modern Frontend Experience | medium | US-006, US-007, US-008 | `.backlog/stories/US-009-mobile-ergonomics-a11y-offline-resilience.md` |
 
 ### Refined
-
-| ID | Title | Epic | Priority | Dependencies | File |
-| --- | --- | --- | --- | --- | --- |
-| US-004 | Reactive ISLR calculation (Tarifa N° 1) with single deduction, rebates, and withholdings | Reactive Annual Tax Calculation | high | US-003 | `.backlog/stories/US-004-reactive-islr-tarifa-1-calculation.md` |
+_None._
 
 ### In Progress
 _None._
 
 ### In Review
-_None._
+
+| ID | Title | Epic | Priority | Dependencies | File |
+| --- | --- | --- | --- | --- | --- |
+| US-004 | Reactive ISLR calculation (Tarifa N° 1) with single deduction, rebates, and withholdings | Reactive Annual Tax Calculation | high | US-003 | `.backlog/stories/US-004-reactive-islr-tarifa-1-calculation.md` |
 
 ### Done
 

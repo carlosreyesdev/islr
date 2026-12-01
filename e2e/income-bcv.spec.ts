@@ -194,7 +194,10 @@ test.describe('US-003: Income entry in Bs and USD with BCV conversion', () => {
     await expect(bcvBar).toContainText('Consulta BCV no disponible en línea');
 
     // Manual lump-sum USD entry still calculates cleanly without being blocked
-    await page.getByRole('radio', { name: 'USD' }).click();
+    await page
+      .getByRole('radiogroup', { name: 'Moneda del monto anual' })
+      .getByRole('radio', { name: 'USD' })
+      .click();
     await page.locator('input[name="lumpSumAmount"]').fill('500');
     await page.locator('input[name="lumpSumRate"]').fill('68,5');
 

@@ -2,7 +2,7 @@
 id: US-004
 title: Reactive ISLR calculation (Tarifa N° 1) with single deduction, rebates, and withholdings
 epic: Reactive Annual Tax Calculation
-status: refined
+status: in-review
 priority: high
 depends_on: [US-003]
 created_at: 2026-12-01
@@ -398,16 +398,16 @@ As a resident individual taxpayer in Venezuela, I want to see in real time how m
   - Wire `useTaxAdjustments(fiscal.parameters.utValueBs, income.summary.globalReferenceRateBs)` and `useMemo(() => calculateIslr(...), [...])` inside `src/app/App.tsx`, connecting `<IncomeSection />`, `<RebatesAndCreditsSection />`, and `<TaxResultSummaryCard />` reactively with `<FiscalSummaryBar />` and `<FiscalParametersDrawer />`.
 
 ## Implementation Subtasks
-- [ ] T1: Create `src/domain/tax-adjustments.ts` with serializable `TaxAdjustmentsDraft`, strict dependent-count validation (`0..50` integer), reusable `resolveMonetaryAdjustment` (`Bs` exact preservation + `USD` reference/manual rate conversion), and `resolveTaxAdjustments`.
-- [ ] T2: Create `src/domain/islr.ts` implementing `matchTarifa1Bracket`, `evaluateFilingObligation`, and `calculateIslr` (covering single deduction + US-005 regime-agnostic deduction seam, all 8 Tarifa N° 1 brackets, Art. 61 rebates floored at `0`, Bs-reconciled withholdings/advances/credits, tax payable vs. balance in favor, and US-006 derived metrics).
-- [ ] T3: Implement `src/hooks/useTaxAdjustments.ts` managing dependent count (input + stepper actions), 3 SENIAT credit fields, optional Art. 77 gross income override, and memoized `ResolvedTaxAdjustments`.
-- [ ] T4: Verify `@carlosreyesdev/ui` APIs in `node_modules/@carlosreyesdev/ui/custom-elements.json` for `<cr-switch>`, `<cr-stat>`, `<cr-alert>`, `<cr-badge>`, `<cr-input>`, `<cr-segmented-control>`, and `<cr-icon-button>`, and update `src/types/cr-elements.d.ts`.
-- [ ] T5: Build reusable `src/components/CurrencyAmountField.tsx` (+ CSS Module) supporting `Bs`/`USD` switching, inline validation errors, global reference BCV rate fallback, per-field manual rate override, one-click revert, and live `Bs`/`UT` readout.
-- [ ] T6: Build `src/components/RebatesAndCreditsSection.tsx` (+ CSS Module) covering personal rebate readout, family dependents input + steppers, the 3 SENIAT credit fields (Retenciones, Anticipos, Créditos anteriores), and the optional Art. 77 gross income override switch.
-- [ ] T7: Build `src/components/TaxResultSummaryCard.tsx` (+ CSS Module) displaying the Art. 77 filing obligation alert, prominent hero outcome (**Impuesto a pagar** / **Saldo a favor** / **Sin impuesto a pagar**) in `Bs`, `UT`, and reference `USD`, and compact reactive waterfall summary lines.
-- [ ] T8: Update `src/styles/layout.module.css` with the responsive asymmetric 2-column sticky workspace layout (`>= 1024px` 2-col, `< 1024px` 1-col) and wire `useTaxAdjustments`, `calculateIslr`, `<RebatesAndCreditsSection />`, and `<TaxResultSummaryCard />` in `src/app/App.tsx`.
-- [ ] T9: Write comprehensive unit tests in `src/domain/tax-adjustments.test.ts` and `src/domain/islr.test.ts` covering all 8 Tarifa N° 1 bracket boundaries, deduction floor, rebate floor (unused rebates never creating a tax credit), withholdings/advances/credits producing payable vs. balance in favor, Art. 77 net & gross filing thresholds, and floating-point / rounding edge cases.
-- [ ] T10: Write hook, component, and E2E tests in `src/hooks/useTaxAdjustments.test.ts`, `src/components/TaxResultSummaryCard.test.tsx`, `src/components/RebatesAndCreditsSection.test.tsx`, and `e2e/islr-calculation.spec.ts`.
+- [x] T1: Create `src/domain/tax-adjustments.ts` with serializable `TaxAdjustmentsDraft`, strict dependent-count validation (`0..50` integer), reusable `resolveMonetaryAdjustment` (`Bs` exact preservation + `USD` reference/manual rate conversion), and `resolveTaxAdjustments`.
+- [x] T2: Create `src/domain/islr.ts` implementing `matchTarifa1Bracket`, `evaluateFilingObligation`, and `calculateIslr` (covering single deduction + US-005 regime-agnostic deduction seam, all 8 Tarifa N° 1 brackets, Art. 61 rebates floored at `0`, Bs-reconciled withholdings/advances/credits, tax payable vs. balance in favor, and US-006 derived metrics).
+- [x] T3: Implement `src/hooks/useTaxAdjustments.ts` managing dependent count (input + stepper actions), 3 SENIAT credit fields, optional Art. 77 gross income override, and memoized `ResolvedTaxAdjustments`.
+- [x] T4: Verify `@carlosreyesdev/ui` APIs in `node_modules/@carlosreyesdev/ui/custom-elements.json` for `<cr-switch>`, `<cr-stat>`, `<cr-alert>`, `<cr-badge>`, `<cr-input>`, `<cr-segmented-control>`, and `<cr-icon-button>`, and update `src/types/cr-elements.d.ts`.
+- [x] T5: Build reusable `src/components/CurrencyAmountField.tsx` (+ CSS Module) supporting `Bs`/`USD` switching, inline validation errors, global reference BCV rate fallback, per-field manual rate override, one-click revert, and live `Bs`/`UT` readout.
+- [x] T6: Build `src/components/RebatesAndCreditsSection.tsx` (+ CSS Module) covering personal rebate readout, family dependents input + steppers, the 3 SENIAT credit fields (Retenciones, Anticipos, Créditos anteriores), and the optional Art. 77 gross income override switch.
+- [x] T7: Build `src/components/TaxResultSummaryCard.tsx` (+ CSS Module) displaying the Art. 77 filing obligation alert, prominent hero outcome (**Impuesto a pagar** / **Saldo a favor** / **Sin impuesto a pagar**) in `Bs`, `UT`, and reference `USD`, and compact reactive waterfall summary lines.
+- [x] T8: Update `src/styles/layout.module.css` with the responsive asymmetric 2-column sticky workspace layout (`>= 1024px` 2-col, `< 1024px` 1-col) and wire `useTaxAdjustments`, `calculateIslr`, `<RebatesAndCreditsSection />`, and `<TaxResultSummaryCard />` in `src/app/App.tsx`.
+- [x] T9: Write comprehensive unit tests in `src/domain/tax-adjustments.test.ts` and `src/domain/islr.test.ts` covering all 8 Tarifa N° 1 bracket boundaries, deduction floor, rebate floor (unused rebates never creating a tax credit), withholdings/advances/credits producing payable vs. balance in favor, Art. 77 net & gross filing thresholds, and floating-point / rounding edge cases.
+- [x] T10: Write hook, component, and E2E tests in `src/hooks/useTaxAdjustments.test.ts`, `src/components/TaxResultSummaryCard.test.tsx`, `src/components/RebatesAndCreditsSection.test.tsx`, and `e2e/islr-calculation.spec.ts`.
 
 ## Verification Plan
 
@@ -476,7 +476,24 @@ pnpm test:e2e
 ---
 <!-- Populated by the `implement` and `verify` skills -->
 ## Implementation Notes
-_Not started._
+
+- **Domain modules created:**
+  - `src/domain/tax-adjustments.ts`: Dual-layer draft/effective validation for family dependents (strict integer `0..50`), 3 SENIAT-aligned credit lines (`withholdings`, `advances`, `priorCredits`), and optional Art. 77 gross income override with exact `Bs` preservation and `USD` global reference/manual rate conversion.
+  - `src/domain/islr.ts`: Pure Venezuelan Resident Individual Tarifa N° 1 calculation engine (`matchTarifa1Bracket`, `evaluateFilingObligation`, `calculateIslr`) operating in `UT` through `Impuesto del Ejercicio` (floored at `0`), reconciling final payable/credit balance in `Bs`, and exposing regime-agnostic deduction seams for `US-005` and bracket/effective-rate outputs for `US-006`.
+- **Hook created:**
+  - `src/hooks/useTaxAdjustments.ts`: Manages dependent count (input + clamped steppers), credit fields with manual override/revert, optional Art. 77 gross income override, and memoized `ResolvedTaxAdjustments`.
+- **UI components & workspace layout:**
+  - Verified `@carlosreyesdev/ui` APIs against `custom-elements.json` and `dist/components/switch/switch.d.ts`, adding typed `<cr-switch>` JSX & `oncr-change` (`{ checked: boolean }`) declarations to `src/types/cr-elements.d.ts`.
+  - Created `src/components/CurrencyAmountField.tsx` (+ CSS Module), `src/components/RebatesAndCreditsSection.tsx` (+ CSS Module), and `src/components/TaxResultSummaryCard.tsx` (+ CSS Module).
+  - Updated `src/styles/layout.module.css` with the responsive asymmetric 2-column sticky workspace (`>= 1024px` 2-col, `< 1024px` 1-col) and wired reactive ISLR calculation in `src/app/App.tsx`, replacing the obsolete `src/components/WorkspacePlaceholder.tsx`.
+- **Minor deviation:**
+  - Scoped the `USD` radio selector in `e2e/income-bcv.spec.ts` to the lump-sum currency radiogroup (`Moneda del monto anual`) to avoid strict-mode ambiguity now that the 3 credit inputs also render `Bs`/`USD` segmented controls.
+- **Verification commands executed (all passing):**
+  - `pnpm typecheck` (`tsc -b --noEmit`)
+  - `pnpm lint` (`biome check .` — 65 files, 0 issues)
+  - `pnpm test` (`vitest run` — 16 test files, 98 tests passed)
+  - `pnpm build` (`tsc -b && vite build`)
+  - `pnpm test:e2e` (`playwright test` — 19 E2E tests passed across all suites)
 
 ## Verification Log
 _Not verified._

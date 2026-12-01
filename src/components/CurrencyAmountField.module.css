@@ -1,0 +1,114 @@
+.fieldCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-3);
+  padding: var(--cr-space-4);
+  border: var(--cr-border-width) solid var(--cr-border);
+  border-radius: var(--cr-radius-control);
+  background-color: var(--cr-surface);
+}
+
+.headerRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-1);
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cr-space-2);
+}
+
+.fieldTitle {
+  font-family: var(--cr-font-label);
+  font-size: var(--cr-text-sm);
+  font-weight: var(--cr-font-medium);
+  color: var(--cr-text);
+}
+
+.equivReadout {
+  font-family: var(--cr-font-mono);
+  font-size: var(--cr-text-xs);
+  font-weight: var(--cr-font-medium);
+  color: var(--cr-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.equivPrimary {
+  color: var(--cr-accent-text);
+  font-weight: var(--cr-font-bold);
+}
+
+.inputGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--cr-space-3);
+  align-items: start;
+}
+
+.currencyCol,
+.amountCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-1);
+  min-width: 0;
+}
+
+.nativeLabel {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--cr-font-label);
+  font-size: var(--cr-text-xs);
+  font-weight: var(--cr-font-medium);
+  color: var(--cr-text-secondary);
+}
+
+.ratePanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-3);
+  padding: var(--cr-space-3);
+  border: var(--cr-border-width) solid var(--cr-border);
+  border-radius: var(--cr-radius-control);
+  background-color: var(--cr-bg);
+}
+
+.rateInputWrap {
+  width: 100%;
+  min-width: 0;
+}
+
+.rateMeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-2);
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cr-space-2);
+}
+
+@media (min-width: 640px) {
+  .inputGrid {
+    grid-template-columns: 136px minmax(0, 1fr);
+  }
+
+  .ratePanel {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--cr-space-4);
+  }
+
+  .rateInputWrap {
+    width: 190px;
+    flex: 0 0 190px;
+  }
+}
