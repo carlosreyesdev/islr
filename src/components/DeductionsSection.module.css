@@ -11,6 +11,13 @@
   min-width: 0;
 }
 
+.headingWithHelp {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cr-space-2);
+}
+
 .regimeControlWrap {
   display: flex;
   flex-direction: column;

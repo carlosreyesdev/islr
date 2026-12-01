@@ -6,6 +6,7 @@ import { FiscalParametersDrawer } from '../components/FiscalParametersDrawer';
 import { FiscalSummaryBar } from '../components/FiscalSummaryBar';
 import { IncomeSection } from '../components/IncomeSection';
 import { RebatesAndCreditsSection } from '../components/RebatesAndCreditsSection';
+import { TaxBreakdownSection } from '../components/TaxBreakdownSection';
 import { TaxResultSummaryCard } from '../components/TaxResultSummaryCard';
 import { compareDeductionRegimes } from '../domain/itemized-deductions';
 import { useBcvRates } from '../hooks/useBcvRates';
@@ -149,6 +150,8 @@ export function App() {
               <TaxResultSummaryCard result={comparison.activeResult} comparison={comparison} />
             </div>
           </div>
+
+          <TaxBreakdownSection result={comparison.activeResult} fiscalParameters={parameters} />
         </div>
       </main>
       <FiscalParametersDrawer

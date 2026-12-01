@@ -9,6 +9,7 @@ import {
 } from '../domain/fiscal-parameters';
 import { formatBs, formatUt, utToBs } from '../domain/numeric';
 import styles from './FiscalSummaryBar.module.css';
+import { TaxTermHelp } from './TaxTermHelp';
 
 export interface FiscalSummaryBarProps {
   parameters: FiscalParameters;
@@ -55,6 +56,7 @@ export function FiscalSummaryBar({
             <div className={styles.metricsRow}>
               <div className={styles.metricItem}>
                 <span className={styles.metricLabel}>UT vigente:</span>
+                <TaxTermHelp termId="ut" placement="bottom" align="start" />
                 <span className={`${styles.metricValue} ${styles.metricAccent}`}>
                   {formatBs(parameters.utValueBs)}
                 </span>

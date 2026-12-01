@@ -21,6 +21,7 @@ import type { MonetaryAdjustmentPatch } from '../hooks/useTaxAdjustments';
 import { CurrencyAmountField } from './CurrencyAmountField';
 import { readCrEventValue } from './IncomeEntryRow';
 import styles from './RebatesAndCreditsSection.module.css';
+import { TaxTermHelp } from './TaxTermHelp';
 
 export interface RebatesAndCreditsSectionProps {
   fiscalParameters: FiscalParameters;
@@ -94,9 +95,12 @@ export function RebatesAndCreditsSection({
           {/* Subsection 1: Tax Rebates (Art. 61) */}
           <div className={styles.subsection}>
             <div className={styles.subsectionHeader}>
-              <cr-heading level={3} size="sm">
-                Rebajas de impuesto
-              </cr-heading>
+              <div className={styles.headingWithHelp}>
+                <cr-heading level={3} size="sm">
+                  Rebajas de impuesto
+                </cr-heading>
+                <TaxTermHelp termId="carga-familiar" placement="bottom" align="start" />
+              </div>
               <cr-badge variant="outline" size="sm">
                 Art. 61 · Ley de ISLR
               </cr-badge>

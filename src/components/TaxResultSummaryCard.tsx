@@ -3,6 +3,7 @@ import '@carlosreyesdev/ui/badge';
 import '@carlosreyesdev/ui/card';
 import '@carlosreyesdev/ui/divider';
 import '@carlosreyesdev/ui/heading';
+import '@carlosreyesdev/ui/link';
 import '@carlosreyesdev/ui/text';
 import type { IslrCalculationResult } from '../domain/islr';
 import type { DeductionComparisonResult } from '../domain/itemized-deductions';
@@ -379,6 +380,11 @@ export function TaxResultSummaryCard({ result, comparison }: TaxResultSummaryCar
           </dl>
 
           <div className={styles.footnote}>
+            <div className={styles.quickJumpRow}>
+              <cr-link href="#desglose-calculo" variant="accent" underline="hover">
+                Ver desglose paso a paso y Tarifa N° 1
+              </cr-link>
+            </div>
             <cr-text as="p" size="xs" tone="muted">
               Ejercicio {result.fiscalYear} · UT activa: {formatBs(result.utValueBs)}
               {result.globalReferenceRateBs !== null

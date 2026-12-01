@@ -2,7 +2,7 @@
 id: US-006
 title: Step-by-step calculation breakdown, Tarifa N° 1 bracket view, and effective tax rate
 epic: Reactive Annual Tax Calculation
-status: refined
+status: in-review
 priority: medium
 depends_on: [US-004]
 created_at: 2026-12-01
@@ -268,16 +268,16 @@ As a taxpayer who wants to understand how my final ISLR figure was derived, I wa
 
 ## Implementation Subtasks
 
-- [ ] T1: Register `CrLink` (`cr-link`) and `CrPopover` (`cr-popover`) JSX element types in `src/types/cr-elements.d.ts`.
-- [ ] T2: Create `src/domain/tax-glossary.ts` with Venezuelan ISLR glossary definitions (`ut`, `sustraendo`, `desgravamen`, `carga-familiar`, `tasa-efectiva`, `tasa-marginal`) and unit tests in `src/domain/tax-glossary.test.ts`.
-- [ ] T3: Create `src/domain/tax-breakdown.ts` implementing `buildTaxBreakdownModel` (8 reconciled steps in `Bs`/`UT`/`USD`, 8 Tarifa N° 1 bracket rows with fill/status, rate indicators with division-by-zero guards, and next-bracket margin including upper-boundary and top-bracket handling) and thorough unit tests in `src/domain/tax-breakdown.test.ts`.
-- [ ] T4: Build reusable contextual help component `src/components/TaxTermHelp.tsx` and `src/components/TaxTermHelp.module.css` using `<cr-popover>` and a native `<button type="button" slot="trigger">`, plus unit tests in `src/components/TaxTermHelp.test.tsx` verifying click, keyboard `Enter`/`Space`/`Escape`, accessible names, and glossary content.
-- [ ] T5: Build `src/components/TaxRateIndicatorsCard.tsx` + `TaxRateIndicatorsCard.module.css` (Effective rate, Marginal rate, Next-bracket margin KPI cards, and Effective vs. Marginal visual comparison bar).
-- [ ] T6: Build `src/components/TaxStepBreakdownTable.tsx` + `TaxStepBreakdownTable.module.css` (8-step reconciled waterfall table in `Bs`, `UT`, and reference `USD` with Step 4 Tarifa N° 1 formula chip and accessible scroll container).
-- [ ] T7: Build `src/components/Tarifa1BracketsTable.tsx` + `Tarifa1BracketsTable.module.css` (all 8 Tarifa N° 1 brackets with active row highlight, `aria-current="true"`, fill indicator, exempt `0 UT` alert state with zero highlighted rows, and accessible scroll container).
-- [ ] T8: Compose `src/components/TaxBreakdownSection.tsx` + `TaxBreakdownSection.module.css`, wire it below `workspaceGrid` in `src/app/App.tsx`, add the `#desglose-calculo` quick-jump link in `src/components/TaxResultSummaryCard.tsx`, and place inline `<TaxTermHelp />` triggers in `FiscalSummaryBar.tsx`, `DeductionsSection.tsx`, and `RebatesAndCreditsSection.tsx`.
-- [ ] T9: Add component integration tests in `src/components/TaxBreakdownSection.test.tsx` covering all 8 steps, arithmetic reconciliation, active bracket highlight, exempt `0 UT` state, `0,00%` effective rate on zero income, top bracket `> 6,000 UT`, and Single vs. Itemized reactive updates.
-- [ ] T10: Add Playwright E2E suite `e2e/tax-breakdown.spec.ts` covering AC1–AC5, mobile `360x800` readability without page-level horizontal overflow, mouse/touch/keyboard contextual help popovers (including `Escape` dismissal), and dark/light theme visual parity.
+- [x] T1: Register `CrLink` (`cr-link`) and `CrPopover` (`cr-popover`) JSX element types in `src/types/cr-elements.d.ts`.
+- [x] T2: Create `src/domain/tax-glossary.ts` with Venezuelan ISLR glossary definitions (`ut`, `sustraendo`, `desgravamen`, `carga-familiar`, `tasa-efectiva`, `tasa-marginal`) and unit tests in `src/domain/tax-glossary.test.ts`.
+- [x] T3: Create `src/domain/tax-breakdown.ts` implementing `buildTaxBreakdownModel` (8 reconciled steps in `Bs`/`UT`/`USD`, 8 Tarifa N° 1 bracket rows with fill/status, rate indicators with division-by-zero guards, and next-bracket margin including upper-boundary and top-bracket handling) and thorough unit tests in `src/domain/tax-breakdown.test.ts`.
+- [x] T4: Build reusable contextual help component `src/components/TaxTermHelp.tsx` and `src/components/TaxTermHelp.module.css` using `<cr-popover>` and a native `<button type="button" slot="trigger">`, plus unit tests in `src/components/TaxTermHelp.test.tsx` verifying click, keyboard `Enter`/`Space`/`Escape`, accessible names, and glossary content.
+- [x] T5: Build `src/components/TaxRateIndicatorsCard.tsx` + `TaxRateIndicatorsCard.module.css` (Effective rate, Marginal rate, Next-bracket margin KPI cards, and Effective vs. Marginal visual comparison bar).
+- [x] T6: Build `src/components/TaxStepBreakdownTable.tsx` + `TaxStepBreakdownTable.module.css` (8-step reconciled waterfall table in `Bs`, `UT`, and reference `USD` with Step 4 Tarifa N° 1 formula chip and accessible scroll container).
+- [x] T7: Build `src/components/Tarifa1BracketsTable.tsx` + `Tarifa1BracketsTable.module.css` (all 8 Tarifa N° 1 brackets with active row highlight, `aria-current="true"`, fill indicator, exempt `0 UT` alert state with zero highlighted rows, and accessible scroll container).
+- [x] T8: Compose `src/components/TaxBreakdownSection.tsx` + `TaxBreakdownSection.module.css`, wire it below `workspaceGrid` in `src/app/App.tsx`, add the `#desglose-calculo` quick-jump link in `src/components/TaxResultSummaryCard.tsx`, and place inline `<TaxTermHelp />` triggers in `FiscalSummaryBar.tsx`, `DeductionsSection.tsx`, and `RebatesAndCreditsSection.tsx`.
+- [x] T9: Add component integration tests in `src/components/TaxBreakdownSection.test.tsx` covering all 8 steps, arithmetic reconciliation, active bracket highlight, exempt `0 UT` state, `0,00%` effective rate on zero income, top bracket `> 6,000 UT`, and Single vs. Itemized reactive updates.
+- [x] T10: Add Playwright E2E suite `e2e/tax-breakdown.spec.ts` covering AC1–AC5, mobile `360x800` readability without page-level horizontal overflow, mouse/touch/keyboard contextual help popovers (including `Escape` dismissal), and dark/light theme visual parity.
 
 ## Verification Plan
 
@@ -321,7 +321,26 @@ pnpm test:e2e
 ---
 <!-- Populated by the `implement` and `verify` skills -->
 ## Implementation Notes
-_Not started._
+- **Domain modules created:**
+  - `src/domain/tax-glossary.ts` (+ `src/domain/tax-glossary.test.ts`): Pure Venezuelan Spanish glossary entries (`ut`, `sustraendo`, `desgravamen`, `carga-familiar`, `tasa-efectiva`, `tasa-marginal`) with legal references and accessible trigger labels.
+  - `src/domain/tax-breakdown.ts` (+ `src/domain/tax-breakdown.test.ts`): Pure `buildTaxBreakdownModel` transforming `IslrCalculationResult` + `FiscalParameters` into 8 top-to-bottom reconciled waterfall steps (`Bs`, `UT`, reference `USD`), 8 Tarifa N° 1 bracket rows with fill/status metadata, effective/marginal rate indicators with zero-income guards, and next-bracket margin (including upper-boundary and top-bracket handling).
+- **UI & TypeScript integration:**
+  - `src/types/cr-elements.d.ts`: Registered JSX element types for `cr-code`, `cr-link`, and `cr-popover`.
+  - `src/components/TaxTermHelp.tsx` + `TaxTermHelp.module.css` (+ `TaxTermHelp.test.tsx`): Reusable `<cr-popover>` contextual help trigger using a native `<button type="button" slot="trigger">` supporting click, touch, keyboard `Enter`/`Space`/`Escape`, and outside-click dismissal.
+  - `src/components/TaxRateIndicatorsCard.tsx` + `TaxRateIndicatorsCard.module.css`: Responsive 3-column KPI grid (Effective rate, Marginal rate, Next-bracket margin) and proportional Effective vs. Marginal comparison bar.
+  - `src/components/TaxStepBreakdownTable.tsx` + `TaxStepBreakdownTable.module.css`: 8-step reconciled waterfall table in `Bs`, `UT`, and reference `USD` with Step 4 Tarifa N° 1 `<cr-code variant="accent">` formula chip inside a keyboard-focusable `<section>` horizontal scroll region.
+  - `src/components/Tarifa1BracketsTable.tsx` + `Tarifa1BracketsTable.module.css`: 8-bracket Tarifa N° 1 semantic table with `data-active="true"` / `aria-current="true"` highlighting, inline fill bars, remaining UT status strip, and explicit `0 UT` exempt `<cr-alert>` state with zero highlighted rows.
+  - `src/components/TaxBreakdownSection.tsx` + `TaxBreakdownSection.module.css` (+ `TaxBreakdownSection.test.tsx`): Full-width `#desglose-calculo` breakdown section wired below `workspaceGrid` in `src/app/App.tsx`.
+  - Targeted non-breaking integrations: `#desglose-calculo` quick-jump `<cr-link>` in `src/components/TaxResultSummaryCard.tsx`, and inline `<TaxTermHelp />` triggers in `FiscalSummaryBar.tsx` (`ut`), `DeductionsSection.tsx` (`desgravamen`), and `RebatesAndCreditsSection.tsx` (`carga-familiar`).
+- **Minor deviations from plan:**
+  - Also registered `CrCode` (`cr-code`) in `src/types/cr-elements.d.ts` for strict JSX type-checking of the Step 4 formula chip.
+  - Used semantic `<section aria-label="..." tabIndex={0}>` instead of `<div role="region" tabIndex={0}>` for both table scroll containers to satisfy Biome `lint/a11y/useSemanticElements`.
+- **Verification commands executed (all passing):**
+  - `pnpm typecheck` (0 errors)
+  - `pnpm lint` (94 files checked, 0 errors, 0 warnings)
+  - `pnpm test` (23 test files, 140 tests passed)
+  - `pnpm build` (clean production build)
+  - `pnpm test:e2e` (26 Playwright tests passed, including 4 new suites in `e2e/tax-breakdown.spec.ts`)
 
 ## Verification Log
 _Not verified._

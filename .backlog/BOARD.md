@@ -6,9 +6,9 @@
 ## Status Summary
 
 - **draft:** 4
-- **refined:** 1
+- **refined:** 0
 - **in-progress:** 0
-- **in-review:** 0
+- **in-review:** 1
 - **done:** 5
 - **blocked:** 0
 
@@ -24,16 +24,16 @@
 | US-010 | End-to-end UX/UI visual polish, information architecture, and form-heavy flow refinement | Quality & Modern Frontend Experience | high | US-009 | `.backlog/stories/US-010-ui-ux-polish-information-architecture-form-flows.md` |
 
 ### Refined
-
-| ID | Title | Epic | Priority | Dependencies | File |
-| --- | --- | --- | --- | --- | --- |
-| US-006 | Step-by-step calculation breakdown, Tarifa N° 1 bracket view, and effective tax rate | Reactive Annual Tax Calculation | medium | US-004 | `.backlog/stories/US-006-step-by-step-breakdown-and-brackets.md` |
+_None._
 
 ### In Progress
 _None._
 
 ### In Review
-_None._
+
+| ID | Title | Epic | Priority | Dependencies | File |
+| --- | --- | --- | --- | --- | --- |
+| US-006 | Step-by-step calculation breakdown, Tarifa N° 1 bracket view, and effective tax rate | Reactive Annual Tax Calculation | medium | US-004 | `.backlog/stories/US-006-step-by-step-breakdown-and-brackets.md` |
 
 ### Done
 

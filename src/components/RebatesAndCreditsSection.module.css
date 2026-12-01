@@ -24,6 +24,13 @@
   gap: var(--cr-space-2);
 }
 
+.headingWithHelp {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cr-space-2);
+}
+
 .personalRebateRow {
   display: flex;
   flex-wrap: wrap;

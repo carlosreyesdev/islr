@@ -1,0 +1,126 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-4);
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cr-space-3);
+}
+
+.kpiCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-2);
+  padding: var(--cr-space-4);
+  border: var(--cr-border-width) solid var(--cr-border);
+  border-radius: var(--cr-radius-control);
+  background-color: var(--cr-bg);
+  min-width: 0;
+}
+
+.kpiCardAccent {
+  border-color: var(--cr-border-strong);
+  border-left: 3px solid var(--cr-accent);
+}
+
+.kpiHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cr-space-2);
+}
+
+.kpiLabelGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cr-space-2);
+  min-width: 0;
+}
+
+.kpiLabel {
+  font-family: var(--cr-font-label);
+  font-size: var(--cr-text-xs);
+  font-weight: var(--cr-font-bold);
+  letter-spacing: var(--cr-tracking-wide);
+  text-transform: uppercase;
+  color: var(--cr-text-secondary);
+}
+
+.kpiValue {
+  font-family: var(--cr-font-mono);
+  font-size: var(--cr-text-2xl);
+  font-weight: var(--cr-font-bold);
+  line-height: var(--cr-leading-tight);
+  letter-spacing: var(--cr-tracking-tight);
+  color: var(--cr-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpiValueAccent {
+  color: var(--cr-accent-text);
+}
+
+.comparisonBarCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-2);
+  padding: var(--cr-space-3) var(--cr-space-4);
+  border: var(--cr-border-width) solid var(--cr-border);
+  border-radius: var(--cr-radius-control);
+  background-color: var(--cr-bg);
+}
+
+.comparisonHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cr-space-1) var(--cr-space-4);
+}
+
+.comparisonTitle {
+  font-family: var(--cr-font-label);
+  font-size: var(--cr-text-xs);
+  font-weight: var(--cr-font-bold);
+  letter-spacing: var(--cr-tracking-wide);
+  text-transform: uppercase;
+  color: var(--cr-text-secondary);
+}
+
+.comparisonValues {
+  font-family: var(--cr-font-mono);
+  font-size: var(--cr-text-xs);
+  color: var(--cr-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.comparisonValues strong {
+  color: var(--cr-text);
+  font-weight: var(--cr-font-bold);
+}
+
+.barTrack {
+  position: relative;
+  width: 100%;
+  height: 0.5rem;
+  border: var(--cr-border-width) solid var(--cr-border-strong);
+  border-radius: var(--cr-radius-control);
+  background-color: var(--cr-surface-elevated);
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  background-color: var(--cr-accent);
+  transition: width var(--cr-duration-normal) var(--cr-ease-default);
+}
+
+@media (min-width: 768px) {
+  .kpiGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

@@ -2,12 +2,15 @@ import type { CrAlert } from '@carlosreyesdev/ui/alert';
 import type { CrBadge } from '@carlosreyesdev/ui/badge';
 import type { CrButton } from '@carlosreyesdev/ui/button';
 import type { CrCard } from '@carlosreyesdev/ui/card';
+import type { CrCode } from '@carlosreyesdev/ui/code';
 import type { CrDivider } from '@carlosreyesdev/ui/divider';
 import type { CrDrawer } from '@carlosreyesdev/ui/drawer';
 import type { CrEmptyState } from '@carlosreyesdev/ui/empty-state';
 import type { CrHeading } from '@carlosreyesdev/ui/heading';
 import type { CrIconButton } from '@carlosreyesdev/ui/icon-button';
 import type { CrInput } from '@carlosreyesdev/ui/input';
+import type { CrLink } from '@carlosreyesdev/ui/link';
+import type { CrPopover } from '@carlosreyesdev/ui/popover';
 import type { CrProgress } from '@carlosreyesdev/ui/progress';
 import type { CrRadio, CrRadioGroup } from '@carlosreyesdev/ui/radio';
 import type { CrSegmentedControl } from '@carlosreyesdev/ui/segmented-control';
@@ -53,6 +56,7 @@ declare module 'react' {
         }
       >;
       'cr-card': CrElementProps<CrCard>;
+      'cr-code': CrElementProps<CrCode>;
       'cr-divider': CrElementProps<CrDivider>;
       'cr-drawer': CrElementProps<
         CrDrawer,
@@ -75,6 +79,14 @@ declare module 'react' {
           'oncr-input'?: (event: CustomEvent<{ value: string }>) => void;
           'oncr-change'?: (event: CustomEvent<{ value: string }>) => void;
           'oncr-clear'?: (event: CustomEvent<void>) => void;
+        }
+      >;
+      'cr-link': CrElementProps<CrLink>;
+      'cr-popover': CrElementProps<
+        CrPopover,
+        {
+          'oncr-open'?: (event: CustomEvent<void>) => void;
+          'oncr-close'?: (event: CustomEvent<void>) => void;
         }
       >;
       'cr-progress': CrElementProps<CrProgress>;

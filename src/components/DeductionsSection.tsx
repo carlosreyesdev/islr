@@ -22,6 +22,7 @@ import { DeductionComparisonPanel } from './DeductionComparisonPanel';
 import { DeductionExpenseField } from './DeductionExpenseField';
 import styles from './DeductionsSection.module.css';
 import { readCrEventValue } from './IncomeEntryRow';
+import { TaxTermHelp } from './TaxTermHelp';
 
 const REGIME_SEGMENT_OPTIONS: SegmentedOption[] = [
   { value: 'auto', label: 'Automático' },
@@ -94,9 +95,12 @@ export function DeductionsSection({
       <cr-card variant="outlined" padding="lg">
         <div slot="header" className={styles.headerRow}>
           <div className={styles.headerCopy}>
-            <cr-heading id="deductions-section-heading" level={2} size="md">
-              Desgravámenes (Art. 59 y 60)
-            </cr-heading>
+            <div className={styles.headingWithHelp}>
+              <cr-heading id="deductions-section-heading" level={2} size="md">
+                Desgravámenes (Art. 59 y 60)
+              </cr-heading>
+              <TaxTermHelp termId="desgravamen" placement="bottom" align="start" />
+            </div>
             <cr-text as="p" size="xs" tone="muted">
               Registra tus gastos deducibles anuales en Bs o USD y compara automáticamente contra el
               desgravamen único ({formatUt(singleDeductionUt, { maxDecimals: 2 })}).
