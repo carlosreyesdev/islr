@@ -2,7 +2,7 @@
 id: US-002
 title: Configurable fiscal year parameters
 epic: Tax Engine & BCV Conversion
-status: refined
+status: in-review
 priority: high
 depends_on: [US-001]
 created_at: 2026-12-01
@@ -272,15 +272,15 @@ All preloaded values correspond to the current Venezuelan ISLR Law (*Decreto con
   - Wire `useFiscalParameters()` and drawer `isDrawerOpen` state to `<AppHeader />`, `<FiscalSummaryBar />`, `<WorkspacePlaceholder />`, and `<FiscalParametersDrawer />`.
 
 ## Implementation Subtasks
-- [ ] T1: Create `src/domain/numeric.ts` with deterministic rounding (`roundTo`, `roundBs`, `roundUsd`, `roundUt`), safe `bsToUt` / `utToBs` conversions, `es-VE` locale number/integer parsers (`parseLocaleNumber`, `parseInteger`), and consistent formatters (`formatBs`, `formatUt`, `formatPercent`, `formatDraftNumber`).
-- [ ] T2: Create `src/domain/fiscal-parameters.ts` with official Venezuelan ISLR defaults (`OFFICIAL_FISCAL_PARAMETERS` with UT `Bs. 43,00` per G.O. N° 43.140 / SNAT/2025/000048, 8 Tarifa N° 1 brackets, `774 UT` single deduction, housing caps, rebates, filing thresholds), draft helpers (`toFiscalParametersDraft`, `updateDraftScalar`, `updateDraftBracketField`), dual-layer validator (`validateFiscalParametersDraft`), structural guard (`isValidFiscalParameters`), and customization detection (`isFiscalParametersCustomized`).
-- [ ] T3: Implement `src/hooks/useFiscalParameters.ts` exposing reactive `parameters`, `draft`, `errors`, `hasErrors`, `isCustomized`, `setScalarField`, `setBracketField`, `restoreDefaults`, and `loadParameters`.
-- [ ] T4: Inspect `node_modules/@carlosreyesdev/ui/custom-elements.json` for `<cr-drawer>`, `<cr-input>`, and `<cr-button>` APIs and update `src/types/cr-elements.d.ts` with typed props and `oncr-*` event handlers.
-- [ ] T5: Implement `src/components/FiscalSummaryBar.tsx` and `src/components/FiscalSummaryBar.module.css` showing active UT, Official Gazette reference, reactive Bs equivalent, custom-parameters indicator badge, and drawer/restore triggers.
-- [ ] T6: Implement `src/components/FiscalParametersDrawer.tsx` and `src/components/FiscalParametersDrawer.module.css` using `<cr-drawer>` with legal reference banner, scalar parameter groups with live Bs hints, responsive 8-bracket Tarifa N° 1 editor with inline validation errors, and footer restore/close actions.
-- [ ] T7: Wire `useFiscalParameters()` into `src/app/App.tsx`, update `src/app/constants.ts`, `src/components/AppHeader.tsx` (reactive fiscal year & custom indicator), and `src/components/WorkspacePlaceholder.tsx` (reactive active fiscal figures preview).
-- [ ] T8: Write unit tests in `src/domain/numeric.test.ts` and `src/domain/fiscal-parameters.test.ts` covering decimal precision, large `Bs` amounts, `es-VE` parsing/formatting, official defaults, linked bracket updates, disordered/invalid inputs, `NaN`/`Infinity` prevention, and customization detection.
-- [ ] T9: Write hook & component tests in `src/hooks/useFiscalParameters.test.ts` and `src/components/FiscalParametersDrawer.test.tsx` plus Playwright E2E tests in `e2e/fiscal-parameters.spec.ts` verifying all US-002 acceptance criteria across desktop (`1280px`) and mobile (`360px`) viewports.
+- [x] T1: Create `src/domain/numeric.ts` with deterministic rounding (`roundTo`, `roundBs`, `roundUsd`, `roundUt`), safe `bsToUt` / `utToBs` conversions, `es-VE` locale number/integer parsers (`parseLocaleNumber`, `parseInteger`), and consistent formatters (`formatBs`, `formatUt`, `formatPercent`, `formatDraftNumber`).
+- [x] T2: Create `src/domain/fiscal-parameters.ts` with official Venezuelan ISLR defaults (`OFFICIAL_FISCAL_PARAMETERS` with UT `Bs. 43,00` per G.O. N° 43.140 / SNAT/2025/000048, 8 Tarifa N° 1 brackets, `774 UT` single deduction, housing caps, rebates, filing thresholds), draft helpers (`toFiscalParametersDraft`, `updateDraftScalar`, `updateDraftBracketField`), dual-layer validator (`validateFiscalParametersDraft`), structural guard (`isValidFiscalParameters`), and customization detection (`isFiscalParametersCustomized`).
+- [x] T3: Implement `src/hooks/useFiscalParameters.ts` exposing reactive `parameters`, `draft`, `errors`, `hasErrors`, `isCustomized`, `setScalarField`, `setBracketField`, `restoreDefaults`, and `loadParameters`.
+- [x] T4: Inspect `node_modules/@carlosreyesdev/ui/custom-elements.json` for `<cr-drawer>`, `<cr-input>`, and `<cr-button>` APIs and update `src/types/cr-elements.d.ts` with typed props and `oncr-*` event handlers.
+- [x] T5: Implement `src/components/FiscalSummaryBar.tsx` and `src/components/FiscalSummaryBar.module.css` showing active UT, Official Gazette reference, reactive Bs equivalent, custom-parameters indicator badge, and drawer/restore triggers.
+- [x] T6: Implement `src/components/FiscalParametersDrawer.tsx` and `src/components/FiscalParametersDrawer.module.css` using `<cr-drawer>` with legal reference banner, scalar parameter groups with live Bs hints, responsive 8-bracket Tarifa N° 1 editor with inline validation errors, and footer restore/close actions.
+- [x] T7: Wire `useFiscalParameters()` into `src/app/App.tsx`, update `src/app/constants.ts`, `src/components/AppHeader.tsx` (reactive fiscal year & custom indicator), and `src/components/WorkspacePlaceholder.tsx` (reactive active fiscal figures preview).
+- [x] T8: Write unit tests in `src/domain/numeric.test.ts` and `src/domain/fiscal-parameters.test.ts` covering decimal precision, large `Bs` amounts, `es-VE` parsing/formatting, official defaults, linked bracket updates, disordered/invalid inputs, `NaN`/`Infinity` prevention, and customization detection.
+- [x] T9: Write hook & component tests in `src/hooks/useFiscalParameters.test.ts` and `src/components/FiscalParametersDrawer.test.tsx` plus Playwright E2E tests in `e2e/fiscal-parameters.spec.ts` verifying all US-002 acceptance criteria across desktop (`1280px`) and mobile (`360px`) viewports.
 
 ## Verification Plan
 
@@ -335,7 +335,25 @@ pnpm test:e2e
 ---
 <!-- Populated by the `implement` and `verify` skills -->
 ## Implementation Notes
-_Not started._
+- **Domain modules:**
+  - `src/domain/numeric.ts`: Implemented zero-dependency half-away-from-zero rounding (`roundTo`, `roundBs`, `roundUsd`, `roundUt`), finite/positive-guarded `bsToUt` and `utToBs`, unambiguous `es-VE` locale parsing (`parseLocaleNumber`, `parseInteger`), and deterministic formatters (`formatNumberEsVe`, `formatBs`, `formatUt`, `formatPercent`, `formatDraftNumber`).
+  - `src/domain/fiscal-parameters.ts`: Defined deeply frozen `OFFICIAL_FISCAL_PARAMETERS` (UT `Bs. 43,00` per G.O. N° 43.140 / Providencia SNAT/2025/000048 effective `2025-06-02`, all 8 official Tarifa N° 1 brackets, `774 UT` single deduction, housing caps, rebates, filing thresholds), draft helpers with linked consecutive bracket bounds, dual-layer validation (`validateFiscalParametersDraft`) with atomic bracket fallback, runtime structural guard (`isValidFiscalParameters`), customization detector (`isFiscalParametersCustomized`), and ISO-to-`es-VE` date helper (`formatEffectiveDateEsVe`).
+- **State hook & types:**
+  - `src/hooks/useFiscalParameters.ts`: Managed atomic `{ parameters, draft, errors }` state with immediate reactive updates on valid edits, safe fallback on invalid inputs, `restoreDefaults()`, and `loadParameters()`.
+  - `src/types/cr-elements.d.ts`: Added JSX intrinsic types and typed `oncr-*` custom event handlers for `<cr-button>`, `<cr-drawer>`, `<cr-input>`, and `<cr-stat>` verified against `node_modules/@carlosreyesdev/ui/custom-elements.json` and component `.d.ts` files.
+- **UI & shell integration:**
+  - `src/components/FiscalSummaryBar.tsx` + `.module.css`: Implemented compact top-of-`<main>` summary bar with active UT, reactive `Desgravamen único` in `UT` and `Bs`, Gazette reference, status badges (`Valores oficiales` / `Parámetros personalizados` / `Valores con error`), and drawer/restore triggers.
+  - `src/components/FiscalParametersDrawer.tsx` + `.module.css`: Implemented controlled `<cr-drawer>` panel (`--cr-drawer-size: 720px`, `100vw` max on narrow screens) with official Gazette banner, live `Bs` hints on all UT inputs, responsive 8-bracket Tarifa N° 1 editor with inline errors, and footer restore/close buttons.
+  - Updated `src/app/App.tsx`, `src/app/constants.ts`, `src/components/AppHeader.tsx`, `src/components/WorkspacePlaceholder.tsx`, and `src/styles/layout.module.css` to wire reactive fiscal parameters into `<AppHeader />`, `<FiscalSummaryBar />`, and `<WorkspacePlaceholder />` (`<cr-stat>` reactive overview).
+- **Tests & checks executed:**
+  - Added `src/domain/numeric.test.ts`, `src/domain/fiscal-parameters.test.ts`, `src/hooks/useFiscalParameters.test.ts`, `src/components/FiscalParametersDrawer.test.tsx`, and `e2e/fiscal-parameters.spec.ts`.
+  - `pnpm typecheck` — passed (0 errors).
+  - `pnpm lint` — passed (32 files checked, 0 issues).
+  - `pnpm test` — passed (6 test files, 37 tests).
+  - `pnpm build` — passed (`tsc -b && vite build`).
+  - `pnpm test:e2e` — passed (11 Playwright tests in Chromium across `app-shell.spec.ts` and `fiscal-parameters.spec.ts`).
+- **Notes / minor deviations:**
+  - Moved `<main id="main-content">` ownership from `WorkspacePlaceholder.tsx` to `App.tsx` so `<FiscalSummaryBar />` and `<WorkspacePlaceholder />` live together inside the single `<main>` landmark.
 
 ## Verification Log
 _Not verified._

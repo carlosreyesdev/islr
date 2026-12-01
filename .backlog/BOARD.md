@@ -6,9 +6,9 @@
 ## Status Summary
 
 - **draft:** 5
-- **refined:** 3
+- **refined:** 2
 - **in-progress:** 0
-- **in-review:** 0
+- **in-review:** 1
 - **done:** 1
 - **blocked:** 0
 
@@ -28,7 +28,6 @@
 
 | ID | Title | Epic | Priority | Dependencies | File |
 | --- | --- | --- | --- | --- | --- |
-| US-002 | Configurable fiscal year parameters | Tax Engine & BCV Conversion | high | US-001 | `.backlog/stories/US-002-configurable-fiscal-parameters.md` |
 | US-003 | Income entry in Bs and USD with date-based BCV exchange rate conversion | Tax Engine & BCV Conversion | high | US-002 | `.backlog/stories/US-003-income-entry-bs-usd-bcv-rate.md` |
 | US-004 | Reactive ISLR calculation (Tarifa N° 1) with single deduction, rebates, and withholdings | Reactive Annual Tax Calculation | high | US-003 | `.backlog/stories/US-004-reactive-islr-tarifa-1-calculation.md` |
 
@@ -36,7 +35,10 @@
 _None._
 
 ### In Review
-_None._
+
+| ID | Title | Epic | Priority | Dependencies | File |
+| --- | --- | --- | --- | --- | --- |
+| US-002 | Configurable fiscal year parameters | Tax Engine & BCV Conversion | high | US-001 | `.backlog/stories/US-002-configurable-fiscal-parameters.md` |
 
 ### Done
 

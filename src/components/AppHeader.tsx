@@ -7,11 +7,12 @@ import { ThemeToggle } from './ThemeToggle';
 
 export interface AppHeaderProps {
   fiscalYear: number;
+  isCustomized: boolean;
   theme: Theme;
   onToggleTheme: () => void;
 }
 
-export function AppHeader({ fiscalYear, theme, onToggleTheme }: AppHeaderProps) {
+export function AppHeader({ fiscalYear, isCustomized, theme, onToggleTheme }: AppHeaderProps) {
   return (
     <header className={styles.header}>
       <div className={`${styles.container} ${styles.headerInner}`}>
@@ -28,6 +29,11 @@ export function AppHeader({ fiscalYear, theme, onToggleTheme }: AppHeaderProps) 
           <cr-badge variant="mint" size="sm" dot>
             Ejercicio fiscal {fiscalYear}
           </cr-badge>
+          {isCustomized ? (
+            <cr-badge variant="warning" size="sm" dot>
+              Parámetros personalizados
+            </cr-badge>
+          ) : null}
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
         </div>
       </div>

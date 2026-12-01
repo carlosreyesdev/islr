@@ -1,69 +1,83 @@
 import '@carlosreyesdev/ui/badge';
 import '@carlosreyesdev/ui/card';
 import '@carlosreyesdev/ui/heading';
+import '@carlosreyesdev/ui/stat';
 import '@carlosreyesdev/ui/text';
+import type { FiscalParameters } from '../domain/fiscal-parameters';
+import { formatBs, formatPercent, formatUt, utToBs } from '../domain/numeric';
 import styles from '../styles/layout.module.css';
 
 export interface WorkspacePlaceholderProps {
-  fiscalYear: number;
+  parameters: FiscalParameters;
 }
 
-const CALCULATOR_MODULES = [
-  {
-    title: 'Parámetros fiscales configurables',
-    description:
-      'Unidad Tributaria (UT), desgravamen único, rebajas personales y tramos progresivos ajustables por ejercicio.',
-  },
-  {
-    title: 'Ingresos en bolívares y dólares (BCV)',
-    description:
-      'Conversión referencial a tasa oficial del Banco Central de Venezuela por fecha de cobro o tasa manual.',
-  },
-  {
-    title: 'Cálculo reactivo — Tarifa N° 1',
-    description:
-      'Determinación del enriquecimiento neto en UT, comparación de desgravamen único vs. detallado y saldo final.',
-  },
-  {
-    title: '100% en tu navegador',
-    description:
-      'Sin cuentas ni servidores externos: tus cifras se procesan localmente en tu dispositivo.',
-  },
-] as const;
+export function WorkspacePlaceholder({ parameters }: WorkspacePlaceholderProps) {
+  const { utValueBs, brackets } = parameters;
+  const minRate = brackets.reduce(
+    (acc, bracket) => Math.min(acc, bracket.ratePercent),
+    brackets[0]?.ratePercent ?? 0,
+  );
+  const maxRate = brackets.reduce(
+    (acc, bracket) => Math.max(acc, bracket.ratePercent),
+    brackets[0]?.ratePercent ?? 0,
+  );
+  const maxSubtrahend = brackets.reduce((acc, bracket) => Math.max(acc, bracket.subtrahendUt), 0);
 
-export function WorkspacePlaceholder({ fiscalYear }: WorkspacePlaceholderProps) {
   return (
-    <main id="main-content" className={styles.main}>
-      <div className={`${styles.container} ${styles.workspaceStack}`}>
-        <cr-card variant="outlined" padding="lg">
-          <div slot="header" className={styles.cardHeaderRow}>
-            <cr-heading level={2} size="md">
-              Declaración Definitiva Anual — Ejercicio {fiscalYear}
-            </cr-heading>
-            <cr-badge variant="outline" size="sm">
-              Art. 50 · Ley de ISLR
-            </cr-badge>
-          </div>
-
-          <div className={styles.cardBodyStack}>
-            <cr-text as="p" size="base" tone="secondary" measure="wide">
-              Simulador interactivo para estimar el Impuesto Sobre la Renta anual de personas
-              naturales residentes en Venezuela bajo la Tarifa N° 1.
-            </cr-text>
-
-            <ul className={styles.scopeList}>
-              {CALCULATOR_MODULES.map((item) => (
-                <li key={item.title} className={styles.scopeItem}>
-                  <span className={styles.scopeTitle}>{item.title}</span>
-                  <cr-text as="p" size="sm" tone="secondary">
-                    {item.description}
-                  </cr-text>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </cr-card>
+    <cr-card variant="outlined" padding="lg">
+      <div slot="header" className={styles.cardHeaderRow}>
+        <cr-heading level={2} size="md">
+          Declaración Definitiva Anual — Ejercicio {parameters.fiscalYear}
+        </cr-heading>
+        <cr-badge variant="outline" size="sm">
+          Art. 50 · Ley de ISLR
+        </cr-badge>
       </div>
-    </main>
+
+      <div className={styles.cardBodyStack}>
+        <cr-text as="p" size="base" tone="secondary" measure="wide">
+          Vista reactiva de los parámetros vigentes aplicados al simulador del Impuesto Sobre la
+          Renta anual para personas naturales residentes en Venezuela.
+        </cr-text>
+
+        <div className={styles.statsGrid}>
+          <cr-stat
+            label="Unidad Tributaria (UT)"
+            value={formatBs(utValueBs)}
+            hint={`Ejercicio fiscal ${parameters.fiscalYear}`}
+          />
+
+          <cr-stat
+            label="Desgravamen único"
+            value={formatBs(utToBs(parameters.singleDeductionUt, utValueBs))}
+            hint={`${formatUt(parameters.singleDeductionUt)} · Art. 60`}
+          />
+
+          <cr-stat
+            label="Umbral neto obligatorio"
+            value={formatBs(utToBs(parameters.filingThresholdNetUt, utValueBs))}
+            hint={`${formatUt(parameters.filingThresholdNetUt)} · Bruto ${formatUt(parameters.filingThresholdGrossUt)} (${formatBs(utToBs(parameters.filingThresholdGrossUt, utValueBs))})`}
+          />
+
+          <cr-stat
+            label="Rebajas (personal / carga)"
+            value={`${formatUt(parameters.personalRebateUt)} / ${formatUt(parameters.dependentRebateUt)}`}
+            hint={`${formatBs(utToBs(parameters.personalRebateUt, utValueBs))} · ${formatBs(utToBs(parameters.dependentRebateUt, utValueBs))}`}
+          />
+
+          <cr-stat
+            label="Topes de vivienda"
+            value={`${formatUt(parameters.mortgageInterestCapUt)} / ${formatUt(parameters.rentCapUt)}`}
+            hint={`Intereses ${formatBs(utToBs(parameters.mortgageInterestCapUt, utValueBs))} · Alquiler ${formatBs(utToBs(parameters.rentCapUt, utValueBs))}`}
+          />
+
+          <cr-stat
+            label={`Tarifa N° 1 (${brackets.length} tramos)`}
+            value={`${formatPercent(minRate)} – ${formatPercent(maxRate)}`}
+            hint={`Sustraendo máx. ${formatUt(maxSubtrahend)}`}
+          />
+        </div>
+      </div>
+    </cr-card>
   );
 }

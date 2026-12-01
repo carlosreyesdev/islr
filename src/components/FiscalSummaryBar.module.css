@@ -1,0 +1,90 @@
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-4);
+}
+
+.infoColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-3);
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.topRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cr-space-2);
+}
+
+.sectionLabel {
+  font-family: var(--cr-font-label);
+  font-size: var(--cr-text-xs);
+  font-weight: var(--cr-font-bold);
+  letter-spacing: var(--cr-tracking-wider);
+  text-transform: uppercase;
+  color: var(--cr-text-muted);
+}
+
+.metricsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--cr-space-2) var(--cr-space-6);
+}
+
+.metricItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--cr-space-2);
+  min-width: 0;
+}
+
+.metricLabel {
+  font-family: var(--cr-font-sans);
+  font-size: var(--cr-text-sm);
+  color: var(--cr-text-secondary);
+}
+
+.metricValue {
+  font-family: var(--cr-font-mono);
+  font-size: var(--cr-text-base);
+  font-weight: var(--cr-font-bold);
+  color: var(--cr-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.metricAccent {
+  color: var(--cr-accent-text);
+}
+
+.referenceRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cr-space-1) var(--cr-space-2);
+}
+
+.actionsColumn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cr-space-2);
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cr-space-6);
+  }
+
+  .actionsColumn {
+    justify-content: flex-end;
+  }
+}

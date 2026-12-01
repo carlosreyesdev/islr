@@ -1,9 +1,13 @@
 import type { CrAlert } from '@carlosreyesdev/ui/alert';
 import type { CrBadge } from '@carlosreyesdev/ui/badge';
+import type { CrButton } from '@carlosreyesdev/ui/button';
 import type { CrCard } from '@carlosreyesdev/ui/card';
 import type { CrDivider } from '@carlosreyesdev/ui/divider';
+import type { CrDrawer } from '@carlosreyesdev/ui/drawer';
 import type { CrHeading } from '@carlosreyesdev/ui/heading';
 import type { CrIconButton } from '@carlosreyesdev/ui/icon-button';
+import type { CrInput } from '@carlosreyesdev/ui/input';
+import type { CrStat } from '@carlosreyesdev/ui/stat';
 import type { CrText } from '@carlosreyesdev/ui/text';
 import type { DetailedHTMLProps, HTMLAttributes } from 'react';
 
@@ -36,8 +40,21 @@ declare module 'react' {
         }
       >;
       'cr-badge': CrElementProps<CrBadge>;
+      'cr-button': CrElementProps<
+        CrButton,
+        {
+          'oncr-click'?: (event: CustomEvent<void>) => void;
+        }
+      >;
       'cr-card': CrElementProps<CrCard>;
       'cr-divider': CrElementProps<CrDivider>;
+      'cr-drawer': CrElementProps<
+        CrDrawer,
+        {
+          'oncr-open'?: (event: CustomEvent<void>) => void;
+          'oncr-close'?: (event: CustomEvent<void>) => void;
+        }
+      >;
       'cr-heading': CrElementProps<CrHeading>;
       'cr-icon-button': CrElementProps<
         CrIconButton,
@@ -45,6 +62,15 @@ declare module 'react' {
           'oncr-click'?: (event: CustomEvent<void>) => void;
         }
       >;
+      'cr-input': CrElementProps<
+        CrInput,
+        {
+          'oncr-input'?: (event: CustomEvent<{ value: string }>) => void;
+          'oncr-change'?: (event: CustomEvent<{ value: string }>) => void;
+          'oncr-clear'?: (event: CustomEvent<void>) => void;
+        }
+      >;
+      'cr-stat': CrElementProps<CrStat>;
       'cr-text': CrElementProps<CrText>;
       [tagName: `cr-${string}`]: DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> &
         CrEventHandlers &
