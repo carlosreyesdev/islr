@@ -8,8 +8,8 @@
 - **draft:** 3
 - **refined:** 0
 - **in-progress:** 0
-- **in-review:** 1
-- **done:** 6
+- **in-review:** 0
+- **done:** 7
 - **blocked:** 0
 
 ## Story Board
@@ -29,10 +29,7 @@ _None._
 _None._
 
 ### In Review
-
-| ID | Title | Epic | Priority | Dependencies | File |
-| --- | --- | --- | --- | --- | --- |
-| US-007 | Local simulation history and browser draft persistence | Productivity, Persistence & Portability | medium | US-005 | `.backlog/stories/US-007-local-simulation-history.md` |
+_None._
 
 ### Done
 
@@ -44,6 +41,7 @@ _None._
 | US-004 | Reactive ISLR calculation (Tarifa N° 1) with single deduction, rebates, and withholdings | Reactive Annual Tax Calculation | high | US-003 | `.backlog/stories/US-004-reactive-islr-tarifa-1-calculation.md` |
 | US-005 | Itemized deductions (Desgravamen Detallado) and automatic Single vs. Itemized comparison | Reactive Annual Tax Calculation | high | US-004 | `.backlog/stories/US-005-itemized-deductions-and-comparison.md` |
 | US-006 | Step-by-step calculation breakdown, Tarifa N° 1 bracket view, and effective tax rate | Reactive Annual Tax Calculation | medium | US-004 | `.backlog/stories/US-006-step-by-step-breakdown-and-brackets.md` |
+| US-007 | Local simulation history and browser draft persistence | Productivity, Persistence & Portability | medium | US-005 | `.backlog/stories/US-007-local-simulation-history.md` |
 
 ### Blocked
 _None._

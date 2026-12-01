@@ -2,7 +2,7 @@
 id: US-007
 title: Local simulation history and browser draft persistence
 epic: Productivity, Persistence & Portability
-status: in-review
+status: done
 priority: medium
 depends_on: [US-005]
 created_at: 2026-12-01
@@ -26,11 +26,11 @@ As a taxpayer or accountant comparing multiple tax scenarios, I want my active w
   - Bulk JSON/CSV file import/export (candidate for future iterations).
 
 ## Acceptance Criteria
-- [ ] Given a user who entered data into the calculator, when they reload the page or reopen the tab in the same browser, then their full working draft is restored accurately.
-- [ ] Given an active simulation, when the user triggers "Save simulation" with a custom name (or accepts the default), then the simulation appears in the local history with its summary and timestamp.
-- [ ] Given a saved simulation in history, when the user loads it, then all calculator inputs, entries, exchange rates, and fiscal parameters are restored to that snapshot and produce the exact same calculation result.
-- [ ] Given a saved simulation, when the user duplicates, renames, or deletes it, then the change updates the UI immediately and persists across page reloads.
-- [ ] Given a user triggering "New simulation / Clear", when they confirm, then the active draft resets to a clean state without deleting saved simulations from history.
+- [x] Given a user who entered data into the calculator, when they reload the page or reopen the tab in the same browser, then their full working draft is restored accurately.
+- [x] Given an active simulation, when the user triggers "Save simulation" with a custom name (or accepts the default), then the simulation appears in the local history with its summary and timestamp.
+- [x] Given a saved simulation in history, when the user loads it, then all calculator inputs, entries, exchange rates, and fiscal parameters are restored to that snapshot and produce the exact same calculation result.
+- [x] Given a saved simulation, when the user duplicates, renames, or deletes it, then the change updates the UI immediately and persists across page reloads.
+- [x] Given a user triggering "New simulation / Clear", when they confirm, then the active draft resets to a clean state without deleting saved simulations from history.
 
 ## Edge Cases & Constraints
 - Persisted payloads must include a `schemaVersion` field to safely handle future schema migrations without crashing on older stored snapshots.
@@ -429,4 +429,14 @@ pnpm test:e2e
   - `pnpm test:e2e` — passed (29 Playwright tests across Chromium)
 
 ## Verification Log
-_Not verified._
+- **Date:** 2026-12-01
+- **Verdict:** PASS (`done`)
+- **Automated checks executed:**
+  - `pnpm typecheck` (`tsc -b --noEmit`) — passed (0 errors)
+  - `pnpm lint` (`biome check .`) — passed (110 files checked, 0 errors, 0 warnings)
+  - `pnpm test` (`vitest run`) — passed (27 test files, 159 tests)
+  - `pnpm build` (`tsc -b && vite build`) — passed (`dist/` built cleanly)
+  - `pnpm test:e2e` (`playwright test`) — passed (29/29 Chromium E2E tests including `e2e/simulation-history.spec.ts` and all US-001..US-006 suites)
+- **Summary of evidence:**
+  - Verified all 5 acceptance criteria, ADR-009 alignment, pure `src/domain/simulation.ts` boundary, semantic `--cr-*` token compliance, `schemaVersion: 1` validation/migration seam, offline and shifted-BCV exact calculation parity on load, local privacy alert, `SecurityError`/`QuotaExceededError`/corrupted JSON recovery, 360px mobile layout with zero horizontal overflow, and zero `"calcular"` button labels.
+  - Zero `Blocker` or `Major` findings; 3 non-blocking `Minor` observations noted in the QA review report.
