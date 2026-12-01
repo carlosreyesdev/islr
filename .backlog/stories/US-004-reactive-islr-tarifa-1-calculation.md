@@ -2,7 +2,7 @@
 id: US-004
 title: Reactive ISLR calculation (Tarifa N° 1) with single deduction, rebates, and withholdings
 epic: Reactive Annual Tax Calculation
-status: in-review
+status: done
 priority: high
 depends_on: [US-003]
 created_at: 2026-12-01
@@ -33,12 +33,12 @@ As a resident individual taxpayer in Venezuela, I want to see in real time how m
   - Monthly AR-I withholding projections or late-filing penalties/interest.
 
 ## Acceptance Criteria
-- [ ] Given an annual net enrichment less than or equal to 774 UT (with default single deduction), when the reactive calculation runs, then taxable net enrichment is `0 UT` and fiscal year tax is `0 Bs` (never negative).
-- [ ] Given an annual net enrichment exceeding the single deduction, when Tarifa N° 1 is applied, then `Tax per Tariff = (Taxable Enrichment in UT × Bracket Rate) - Bracket Subtrahend` matches verified test cases across all 8 bracket boundaries.
-- [ ] Given a positive Tax per Tariff and `N` family dependents (integer ≥ 0), when rebates (`Personal Rebate + N × Dependent Rebate`) are subtracted, then fiscal year tax decreases accordingly and never drops below `0 UT`.
-- [ ] Given user-entered withholdings/advances/credits, when total credits are less than fiscal year tax, then the remaining **Tax Payable** is shown; when credits exceed fiscal year tax, then the difference is clearly displayed as a **Tax Credit / Balance in Favor**.
-- [ ] Given an annual net enrichment ≤ 1,000 UT (and gross income ≤ 1,500 UT under default thresholds), when results are displayed, then an informational notice explains that the taxpayer is below the legal threshold for mandatory filing based on the entered figures.
-- [ ] Given any change to income, dependents, withholdings, or fiscal parameters, when the user edits a value, then all outputs update reactively in real time without requiring a "Calculate" button.
+- [x] Given an annual net enrichment less than or equal to 774 UT (with default single deduction), when the reactive calculation runs, then taxable net enrichment is `0 UT` and fiscal year tax is `0 Bs` (never negative).
+- [x] Given an annual net enrichment exceeding the single deduction, when Tarifa N° 1 is applied, then `Tax per Tariff = (Taxable Enrichment in UT × Bracket Rate) - Bracket Subtrahend` matches verified test cases across all 8 bracket boundaries.
+- [x] Given a positive Tax per Tariff and `N` family dependents (integer ≥ 0), when rebates (`Personal Rebate + N × Dependent Rebate`) are subtracted, then fiscal year tax decreases accordingly and never drops below `0 UT`.
+- [x] Given user-entered withholdings/advances/credits, when total credits are less than fiscal year tax, then the remaining **Tax Payable** is shown; when credits exceed fiscal year tax, then the difference is clearly displayed as a **Tax Credit / Balance in Favor**.
+- [x] Given an annual net enrichment ≤ 1,000 UT (and gross income ≤ 1,500 UT under default thresholds), when results are displayed, then an informational notice explains that the taxpayer is below the legal threshold for mandatory filing based on the entered figures.
+- [x] Given any change to income, dependents, withholdings, or fiscal parameters, when the user edits a value, then all outputs update reactively in real time without requiring a "Calculate" button.
 
 ## Edge Cases & Constraints
 - Dependent count must only accept non-negative integers (e.g., 0 to 50) and show validation feedback for decimals or negative numbers.
@@ -496,4 +496,16 @@ pnpm test:e2e
   - `pnpm test:e2e` (`playwright test` — 19 E2E tests passed across all suites)
 
 ## Verification Log
-_Not verified._
+
+- **Date:** 2026-12-01
+- **Verdict:** PASS (`done`) — Commit audited: `7d01ee5`
+- **Automated Checks Executed:**
+  - `pnpm typecheck` (`tsc -b --noEmit`) — PASS
+  - `pnpm lint` (`biome check .`) — PASS (65 files, 0 errors/warnings)
+  - `pnpm test` (`vitest run`) — PASS (16 test files, 98 tests passed)
+  - `pnpm build` (`tsc -b && vite build`) — PASS
+  - `pnpm test:e2e` (`playwright test`) — PASS (19 E2E tests passed across `app-shell`, `fiscal-parameters`, `income-bcv`, and `islr-calculation`)
+- **Audit Summary:**
+  - All 6 acceptance criteria verified against code, unit/component/E2E tests, and hand-checked SENIAT DPN-R-25 figures (`Bs. 119.282,00`, `UT = Bs. 43,00`, `2` dependents, `Bs. 3.000,00` AR-C -> `Bs. 2.805,00` payable).
+  - Domain purity verified (`src/domain/islr.ts` and `src/domain/tax-adjustments.ts` have zero DOM/React/service imports), zero hardcoded colors or undefined `--cr-*` tokens in CSS Modules, and zero leftover debug logs.
+  - **Findings:** 0 Blockers, 0 Majors, 2 Minors (`src/components/TaxResultSummaryCard.module.css:90` uses literal `0.7rem` instead of `--cr-text-xs`; `src/domain/islr.ts:255` derives `appliedDeductionBs` via `utToBs` which may warrant exact `Bs` capping when `US-005` passes itemized `amountBs`).

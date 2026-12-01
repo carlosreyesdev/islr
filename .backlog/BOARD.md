@@ -8,8 +8,8 @@
 - **draft:** 5
 - **refined:** 0
 - **in-progress:** 0
-- **in-review:** 1
-- **done:** 3
+- **in-review:** 0
+- **done:** 4
 - **blocked:** 0
 
 ## Story Board
@@ -31,10 +31,7 @@ _None._
 _None._
 
 ### In Review
-
-| ID | Title | Epic | Priority | Dependencies | File |
-| --- | --- | --- | --- | --- | --- |
-| US-004 | Reactive ISLR calculation (Tarifa N° 1) with single deduction, rebates, and withholdings | Reactive Annual Tax Calculation | high | US-003 | `.backlog/stories/US-004-reactive-islr-tarifa-1-calculation.md` |
+_None._
 
 ### Done
 
@@ -43,6 +40,7 @@ _None._
 | US-001 | Base app shell with `@carlosreyesdev/ui`, light/dark theme, and GitHub Pages deployment | App Foundation & Deployment | high | — | `.backlog/stories/US-001-app-shell-design-system-gh-pages.md` |
 | US-002 | Configurable fiscal year parameters | Tax Engine & BCV Conversion | high | US-001 | `.backlog/stories/US-002-configurable-fiscal-parameters.md` |
 | US-003 | Income entry in Bs and USD with date-based BCV exchange rate conversion | Tax Engine & BCV Conversion | high | US-002 | `.backlog/stories/US-003-income-entry-bs-usd-bcv-rate.md` |
+| US-004 | Reactive ISLR calculation (Tarifa N° 1) with single deduction, rebates, and withholdings | Reactive Annual Tax Calculation | high | US-003 | `.backlog/stories/US-004-reactive-islr-tarifa-1-calculation.md` |
 
 ### Blocked
 _None._
