@@ -1,0 +1,44 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-3);
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--cr-space-3);
+}
+
+.breakdownBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cr-space-1) var(--cr-space-3);
+  padding: var(--cr-space-2) var(--cr-space-3);
+  border: var(--cr-border-width) solid var(--cr-border);
+  border-radius: var(--cr-radius-control);
+  background-color: var(--cr-surface);
+  font-family: var(--cr-font-mono);
+  font-size: var(--cr-text-xs);
+  color: var(--cr-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdownItem {
+  white-space: nowrap;
+}
+
+.breakdownLabel {
+  color: var(--cr-text-muted);
+}
+
+.breakdownSeparator {
+  color: var(--cr-border-strong);
+}
+
+@media (min-width: 640px) {
+  .kpiGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

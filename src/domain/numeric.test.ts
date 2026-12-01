@@ -1,17 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bsToUsd,
   bsToUt,
   formatBs,
   formatDraftNumber,
   formatNumberEsVe,
   formatPercent,
+  formatRate,
+  formatUsd,
   formatUt,
   parseInteger,
   parseLocaleNumber,
   roundBs,
+  roundRate,
   roundTo,
   roundUsd,
   roundUt,
+  usdToBs,
   utToBs,
 } from './numeric';
 
@@ -25,6 +30,8 @@ describe('numeric domain helpers', () => {
       expect(roundBs(999_999_999.995)).toBe(1_000_000_000);
       expect(roundUsd(123.455)).toBe(123.46);
       expect(roundUt(10.12345)).toBe(10.1235);
+      expect(roundRate(930.00325)).toBe(930.0033);
+      expect(roundRate(-45.12345)).toBe(-45.1235);
     });
 
     it('normalizes -0 to 0 and guards non-finite inputs', () => {
@@ -58,6 +65,28 @@ describe('numeric domain helpers', () => {
       expect(utToBs(774, 0)).toBe(0);
       expect(utToBs(774, -5)).toBe(0);
       expect(utToBs(Number.POSITIVE_INFINITY, 43)).toBe(0);
+    });
+  });
+
+  describe('usdToBs and bsToUsd', () => {
+    it('converts USD to Bs using 4-decimal rate rounding and 2-decimal Bs rounding', () => {
+      expect(usdToBs(100, 45.25)).toBe(4525);
+      expect(usdToBs(100, 930.00325)).toBe(93_000.33);
+      expect(usdToBs(1250.5, 43.1234)).toBe(53_925.81);
+    });
+
+    it('guards invalid rates and amounts in usdToBs and bsToUsd', () => {
+      expect(usdToBs(100, 0)).toBe(0);
+      expect(usdToBs(100, -45)).toBe(0);
+      expect(usdToBs(Number.NaN, 45)).toBe(0);
+      expect(usdToBs(100, Number.POSITIVE_INFINITY)).toBe(0);
+
+      expect(bsToUsd(4525, 45.25)).toBe(100);
+      expect(bsToUsd(1000, 43)).toBe(23.26);
+      expect(bsToUsd(1000, 0)).toBeNull();
+      expect(bsToUsd(1000, -45)).toBeNull();
+      expect(bsToUsd(Number.NaN, 45)).toBeNull();
+      expect(bsToUsd(1000, Number.POSITIVE_INFINITY)).toBeNull();
     });
   });
 
@@ -111,6 +140,15 @@ describe('numeric domain helpers', () => {
       expect(formatBs(43)).toBe('Bs. 43,00');
       expect(formatBs(33_282)).toBe('Bs. 33.282,00');
       expect(formatBs(Number.NaN)).toBe('Bs. 0,00');
+
+      expect(formatUsd(1250)).toBe('USD 1.250,00');
+      expect(formatUsd(123.455)).toBe('USD 123,46');
+      expect(formatUsd(Number.NaN)).toBe('USD 0,00');
+
+      expect(formatRate(930.0032)).toBe('Bs. 930,0032');
+      expect(formatRate(43)).toBe('Bs. 43,00');
+      expect(formatRate(45.5)).toBe('Bs. 45,50');
+      expect(formatRate(Number.NaN)).toBe('Bs. 0,00');
 
       expect(formatUt(774)).toBe('774 UT');
       expect(formatUt(1000)).toBe('1.000 UT');

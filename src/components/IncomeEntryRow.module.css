@@ -1,0 +1,196 @@
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-4);
+  padding: var(--cr-space-4);
+  border: var(--cr-border-width) solid var(--cr-border);
+  border-radius: var(--cr-radius-control);
+  background-color: var(--cr-surface);
+}
+
+.rowHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cr-space-2);
+}
+
+.rowIndex {
+  font-family: var(--cr-font-label);
+  font-size: var(--cr-text-xs);
+  font-weight: var(--cr-font-bold);
+  letter-spacing: var(--cr-tracking-wider);
+  text-transform: uppercase;
+  color: var(--cr-text-muted);
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: var(--cr-space-1);
+}
+
+.mainGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--cr-space-3);
+  align-items: start;
+}
+
+.descriptionField,
+.dateField,
+.currencyField,
+.amountField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-1);
+  min-width: 0;
+}
+
+.nativeLabel {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--cr-font-label);
+  font-size: var(--cr-text-xs);
+  font-weight: var(--cr-font-medium);
+  color: var(--cr-text-secondary);
+}
+
+.nativeDateInput {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0 var(--cr-space-3);
+  border: var(--cr-border-width) solid var(--cr-border-strong);
+  border-radius: var(--cr-radius-control);
+  background-color: var(--cr-surface);
+  color: var(--cr-text);
+  font-family: var(--cr-font-sans);
+  font-size: var(--cr-text-sm);
+  transition:
+    border-color var(--cr-duration-fast) var(--cr-ease-default),
+    box-shadow var(--cr-duration-fast) var(--cr-ease-default);
+}
+
+.nativeDateInput:hover {
+  border-color: var(--cr-text-muted);
+}
+
+.nativeDateInput:focus-visible {
+  outline: none;
+  border-color: var(--cr-focus-ring);
+  box-shadow: 0 0 0 1px var(--cr-focus-ring);
+}
+
+.nativeDateInputError {
+  border-color: var(--cr-danger);
+}
+
+.nativeDateInputError:focus-visible {
+  border-color: var(--cr-danger);
+  box-shadow: 0 0 0 1px var(--cr-danger);
+}
+
+.nativeError {
+  font-family: var(--cr-font-sans);
+  font-size: var(--cr-text-xs);
+  color: var(--cr-danger);
+}
+
+.conversionPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-3);
+  padding: var(--cr-space-3);
+  border: var(--cr-border-width) solid var(--cr-border);
+  border-radius: var(--cr-radius-control);
+  background-color: var(--cr-bg);
+}
+
+.conversionInputWrap {
+  width: 100%;
+  min-width: 0;
+}
+
+.conversionMeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-2);
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cr-space-2);
+}
+
+.readoutRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-1);
+  padding-top: var(--cr-space-3);
+  border-top: var(--cr-border-width) solid var(--cr-border);
+}
+
+.readoutValues {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--cr-space-2);
+  font-family: var(--cr-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.readoutPrimary {
+  font-size: var(--cr-text-base);
+  font-weight: var(--cr-font-bold);
+  color: var(--cr-accent-text);
+}
+
+.readoutSeparator {
+  color: var(--cr-border-strong);
+}
+
+.readoutSecondary {
+  font-size: var(--cr-text-sm);
+  font-weight: var(--cr-font-medium);
+  color: var(--cr-text);
+}
+
+.readoutContext {
+  font-family: var(--cr-font-sans);
+  font-size: var(--cr-text-xs);
+  color: var(--cr-text-muted);
+}
+
+@media (min-width: 640px) {
+  .mainGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .conversionPanel {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--cr-space-4);
+  }
+
+  .conversionInputWrap {
+    width: 190px;
+    flex: 0 0 190px;
+  }
+
+  .readoutRow {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--cr-space-4);
+  }
+}
+
+@media (min-width: 1024px) {
+  .mainGrid {
+    grid-template-columns: minmax(0, 1.8fr) minmax(150px, 1fr) 136px minmax(150px, 1.2fr);
+  }
+}

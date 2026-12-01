@@ -4,9 +4,12 @@ import type { CrButton } from '@carlosreyesdev/ui/button';
 import type { CrCard } from '@carlosreyesdev/ui/card';
 import type { CrDivider } from '@carlosreyesdev/ui/divider';
 import type { CrDrawer } from '@carlosreyesdev/ui/drawer';
+import type { CrEmptyState } from '@carlosreyesdev/ui/empty-state';
 import type { CrHeading } from '@carlosreyesdev/ui/heading';
 import type { CrIconButton } from '@carlosreyesdev/ui/icon-button';
 import type { CrInput } from '@carlosreyesdev/ui/input';
+import type { CrSegmentedControl } from '@carlosreyesdev/ui/segmented-control';
+import type { CrSpinner } from '@carlosreyesdev/ui/spinner';
 import type { CrStat } from '@carlosreyesdev/ui/stat';
 import type { CrText } from '@carlosreyesdev/ui/text';
 import type { DetailedHTMLProps, HTMLAttributes } from 'react';
@@ -55,6 +58,7 @@ declare module 'react' {
           'oncr-close'?: (event: CustomEvent<void>) => void;
         }
       >;
+      'cr-empty-state': CrElementProps<CrEmptyState>;
       'cr-heading': CrElementProps<CrHeading>;
       'cr-icon-button': CrElementProps<
         CrIconButton,
@@ -70,6 +74,13 @@ declare module 'react' {
           'oncr-clear'?: (event: CustomEvent<void>) => void;
         }
       >;
+      'cr-segmented-control': CrElementProps<
+        CrSegmentedControl,
+        {
+          'oncr-change'?: (event: CustomEvent<{ value: string }>) => void;
+        }
+      >;
+      'cr-spinner': CrElementProps<CrSpinner>;
       'cr-stat': CrElementProps<CrStat>;
       'cr-text': CrElementProps<CrText>;
       [tagName: `cr-${string}`]: DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> &

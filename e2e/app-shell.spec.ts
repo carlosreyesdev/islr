@@ -143,7 +143,7 @@ test.describe('App shell — production static bundle', () => {
       expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('light');
 
       // Switch to dark mode (opposite of OS preference) to strictly test anti-FOUC on reload.
-      await page.locator('cr-icon-button').click();
+      await page.getByRole('banner').locator('cr-icon-button').click();
 
       await expect
         .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
@@ -207,7 +207,7 @@ test.describe('App shell — production static bundle', () => {
       await page.goto(rootServer.url, { waitUntil: 'networkidle' });
       expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
 
-      await page.locator('cr-icon-button').click();
+      await page.getByRole('banner').locator('cr-icon-button').click();
 
       await expect
         .poll(() => page.evaluate(() => document.documentElement.dataset.theme))

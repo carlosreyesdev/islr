@@ -1,0 +1,177 @@
+.headerRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-3);
+}
+
+.headerTitleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-1);
+  min-width: 0;
+}
+
+.modeControlWrap {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.bodyStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-5);
+}
+
+.lumpSumPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-4);
+  padding: var(--cr-space-4);
+  border: var(--cr-border-width) solid var(--cr-border);
+  border-radius: var(--cr-radius-control);
+  background-color: var(--cr-surface);
+}
+
+.lumpSumGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--cr-space-3);
+  align-items: start;
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-1);
+  min-width: 0;
+}
+
+.nativeLabel {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--cr-font-label);
+  font-size: var(--cr-text-xs);
+  font-weight: var(--cr-font-medium);
+  color: var(--cr-text-secondary);
+}
+
+.nativeDateInput {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0 var(--cr-space-3);
+  border: var(--cr-border-width) solid var(--cr-border-strong);
+  border-radius: var(--cr-radius-control);
+  background-color: var(--cr-surface);
+  color: var(--cr-text);
+  font-family: var(--cr-font-sans);
+  font-size: var(--cr-text-sm);
+  transition:
+    border-color var(--cr-duration-fast) var(--cr-ease-default),
+    box-shadow var(--cr-duration-fast) var(--cr-ease-default);
+}
+
+.nativeDateInput:hover {
+  border-color: var(--cr-text-muted);
+}
+
+.nativeDateInput:focus-visible {
+  outline: none;
+  border-color: var(--cr-focus-ring);
+  box-shadow: 0 0 0 1px var(--cr-focus-ring);
+}
+
+.nativeDateInputError {
+  border-color: var(--cr-danger);
+}
+
+.nativeDateInputError:focus-visible {
+  border-color: var(--cr-danger);
+  box-shadow: 0 0 0 1px var(--cr-danger);
+}
+
+.nativeError {
+  font-family: var(--cr-font-sans);
+  font-size: var(--cr-text-xs);
+  color: var(--cr-danger);
+}
+
+.lumpSumRateRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-3);
+  padding: var(--cr-space-3);
+  border: var(--cr-border-width) solid var(--cr-border);
+  border-radius: var(--cr-radius-control);
+  background-color: var(--cr-bg);
+}
+
+.lumpSumRateInputWrap {
+  width: 100%;
+  min-width: 0;
+}
+
+.lumpSumRateMeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-2);
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cr-space-2);
+}
+
+.itemizedStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-4);
+}
+
+.itemizedToolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-3);
+  align-items: flex-start;
+}
+
+.entriesList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-3);
+}
+
+@media (min-width: 640px) {
+  .lumpSumGrid {
+    grid-template-columns: 148px minmax(0, 1.4fr) minmax(160px, 1fr);
+  }
+
+  .lumpSumRateRow {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--cr-space-4);
+  }
+
+  .lumpSumRateInputWrap {
+    width: 210px;
+    flex: 0 0 210px;
+  }
+
+  .itemizedToolbar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+@media (min-width: 768px) {
+  .headerRow {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cr-space-4);
+  }
+}

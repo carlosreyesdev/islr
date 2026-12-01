@@ -2,7 +2,7 @@
 id: US-003
 title: Income entry in Bs and USD with date-based BCV exchange rate conversion
 epic: Tax Engine & BCV Conversion
-status: refined
+status: in-review
 priority: high
 depends_on: [US-002]
 created_at: 2026-12-01
@@ -289,17 +289,17 @@ As an individual in Venezuela earning income in Bolívares (`Bs`) and/or `USD` t
   - Renders `<IncomeSection />` directly below `<FiscalSummaryBar />`, keeping fiscal parameter edits in `<FiscalParametersDrawer />` reactively synchronized with all `UT` totals without resetting income inputs.
 
 ## Implementation Subtasks
-- [ ] T1: Extend `src/domain/numeric.ts` with `roundRate`, `usdToBs`, `bsToUsd`, `formatUsd`, and `formatRate` (preserving all US-002 helpers and finite guards).
-- [ ] T2: Create `src/domain/bcv-rates.ts` with ISO date validation, `formatDateEsVe`, `getCaracasTodayIsoDate`, payload normalizers (`normalizeBcvTodayPayload`, `normalizeDolarApiPayload`), binary-search `lookupBcvRateForDate` (handling exact, prior business day, latest fallback, before-history, unavailable), and `getLatestBcvRate`.
-- [ ] T3: Create `src/services/bcv-rates.ts` implementing dual-provider HTTP fetching (`bcv.today` primary -> `ve.dolarapi.com` fallback, 8 s `AbortController` timeout), compact `localStorage` caching (`islr:bcv-rates-v1`, 6 h TTL), and `loadBcvRateSeries` with stale-cache and offline fallback.
-- [ ] T4: Create `src/domain/income.ts` with serializable `IncomeStateDraft`, `resolveGlobalReferenceRate`, `resolveIncomeEntry` (exact `Bs` preservation, date-based BCV lookup, manual override + revert metadata, inline validation errors), and `consolidateIncome` (`Bs`, `UT`, reference `USD`).
-- [ ] T5: Implement `src/hooks/useBcvRates.ts` and `src/hooks/useIncomeEntries.ts` managing BCV loading/refresh lifecycle, dual-mode switching without data loss, entry CRUD + duplicate + revert-to-BCV, and memoized reactive consolidation.
-- [ ] T6: Verify `@carlosreyesdev/ui` APIs in `node_modules/@carlosreyesdev/ui/custom-elements.json` for `<cr-segmented-control>`, `<cr-stat>`, `<cr-empty-state>`, `<cr-spinner>`, and `<cr-input>` (`type="date"` support), and update `src/types/cr-elements.d.ts`.
-- [ ] T7: Build `src/components/BcvReferenceBar.tsx` (+ CSS Module) and `src/components/IncomeTotalsCard.tsx` (+ CSS Module).
-- [ ] T8: Build `src/components/IncomeEntryRow.tsx` (+ CSS Module) and `src/components/IncomeSection.tsx` (+ CSS Module) covering both Quick Lump-Sum and Itemized modes with responsive layout (`>= 360px`).
-- [ ] T9: Wire `useBcvRates` and `useIncomeEntries` into `src/app/App.tsx`, connecting `<IncomeSection />` with active `FiscalParameters` from US-002.
-- [ ] T10: Write unit tests in `src/domain/numeric.test.ts` (additions), `src/domain/bcv-rates.test.ts`, `src/services/bcv-rates.test.ts`, and `src/domain/income.test.ts`.
-- [ ] T11: Write hook, component, and E2E tests in `src/hooks/useIncomeEntries.test.ts`, `src/components/IncomeSection.test.tsx`, and `e2e/income-bcv.spec.ts` (using deterministic Playwright `page.route` mocking for BCV API success, failover, weekend dates, and offline mode).
+- [x] T1: Extend `src/domain/numeric.ts` with `roundRate`, `usdToBs`, `bsToUsd`, `formatUsd`, and `formatRate` (preserving all US-002 helpers and finite guards).
+- [x] T2: Create `src/domain/bcv-rates.ts` with ISO date validation, `formatDateEsVe`, `getCaracasTodayIsoDate`, payload normalizers (`normalizeBcvTodayPayload`, `normalizeDolarApiPayload`), binary-search `lookupBcvRateForDate` (handling exact, prior business day, latest fallback, before-history, unavailable), and `getLatestBcvRate`.
+- [x] T3: Create `src/services/bcv-rates.ts` implementing dual-provider HTTP fetching (`bcv.today` primary -> `ve.dolarapi.com` fallback, 8 s `AbortController` timeout), compact `localStorage` caching (`islr:bcv-rates-v1`, 6 h TTL), and `loadBcvRateSeries` with stale-cache and offline fallback.
+- [x] T4: Create `src/domain/income.ts` with serializable `IncomeStateDraft`, `resolveGlobalReferenceRate`, `resolveIncomeEntry` (exact `Bs` preservation, date-based BCV lookup, manual override + revert metadata, inline validation errors), and `consolidateIncome` (`Bs`, `UT`, reference `USD`).
+- [x] T5: Implement `src/hooks/useBcvRates.ts` and `src/hooks/useIncomeEntries.ts` managing BCV loading/refresh lifecycle, dual-mode switching without data loss, entry CRUD + duplicate + revert-to-BCV, and memoized reactive consolidation.
+- [x] T6: Verify `@carlosreyesdev/ui` APIs in `node_modules/@carlosreyesdev/ui/custom-elements.json` for `<cr-segmented-control>`, `<cr-stat>`, `<cr-empty-state>`, `<cr-spinner>`, and `<cr-input>` (`type="date"` support), and update `src/types/cr-elements.d.ts`.
+- [x] T7: Build `src/components/BcvReferenceBar.tsx` (+ CSS Module) and `src/components/IncomeTotalsCard.tsx` (+ CSS Module).
+- [x] T8: Build `src/components/IncomeEntryRow.tsx` (+ CSS Module) and `src/components/IncomeSection.tsx` (+ CSS Module) covering both Quick Lump-Sum and Itemized modes with responsive layout (`>= 360px`).
+- [x] T9: Wire `useBcvRates` and `useIncomeEntries` into `src/app/App.tsx`, connecting `<IncomeSection />` with active `FiscalParameters` from US-002.
+- [x] T10: Write unit tests in `src/domain/numeric.test.ts` (additions), `src/domain/bcv-rates.test.ts`, `src/services/bcv-rates.test.ts`, and `src/domain/income.test.ts`.
+- [x] T11: Write hook, component, and E2E tests in `src/hooks/useIncomeEntries.test.ts`, `src/components/IncomeSection.test.tsx`, and `e2e/income-bcv.spec.ts` (using deterministic Playwright `page.route` mocking for BCV API success, failover, weekend dates, and offline mode).
 
 ## Verification Plan
 
@@ -361,7 +361,25 @@ pnpm test:e2e
 ---
 <!-- Populated by the `implement` and `verify` skills -->
 ## Implementation Notes
-_Not started._
+- **Domain & Service Layer:**
+  - Extended `src/domain/numeric.ts` with `roundRate`, `usdToBs`, `bsToUsd`, `formatUsd`, and `formatRate`.
+  - Created `src/domain/bcv-rates.ts` with Gregorian ISO date validation (`[1995, 2100]`), `formatDateEsVe`, `getCaracasTodayIsoDate`, `bcv.today` and `ve.dolarapi.com` payload normalizers, `getLatestBcvRate`, and `O(log n)` binary-search `lookupBcvRateForDate`.
+  - Created `src/services/bcv-rates.ts` implementing dual-provider HTTP fetching (`bcv.today` primary -> `ve.dolarapi.com` fallback, 8 s `AbortController` timeout), compact `localStorage` caching (`islr:bcv-rates-v1`, 6 h TTL), and graceful stale-cache/offline degradation.
+  - Created `src/domain/income.ts` with JSON-serializable dual-mode (`lump-sum` | `itemized`) drafts, global reference rate resolution, exact `Bs` preservation, date-based BCV lookup with manual override/revert metadata, inline Spanish validation errors, and reactive consolidation (`Bs`, `UT`, reference `USD`).
+- **Hooks & UI:**
+  - Created `src/hooks/useBcvRates.ts` and `src/hooks/useIncomeEntries.ts`.
+  - Verified `@carlosreyesdev/ui` APIs against `custom-elements.json` and extended `src/types/cr-elements.d.ts` with `<cr-segmented-control>`, `<cr-empty-state>`, and `<cr-spinner>`. Because `<cr-input>` does not expose `type="date"`, native `<input type="date">` elements styled with `--cr-*` design tokens were used for date fields.
+  - Built `src/components/BcvReferenceBar.tsx` (+ CSS Module), `src/components/IncomeTotalsCard.tsx` (+ CSS Module), `src/components/IncomeEntryRow.tsx` (+ CSS Module), and `src/components/IncomeSection.tsx` (+ CSS Module), and wired them into `src/app/App.tsx` alongside `useFiscalParameters()`.
+- **Tests & Adjustments:**
+  - Added unit, service, hook, and component tests in `src/domain/numeric.test.ts`, `src/domain/bcv-rates.test.ts`, `src/services/bcv-rates.test.ts`, `src/domain/income.test.ts`, `src/hooks/useIncomeEntries.test.ts`, and `src/components/IncomeSection.test.tsx`.
+  - Added deterministic Playwright E2E coverage in `e2e/income-bcv.spec.ts` using `page.route` mocks for BCV success, failover, weekend prior-business-day carry-forward, offline manual entry, US-002 UT sync, and dark/light responsive overflow checks.
+  - Scoped two header theme-toggle locators in `e2e/app-shell.spec.ts` to `page.getByRole('banner').locator('cr-icon-button')` to resolve Playwright strict-mode ambiguity introduced by the new `<cr-icon-button>` in `BcvReferenceBar`.
+- **Checks Executed:**
+  - `pnpm typecheck`: passed
+  - `pnpm lint`: passed (51 files checked, 0 errors)
+  - `pnpm test`: passed (11 test files, 70 tests)
+  - `pnpm build`: passed
+  - `pnpm test:e2e`: passed (15 Playwright tests across `app-shell`, `fiscal-parameters`, and `income-bcv`)
 
 ## Verification Log
 _Not verified._

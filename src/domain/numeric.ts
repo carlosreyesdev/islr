@@ -67,6 +67,10 @@ export function roundUt(value: number): number {
   return roundTo(value, 4);
 }
 
+export function roundRate(value: number): number {
+  return roundTo(value, 4);
+}
+
 export function bsToUt(amountBs: number, utValueBs: number): number {
   if (!Number.isFinite(amountBs) || !Number.isFinite(utValueBs) || utValueBs <= 0) {
     return 0;
@@ -79,6 +83,20 @@ export function utToBs(amountUt: number, utValueBs: number): number {
     return 0;
   }
   return roundBs(amountUt * utValueBs);
+}
+
+export function usdToBs(amountUsd: number, rateBsPerUsd: number): number {
+  if (!Number.isFinite(amountUsd) || !Number.isFinite(rateBsPerUsd) || rateBsPerUsd <= 0) {
+    return 0;
+  }
+  return roundBs(amountUsd * roundRate(rateBsPerUsd));
+}
+
+export function bsToUsd(amountBs: number, rateBsPerUsd: number): number | null {
+  if (!Number.isFinite(amountBs) || !Number.isFinite(rateBsPerUsd) || rateBsPerUsd <= 0) {
+    return null;
+  }
+  return roundUsd(amountBs / rateBsPerUsd);
 }
 
 /**
@@ -139,6 +157,14 @@ export function formatNumberEsVe(value: number, options?: NumberFormatOptions): 
 
 export function formatBs(value: number): string {
   return `Bs. ${formatNumberEsVe(roundBs(value), { minDecimals: 2, maxDecimals: 2 })}`;
+}
+
+export function formatUsd(value: number): string {
+  return `USD ${formatNumberEsVe(roundUsd(value), { minDecimals: 2, maxDecimals: 2 })}`;
+}
+
+export function formatRate(value: number): string {
+  return `Bs. ${formatNumberEsVe(roundRate(value), { minDecimals: 2, maxDecimals: 4 })}`;
 }
 
 export function formatUt(value: number, options?: NumberFormatOptions): string {
