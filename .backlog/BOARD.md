@@ -8,8 +8,8 @@
 - **draft:** 5
 - **refined:** 2
 - **in-progress:** 0
-- **in-review:** 1
-- **done:** 1
+- **in-review:** 0
+- **done:** 2
 - **blocked:** 0
 
 ## Story Board
@@ -35,16 +35,14 @@
 _None._
 
 ### In Review
-
-| ID | Title | Epic | Priority | Dependencies | File |
-| --- | --- | --- | --- | --- | --- |
-| US-002 | Configurable fiscal year parameters | Tax Engine & BCV Conversion | high | US-001 | `.backlog/stories/US-002-configurable-fiscal-parameters.md` |
+_None._
 
 ### Done
 
 | ID | Title | Epic | Priority | Dependencies | File |
 | --- | --- | --- | --- | --- | --- |
 | US-001 | Base app shell with `@carlosreyesdev/ui`, light/dark theme, and GitHub Pages deployment | App Foundation & Deployment | high | — | `.backlog/stories/US-001-app-shell-design-system-gh-pages.md` |
+| US-002 | Configurable fiscal year parameters | Tax Engine & BCV Conversion | high | US-001 | `.backlog/stories/US-002-configurable-fiscal-parameters.md` |
 
 ### Blocked
 _None._

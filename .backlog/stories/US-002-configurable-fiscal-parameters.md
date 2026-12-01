@@ -2,7 +2,7 @@
 id: US-002
 title: Configurable fiscal year parameters
 epic: Tax Engine & BCV Conversion
-status: in-review
+status: done
 priority: high
 depends_on: [US-001]
 created_at: 2026-12-01
@@ -32,10 +32,10 @@ As a Venezuelan taxpayer or accountant simulating an annual ISLR return, I want 
   - Corporate tax parameters (Tarifa N° 2) or Tarifa N° 3.
 
 ## Acceptance Criteria
-- [ ] Given a user opening the calculator for the first time, when they inspect the active fiscal parameters, then the current UT value, all 8 official Tarifa N° 1 brackets (6% to 34% with subtrahends from 0 to 875 UT), 774 UT single deduction, 10 UT personal/dependent rebates, housing caps (1,000 UT interest / 800 UT rent), and filing thresholds (1,000 UT / 1,500 UT) are preloaded.
-- [ ] Given the fiscal parameters panel, when the user modifies the UT value or any other valid parameter, then the change reactively updates all calculations immediately and displays a visible "Custom parameters" indicator.
-- [ ] Given one or more modified parameters, when the user triggers "Restore defaults", then every parameter resets to the preloaded official values and the custom-parameters indicator clears.
-- [ ] Given an invalid parameter value (e.g., UT ≤ 0, negative or > 100% tax rate, or disordered bracket bounds), when the user enters it, then a clear inline validation error is shown and downstream calculations never emit `NaN` or `Infinity`.
+- [x] Given a user opening the calculator for the first time, when they inspect the active fiscal parameters, then the current UT value, all 8 official Tarifa N° 1 brackets (6% to 34% with subtrahends from 0 to 875 UT), 774 UT single deduction, 10 UT personal/dependent rebates, housing caps (1,000 UT interest / 800 UT rent), and filing thresholds (1,000 UT / 1,500 UT) are preloaded.
+- [x] Given the fiscal parameters panel, when the user modifies the UT value or any other valid parameter, then the change reactively updates all calculations immediately and displays a visible "Custom parameters" indicator.
+- [x] Given one or more modified parameters, when the user triggers "Restore defaults", then every parameter resets to the preloaded official values and the custom-parameters indicator clears.
+- [x] Given an invalid parameter value (e.g., UT ≤ 0, negative or > 100% tax rate, or disordered bracket bounds), when the user enters it, then a clear inline validation error is shown and downstream calculations never emit `NaN` or `Infinity`.
 
 ## Edge Cases & Constraints
 - The UT value must support decimals and consistent numeric formatting without precision loss on large `Bs` amounts.
@@ -356,4 +356,21 @@ pnpm test:e2e
   - Moved `<main id="main-content">` ownership from `WorkspacePlaceholder.tsx` to `App.tsx` so `<FiscalSummaryBar />` and `<WorkspacePlaceholder />` live together inside the single `<main>` landmark.
 
 ## Verification Log
-_Not verified._
+- **Date:** 2026-12-01
+- **Verdict:** PASS (`done`)
+- **Automated Checks:**
+  - `pnpm typecheck` (`tsc -b --noEmit`) — PASS (0 errors)
+  - `pnpm lint` (`biome check .`) — PASS (32 files checked, 0 issues)
+  - `pnpm test` (`vitest run`) — PASS (6 test files, 37 tests passed)
+  - `pnpm build` (`tsc -b && vite build`) — PASS (clean production bundle in `dist/`)
+  - `pnpm test:e2e` (`playwright test`) — PASS (11/11 Chromium tests passed across `app-shell.spec.ts` and `fiscal-parameters.spec.ts`)
+- **Additional Runtime & Architectural Audit:**
+  - Verified pure domain boundary in `src/domain/` (zero React, DOM, `window`, `localStorage`, or `fetch` imports).
+  - Verified zero hardcoded colors in CSS modules and 100% valid `--cr-*` design tokens against `node_modules/@carlosreyesdev/ui/dist/tokens.css`.
+  - Verified in headless Chromium at `360x800` in both `dark` and `light` themes: zero horizontal overflow on document, drawer panel, and drawer body (`scrollWidth === clientWidth === 359`), and clean focus restoration back to `CR-BUTTON` on `Escape`.
+- **Findings:**
+  - **Blocker:** None.
+  - **Major:** None.
+  - **Minor:**
+    1. `src/components/FiscalParametersDrawer.tsx`: `inputMode` attributes set on `<cr-input>` hosts are not forwarded to the inner Shadow DOM `<input>` because `@carlosreyesdev/ui` `CrInput` does not currently expose an `inputMode` property (harmless; mobile numeric keyboard ergonomics can be revisited in US-009 or an upstream library update).
+    2. `e2e/fiscal-parameters.spec.ts`: Mobile overflow assertion checks `document.documentElement.scrollWidth`; adding an explicit check for `.body` inside `<cr-drawer>`'s ShadowRoot would tighten regression detection (manually confirmed `359 <= 359` in this verification).
