@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import '@carlosreyesdev/ui/alert';
+import { useCallback, useMemo, useState } from 'react';
 import { AppFooter } from '../components/AppFooter';
 import { AppHeader } from '../components/AppHeader';
 import { DeductionsSection } from '../components/DeductionsSection';
@@ -6,19 +7,41 @@ import { FiscalParametersDrawer } from '../components/FiscalParametersDrawer';
 import { FiscalSummaryBar } from '../components/FiscalSummaryBar';
 import { IncomeSection } from '../components/IncomeSection';
 import { RebatesAndCreditsSection } from '../components/RebatesAndCreditsSection';
+import { ResetSimulationDialog } from '../components/ResetSimulationDialog';
+import { SaveSimulationDialog } from '../components/SaveSimulationDialog';
+import { SimulationHistoryDrawer } from '../components/SimulationHistoryDrawer';
+import { SimulationToolbar } from '../components/SimulationToolbar';
 import { TaxBreakdownSection } from '../components/TaxBreakdownSection';
 import { TaxResultSummaryCard } from '../components/TaxResultSummaryCard';
+import type { BcvRatePoint } from '../domain/bcv-rates';
 import { compareDeductionRegimes } from '../domain/itemized-deductions';
+import {
+  buildSavedSimulationSummary,
+  buildSimulationSnapshot,
+  hasSimulationData,
+  mergeBcvSeriesWithSnapshot,
+} from '../domain/simulation';
 import { useBcvRates } from '../hooks/useBcvRates';
 import { useDeductions } from '../hooks/useDeductions';
 import { useFiscalParameters } from '../hooks/useFiscalParameters';
 import { useIncomeEntries } from '../hooks/useIncomeEntries';
+import {
+  readInitialSimulationBootState,
+  useSimulationPersistence,
+} from '../hooks/useSimulationPersistence';
 import { useTaxAdjustments } from '../hooks/useTaxAdjustments';
 import { useTheme } from '../hooks/useTheme';
 import styles from '../styles/layout.module.css';
 
 export function App() {
   const { theme, toggleTheme } = useTheme();
+  const [bootState] = useState(() => readInitialSimulationBootState());
+  const initialSnapshot = bootState.initialDraftEnvelope?.snapshot;
+
+  const [snapshotBcvPoints, setSnapshotBcvPoints] = useState<BcvRatePoint[]>(
+    () => initialSnapshot?.bcvRates.dateRates ?? [],
+  );
+
   const {
     parameters,
     draft,
@@ -28,17 +51,33 @@ export function App() {
     setScalarField,
     setBracketField,
     restoreDefaults,
-  } = useFiscalParameters();
+    loadParameters,
+  } = useFiscalParameters(initialSnapshot?.fiscalParameters);
+
   const bcv = useBcvRates();
-  const income = useIncomeEntries(bcv.series, parameters);
+  const effectiveBcvSeries = useMemo(
+    () => mergeBcvSeriesWithSnapshot(bcv.series, snapshotBcvPoints),
+    [bcv.series, snapshotBcvPoints],
+  );
+
+  const income = useIncomeEntries(effectiveBcvSeries, parameters, initialSnapshot?.income);
   const deductions = useDeductions(
-    bcv.series,
+    effectiveBcvSeries,
     parameters,
     income.summary.globalReferenceRateBs,
     income.summary.globalReferenceRateDate,
+    initialSnapshot?.deductions,
   );
-  const adjustments = useTaxAdjustments(parameters.utValueBs, income.summary.globalReferenceRateBs);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const adjustments = useTaxAdjustments(
+    parameters.utValueBs,
+    income.summary.globalReferenceRateBs,
+    initialSnapshot?.adjustments,
+  );
+
+  const [isFiscalDrawerOpen, setIsFiscalDrawerOpen] = useState(false);
+  const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
+  const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
+  const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
 
   const comparison = useMemo(() => {
     const grossOverrideResolved = adjustments.resolved.grossIncomeOverride.resolved;
@@ -78,6 +117,87 @@ export function App() {
     adjustments.resolved.priorCredits.amountBs,
   ]);
 
+  const currentSnapshot = useMemo(
+    () =>
+      buildSimulationSnapshot({
+        fiscalParameters: parameters,
+        income: income.state,
+        incomeSummary: income.summary,
+        deductions: deductions.draft,
+        resolvedDeductions: deductions.resolved,
+        adjustments: adjustments.draft,
+      }),
+    [
+      parameters,
+      income.state,
+      income.summary,
+      deductions.draft,
+      deductions.resolved,
+      adjustments.draft,
+    ],
+  );
+
+  const hasData = useMemo(() => hasSimulationData(currentSnapshot), [currentSnapshot]);
+
+  const currentSummary = useMemo(
+    () => buildSavedSimulationSummary(comparison.activeResult, income.summary),
+    [comparison.activeResult, income.summary],
+  );
+
+  const persistence = useSimulationPersistence({
+    bootState,
+    currentSnapshot,
+    hasData,
+  });
+
+  const handleOpenSaveFromHistory = useCallback(() => {
+    setIsHistoryDrawerOpen(false);
+    setIsSaveDialogOpen(true);
+  }, []);
+
+  const handleSaveSimulation = useCallback(
+    (name: string) => {
+      persistence.saveSimulation(name, currentSummary);
+      setIsSaveDialogOpen(false);
+    },
+    [persistence, currentSummary],
+  );
+
+  const handleLoadSimulation = useCallback(
+    (id: string) => {
+      const prepared = persistence.loadSimulation(id, bcv.series);
+      if (!prepared) {
+        return;
+      }
+
+      loadParameters(prepared.fiscalParameters);
+      income.loadIncomeState(prepared.income);
+      deductions.loadDeductionsDraft(prepared.deductions);
+      adjustments.loadAdjustmentsDraft(prepared.adjustments);
+      setSnapshotBcvPoints(prepared.snapshotBcvPoints);
+      setIsHistoryDrawerOpen(false);
+    },
+    [persistence, bcv.series, loadParameters, income, deductions, adjustments],
+  );
+
+  const handleConfirmReset = useCallback(() => {
+    restoreDefaults();
+    income.resetIncomeState();
+    deductions.resetDeductions();
+    adjustments.resetAdjustments();
+    setSnapshotBcvPoints([]);
+    persistence.clearActiveDraft();
+    setIsResetDialogOpen(false);
+  }, [restoreDefaults, income, deductions, adjustments, persistence]);
+
+  const handleRequestReset = useCallback(() => {
+    if (hasData || persistence.activeSimulationId !== null) {
+      setIsResetDialogOpen(true);
+      return;
+    }
+    handleConfirmReset();
+  }, [hasData, persistence.activeSimulationId, handleConfirmReset]);
+
   return (
     <div className={styles.shell}>
       <a className="skip-link" href="#main-content">
@@ -91,13 +211,48 @@ export function App() {
       />
       <main id="main-content" className={styles.main}>
         <div className={`${styles.container} ${styles.workspaceStack}`}>
+          <SimulationToolbar
+            activeSimulationName={persistence.activeSimulationName}
+            autoSaveStatus={persistence.autoSaveStatus}
+            historyCount={persistence.history.length}
+            onOpenSaveDialog={() => setIsSaveDialogOpen(true)}
+            onOpenHistoryDrawer={() => setIsHistoryDrawerOpen(true)}
+            onRequestReset={handleRequestReset}
+          />
+
+          {persistence.storageNotice ? (
+            <cr-alert
+              variant={persistence.storageNotice.variant}
+              heading={persistence.storageNotice.heading}
+              dismissible
+              oncr-dismiss={persistence.dismissStorageNotice}
+              data-testid="storage-recovery-notice"
+            >
+              {persistence.storageNotice.message}
+            </cr-alert>
+          ) : null}
+
+          <div role="status" aria-live="polite">
+            {persistence.feedbackNotice ? (
+              <cr-alert
+                variant={persistence.feedbackNotice.variant}
+                dismissible
+                oncr-dismiss={persistence.dismissFeedbackNotice}
+                data-testid="simulation-feedback-notice"
+              >
+                {persistence.feedbackNotice.message}
+              </cr-alert>
+            ) : null}
+          </div>
+
           <FiscalSummaryBar
             parameters={parameters}
             isCustomized={isCustomized}
             hasErrors={hasErrors}
-            onOpenDrawer={() => setIsDrawerOpen(true)}
+            onOpenDrawer={() => setIsFiscalDrawerOpen(true)}
             onRestoreDefaults={restoreDefaults}
           />
+
           <div className={styles.workspaceGrid}>
             <div className={styles.inputsColumn}>
               <IncomeSection
@@ -155,16 +310,38 @@ export function App() {
         </div>
       </main>
       <FiscalParametersDrawer
-        open={isDrawerOpen}
+        open={isFiscalDrawerOpen}
         parameters={parameters}
         draft={draft}
         errors={errors}
         hasErrors={hasErrors}
         isCustomized={isCustomized}
-        onClose={() => setIsDrawerOpen(false)}
+        onClose={() => setIsFiscalDrawerOpen(false)}
         onChangeScalar={setScalarField}
         onChangeBracket={setBracketField}
         onRestoreDefaults={restoreDefaults}
+      />
+      <SaveSimulationDialog
+        open={isSaveDialogOpen}
+        summary={currentSummary}
+        onClose={() => setIsSaveDialogOpen(false)}
+        onSave={handleSaveSimulation}
+      />
+      <ResetSimulationDialog
+        open={isResetDialogOpen}
+        onClose={() => setIsResetDialogOpen(false)}
+        onConfirmReset={handleConfirmReset}
+      />
+      <SimulationHistoryDrawer
+        open={isHistoryDrawerOpen}
+        items={persistence.history}
+        activeSimulationId={persistence.activeSimulationId}
+        onClose={() => setIsHistoryDrawerOpen(false)}
+        onRequestSave={handleOpenSaveFromHistory}
+        onLoad={handleLoadSimulation}
+        onRename={persistence.renameSimulation}
+        onDuplicate={persistence.duplicateSimulation}
+        onDelete={persistence.deleteSimulation}
       />
       <AppFooter />
     </div>

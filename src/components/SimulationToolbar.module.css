@@ -1,0 +1,55 @@
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-3);
+}
+
+.contextColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-1);
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.identityRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cr-space-2);
+  min-width: 0;
+}
+
+.eyebrow {
+  font-family: var(--cr-font-label);
+  font-size: var(--cr-text-xs);
+  font-weight: var(--cr-font-bold);
+  letter-spacing: var(--cr-tracking-wider);
+  text-transform: uppercase;
+  color: var(--cr-text-muted);
+}
+
+.statusError {
+  color: var(--cr-warning-text);
+}
+
+.actionsColumn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cr-space-2);
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .toolbar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cr-space-4);
+  }
+
+  .actionsColumn {
+    justify-content: flex-end;
+  }
+}

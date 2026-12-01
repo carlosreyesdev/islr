@@ -3,6 +3,7 @@ import type { CrBadge } from '@carlosreyesdev/ui/badge';
 import type { CrButton } from '@carlosreyesdev/ui/button';
 import type { CrCard } from '@carlosreyesdev/ui/card';
 import type { CrCode } from '@carlosreyesdev/ui/code';
+import type { CrDialog } from '@carlosreyesdev/ui/dialog';
 import type { CrDivider } from '@carlosreyesdev/ui/divider';
 import type { CrDrawer } from '@carlosreyesdev/ui/drawer';
 import type { CrEmptyState } from '@carlosreyesdev/ui/empty-state';
@@ -57,6 +58,13 @@ declare module 'react' {
       >;
       'cr-card': CrElementProps<CrCard>;
       'cr-code': CrElementProps<CrCode>;
+      'cr-dialog': CrElementProps<
+        CrDialog,
+        {
+          'oncr-open'?: (event: CustomEvent<void>) => void;
+          'oncr-close'?: (event: CustomEvent<void>) => void;
+        }
+      >;
       'cr-divider': CrElementProps<CrDivider>;
       'cr-drawer': CrElementProps<
         CrDrawer,

@@ -187,6 +187,9 @@ test.describe('US-003: Income entry in Bs and USD with BCV conversion', () => {
       await route.abort('internetdisconnected');
     });
 
+    await expect(page.getByTestId('autosave-status')).toContainText(
+      'Borrador guardado automáticamente',
+    );
     await page.evaluate(() => window.localStorage.clear());
     await page.reload({ waitUntil: 'networkidle' });
 
