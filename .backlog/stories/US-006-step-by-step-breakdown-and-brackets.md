@@ -2,7 +2,7 @@
 id: US-006
 title: Step-by-step calculation breakdown, Tarifa N° 1 bracket view, and effective tax rate
 epic: Reactive Annual Tax Calculation
-status: in-review
+status: done
 priority: medium
 depends_on: [US-004]
 created_at: 2026-12-01
@@ -33,11 +33,11 @@ As a taxpayer who wants to understand how my final ISLR figure was derived, I wa
   - Generating official SENIAT XML import files.
 
 ## Acceptance Criteria
-- [ ] Given a simulation with positive income, when the user views the step-by-step breakdown, then each row displays its logical relationship and exact `Bs` and `UT` amounts that reconcile arithmetically from top to bottom with the main result.
-- [ ] Given a positive taxable net enrichment, when the Tarifa N° 1 table/visual is displayed, then the matching bracket is highlighted, the marginal rate is shown, and if below the top bracket (> 6,000 UT), the remaining `UT` margin to the next bracket is displayed.
-- [ ] Given an annual net enrichment of `0`, when the effective tax rate is computed, then it displays `0,00%` without producing `NaN` or division-by-zero errors.
-- [ ] Given contextual help triggers, when activated via mouse, touch, or keyboard, then a concise explanation of the tax term is displayed without obstructing critical form fields.
-- [ ] Given switching between Single and Itemized deductions (once US-005 is implemented), when the active regime changes, then the breakdown, active bracket highlight, and effective tax rate update reactively.
+- [x] Given a simulation with positive income, when the user views the step-by-step breakdown, then each row displays its logical relationship and exact `Bs` and `UT` amounts that reconcile arithmetically from top to bottom with the main result.
+- [x] Given a positive taxable net enrichment, when the Tarifa N° 1 table/visual is displayed, then the matching bracket is highlighted, the marginal rate is shown, and if below the top bracket (> 6,000 UT), the remaining `UT` margin to the next bracket is displayed.
+- [x] Given an annual net enrichment of `0`, when the effective tax rate is computed, then it displays `0,00%` without producing `NaN` or division-by-zero errors.
+- [x] Given contextual help triggers, when activated via mouse, touch, or keyboard, then a concise explanation of the tax term is displayed without obstructing critical form fields.
+- [x] Given switching between Single and Itemized deductions (once US-005 is implemented), when the active regime changes, then the breakdown, active bracket highlight, and effective tax rate update reactively.
 
 ## Edge Cases & Constraints
 - On mobile viewports, the Tarifa N° 1 bracket table must remain readable without breaking horizontal layout (responsive layout or accessible horizontal scroll container).
@@ -343,4 +343,17 @@ pnpm test:e2e
   - `pnpm test:e2e` (26 Playwright tests passed, including 4 new suites in `e2e/tax-breakdown.spec.ts`)
 
 ## Verification Log
-_Not verified._
+- **Date:** 2026-12-01
+- **Verdict:** PASS (`done`)
+- **Automated Checks Executed:**
+  - `pnpm typecheck` (`tsc -b --noEmit`) — PASS (0 errors)
+  - `pnpm lint` (`biome check .`) — PASS (94 files checked, 0 errors, 0 warnings)
+  - `pnpm test` (`vitest run`) — PASS (23 test files, 140 tests passed)
+  - `pnpm build` (`tsc -b && vite build`) — PASS (clean production bundle)
+  - `pnpm test:e2e` (`playwright test`) — PASS (26/26 Chromium E2E tests passed, including all 4 suites in `e2e/tax-breakdown.spec.ts`)
+- **Evidence & Audit Summary:**
+  - Verified domain purity in `src/domain/tax-glossary.ts` and `src/domain/tax-breakdown.ts` (zero DOM/React/browser imports) and full compliance with ADR-008.
+  - Verified all `--cr-*` CSS custom properties against `node_modules/@carlosreyesdev/ui/dist/tokens.css` (0 missing tokens) and all `<cr-popover>`, `<cr-code>`, `<cr-link>`, `<cr-badge>`, and `<cr-alert>` attributes/events/parts against `custom-elements.json`.
+  - Verified all 5 acceptance criteria and both edge cases (0 UT exempt state with zero highlighted brackets; 360x800 mobile viewport with zero page-level horizontal overflow).
+  - Performed live Chromium spot-checks confirming `<cr-link href="#desglose-calculo">` scrolls accurately to `#desglose-calculo` (`scroll-margin-top: 24px`), popover stays clamped inside a `360px` viewport (`x: 41, width: 294`), and dark/light themes apply proper semantic contrast tokens (`--cr-accent-surface`, `--cr-accent-text`).
+  - Zero `Blocker` and zero `Major` findings. Two non-blocking `Minor` observations noted for `US-009` (touch hit-target expansion on `.trigger` for coarse pointers and dedicated `hasTouch: true` E2E tap check).
