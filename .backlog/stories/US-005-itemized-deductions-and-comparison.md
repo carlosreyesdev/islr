@@ -2,7 +2,7 @@
 id: US-005
 title: Itemized deductions (Desgravamen Detallado) and automatic Single vs. Itemized comparison
 epic: Reactive Annual Tax Calculation
-status: in-review
+status: done
 priority: high
 depends_on: [US-004]
 created_at: 2026-12-01
@@ -32,11 +32,11 @@ As an individual taxpayer with deductible annual expenses (education, healthcare
   - Validation of provider tax IDs (RIF) for schools, clinics, or insurers.
 
 ## Acceptance Criteria
-- [ ] Given a user entering primary residence housing deductions, when they select "Mortgage interest", then they cannot simultaneously claim "Primary residence rent" (and vice versa), making the legal mutual exclusion explicit.
-- [ ] Given mortgage interest equivalent to `1,300 UT` (with a `1,000 UT` cap), when itemized deductions are computed, then only `1,000 UT` is applied and the UI clearly notifies the user that the `1,000 UT` legal cap was applied.
-- [ ] Given primary residence rent equivalent to `950 UT` (with an `800 UT` cap), when itemized deductions are computed, then only `800 UT` is applied and the UI clearly displays the cap notice.
-- [ ] Given recorded income and deductible expenses, when total itemized deductions exceed the single deduction (774 UT default), then the comparison highlights "Itemized Deduction" as recommended and displays exact tax savings in `Bs`, `USD`, and `UT`; when itemized is less than or equal to single, then it recommends "Single Deduction" (or indicates a tie when resulting tax is identical).
-- [ ] Given the regime selector, when the user switches between "Automatic", "Single Deduction", and "Itemized Deduction", then the primary result and breakdown immediately update to reflect the active regime.
+- [x] Given a user entering primary residence housing deductions, when they select "Mortgage interest", then they cannot simultaneously claim "Primary residence rent" (and vice versa), making the legal mutual exclusion explicit.
+- [x] Given mortgage interest equivalent to `1,300 UT` (with a `1,000 UT` cap), when itemized deductions are computed, then only `1,000 UT` is applied and the UI clearly notifies the user that the `1,000 UT` legal cap was applied.
+- [x] Given primary residence rent equivalent to `950 UT` (with an `800 UT` cap), when itemized deductions are computed, then only `800 UT` is applied and the UI clearly displays the cap notice.
+- [x] Given recorded income and deductible expenses, when total itemized deductions exceed the single deduction (774 UT default), then the comparison highlights "Itemized Deduction" as recommended and displays exact tax savings in `Bs`, `USD`, and `UT`; when itemized is less than or equal to single, then it recommends "Single Deduction" (or indicates a tie when resulting tax is identical).
+- [x] Given the regime selector, when the user switches between "Automatic", "Single Deduction", and "Itemized Deduction", then the primary result and breakdown immediately update to reflect the active regime.
 
 ## Edge Cases & Constraints
 - When income is low enough that both regimes yield `0 Bs` of tax, the comparison must show `0` savings without misleading recommendations.
@@ -414,4 +414,14 @@ pnpm test:e2e
   - `pnpm test:e2e` — passed (22 Playwright Chromium tests including `e2e/itemized-deductions.spec.ts`)
 
 ## Verification Log
-_Not verified._
+- **Date:** 2026-12-01
+- **Verdict:** PASS (`done`)
+- **Automated Checks:**
+  - `pnpm typecheck` (`tsc -b --noEmit`) — PASS
+  - `pnpm lint` (`biome check .`, 77 files) — PASS
+  - `pnpm test` (Vitest: 19 test files, 125 tests) — PASS
+  - `pnpm build` (`tsc -b && vite build`) — PASS
+  - `pnpm test:e2e` (Playwright Chromium: 22 tests including `e2e/itemized-deductions.spec.ts`) — PASS
+- **Audit Summary:**
+  - All 5 acceptance criteria and all 3 edge cases (zero-tax tie with `Bs. 0,00` savings, Art. 59 vs. Art. 60 fiscal documentation reminder, and USD date-based BCV conversion with prior-business-day carry-forward and manual override/revert) verified via code inspection, unit/component tests, and headless Chromium E2E tests.
+  - Domain purity (`src/domain/itemized-deductions.ts`, `src/domain/islr.ts`), ADR-007 compliance, semantic `--cr-*` token usage, and responsive `360px` mobile stacking with zero horizontal overflow confirmed. Zero blockers or major issues found.
