@@ -4,30 +4,25 @@ import {
   getLatestBcvRate,
   type IsoDateString,
   isValidIsoDate,
-  lookupBcvRateForDate,
-} from './bcv-rates';
-import type { FiscalParameters } from './fiscal-parameters';
+} from '../engine/bcv-rates';
+import type { FiscalParameters } from '../engine/fiscal-parameters';
+import {
+  type AppliedRateSource,
+  type CurrencyCode,
+  resolveDatedMonetaryDraft,
+} from '../engine/monetary';
 import {
   bsToUsd,
   bsToUt,
-  parseLocaleNumber,
+  parsePositiveRate,
+  positiveRateOrNull,
   roundBs,
-  roundRate,
   roundUsd,
-  usdToBs,
-} from './numeric';
+} from '../engine/numeric';
+import { formatDatedMonetaryErrorsEsVe } from './monetary-messages';
 
-export type CurrencyCode = 'Bs' | 'USD';
+export type { AppliedRateSource, CurrencyCode };
 export type IncomeEntryMode = 'lump-sum' | 'itemized';
-
-export type AppliedRateSource =
-  | 'not-applicable'
-  | 'bcv-official'
-  | 'bcv-prior-business-day'
-  | 'bcv-latest-fallback'
-  | 'reference-fallback'
-  | 'manual'
-  | 'missing';
 
 export interface GlobalReferenceRateState {
   rateDraft: string;
@@ -131,14 +126,6 @@ export interface ConsolidateIncomeOptions {
   allowEmptyLumpSum?: boolean;
 }
 
-function positiveRateOrNull(value: number | null | undefined): number | null {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
-    return null;
-  }
-  const rounded = roundRate(value);
-  return rounded > 0 ? rounded : null;
-}
-
 export function createIncomeEntryDraft(options: CreateIncomeEntryOptions): IncomeEntryDraft {
   return {
     id: options.id,
@@ -183,8 +170,7 @@ export function resolveGlobalReferenceRate(
   const latestBcvDate = latestBcv && latestBcvRateBs !== null ? latestBcv.date : null;
 
   if (state.isManualOverride) {
-    const parsed = parseLocaleNumber(state.rateDraft);
-    const validManual = parsed !== null ? positiveRateOrNull(parsed) : null;
+    const validManual = parsePositiveRate(state.rateDraft);
 
     if (validManual !== null) {
       return {
@@ -263,135 +249,31 @@ export function resolveIncomeEntry(
   entry: IncomeEntryDraft,
   context: ResolveIncomeEntryContext,
 ): ResolvedIncomeEntry {
-  const errors: IncomeEntryErrors = {};
-  const trimmedDate = entry.date.trim();
-
-  if (entry.currency === 'USD' || trimmedDate.length > 0) {
-    if (!isValidIsoDate(trimmedDate)) {
-      errors.date = 'Ingresa una fecha válida entre 1995 y 2100.';
-    }
-  }
-
-  const trimmedAmount = entry.amountDraft.trim();
-  let validAmount = 0;
-
-  if (trimmedAmount.length === 0) {
-    if (!context.allowEmptyAmount) {
-      errors.amount = 'Ingresa un monto.';
-    }
-  } else {
-    const parsedAmount = parseLocaleNumber(trimmedAmount);
-    if (parsedAmount === null) {
-      errors.amount = 'Ingresa un monto numérico válido.';
-    } else if (parsedAmount < 0) {
-      errors.amount = 'El monto no puede ser negativo.';
-    } else {
-      validAmount = parsedAmount;
-    }
-  }
-
-  if (entry.currency === 'Bs') {
-    const amountBs = roundBs(validAmount);
-    const amountUt = bsToUt(amountBs, context.utValueBs);
-    const isValid = !errors.date && !errors.amount && !errors.rate;
-
-    return {
-      id: entry.id,
-      description: entry.description,
-      date: trimmedDate,
-      currency: 'Bs',
-      originalAmount: amountBs,
-      effectiveRateBs: null,
-      rateEffectiveDate: null,
-      suggestedBcvRateBs: null,
-      suggestedBcvEffectiveDate: null,
-      rateSource: 'not-applicable',
-      amountBs,
-      amountUt,
-      errors,
-      isValid,
-    };
-  }
-
-  // USD entry
-  const originalAmount = roundUsd(validAmount);
-  const lookup =
-    !errors.date && isValidIsoDate(trimmedDate)
-      ? lookupBcvRateForDate(context.bcvSeries, trimmedDate)
-      : null;
-  const suggestedBcvRateBs =
-    lookup && lookup.rateBs !== null ? positiveRateOrNull(lookup.rateBs) : null;
-  const suggestedBcvEffectiveDate =
-    suggestedBcvRateBs !== null && lookup ? lookup.effectiveDate : null;
-
-  const safeGlobalReferenceRate = positiveRateOrNull(context.globalReferenceRateBs);
-
-  let effectiveRateBs: number | null = null;
-  let rateEffectiveDate: IsoDateString | null = null;
-  let rateSource: AppliedRateSource = 'missing';
-
-  if (entry.isManualRate) {
-    const parsedRate = parseLocaleNumber(entry.rateDraft);
-    const validManualRate = parsedRate !== null ? positiveRateOrNull(parsedRate) : null;
-    rateSource = 'manual';
-    rateEffectiveDate = null;
-
-    if (validManualRate !== null) {
-      effectiveRateBs = validManualRate;
-    } else {
-      errors.rate = 'La tasa de cambio debe ser mayor a 0.';
-      effectiveRateBs =
-        positiveRateOrNull(entry.lastValidManualRateBs) ??
-        suggestedBcvRateBs ??
-        safeGlobalReferenceRate ??
-        null;
-    }
-  } else if (
-    lookup &&
-    suggestedBcvRateBs !== null &&
-    (lookup.status === 'exact' ||
-      lookup.status === 'prior-business-day' ||
-      lookup.status === 'latest-fallback')
-  ) {
-    effectiveRateBs = suggestedBcvRateBs;
-    rateEffectiveDate = suggestedBcvEffectiveDate;
-    if (lookup.status === 'exact') {
-      rateSource = 'bcv-official';
-    } else if (lookup.status === 'prior-business-day') {
-      rateSource = 'bcv-prior-business-day';
-    } else {
-      rateSource = 'bcv-latest-fallback';
-    }
-  } else if (safeGlobalReferenceRate !== null) {
-    effectiveRateBs = safeGlobalReferenceRate;
-    rateEffectiveDate = context.globalReferenceRateDate;
-    rateSource = 'reference-fallback';
-  } else {
-    effectiveRateBs = null;
-    rateEffectiveDate = null;
-    rateSource = 'missing';
-    errors.rate = 'Sin tasa BCV disponible. Ingresa una tasa manual.';
-  }
-
-  const amountBs = effectiveRateBs !== null ? usdToBs(validAmount, effectiveRateBs) : 0;
-  const amountUt = bsToUt(amountBs, context.utValueBs);
-  const isValid = !errors.date && !errors.amount && !errors.rate;
+  const core = resolveDatedMonetaryDraft(entry, {
+    bcvSeries: context.bcvSeries,
+    utValueBs: context.utValueBs,
+    globalReferenceRateBs: context.globalReferenceRateBs,
+    globalReferenceRateDate: context.globalReferenceRateDate,
+    allowEmptyAmount: context.allowEmptyAmount,
+    validateDateForBs: true,
+    requireRateWhenZero: true,
+  });
 
   return {
     id: entry.id,
     description: entry.description,
-    date: trimmedDate,
-    currency: 'USD',
-    originalAmount,
-    effectiveRateBs,
-    rateEffectiveDate,
-    suggestedBcvRateBs,
-    suggestedBcvEffectiveDate,
-    rateSource,
-    amountBs,
-    amountUt,
-    errors,
-    isValid,
+    date: core.date,
+    currency: core.currency,
+    originalAmount: core.originalAmount,
+    effectiveRateBs: core.effectiveRateBs,
+    rateEffectiveDate: core.rateEffectiveDate,
+    suggestedBcvRateBs: core.suggestedBcvRateBs,
+    suggestedBcvEffectiveDate: core.suggestedBcvEffectiveDate,
+    rateSource: core.rateSource,
+    amountBs: core.amountBs,
+    amountUt: core.amountUt,
+    errors: formatDatedMonetaryErrorsEsVe(core.errorCodes),
+    isValid: core.isValid,
   };
 }
 

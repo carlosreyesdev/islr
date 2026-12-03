@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import type { FiscalParameters } from '../domain/fiscal-parameters';
 import type { IslrCalculationResult } from '../domain/islr';
 import { formatBs } from '../domain/numeric';
-import { buildTaxBreakdownModel } from '../domain/tax-breakdown';
+import { buildTaxBreakdownModel, type TaxBreakdownModel } from '../domain/tax-breakdown';
 import { Tarifa1BracketsTable } from './Tarifa1BracketsTable';
 import styles from './TaxBreakdownSection.module.css';
 import { TaxRateIndicatorsCard } from './TaxRateIndicatorsCard';
@@ -15,12 +15,18 @@ import { TaxTermHelp } from './TaxTermHelp';
 export interface TaxBreakdownSectionProps {
   result: IslrCalculationResult;
   fiscalParameters: FiscalParameters;
+  /** Optional precomputed breakdown model from workspace state to avoid redundant calculation */
+  model?: TaxBreakdownModel;
 }
 
-export function TaxBreakdownSection({ result, fiscalParameters }: TaxBreakdownSectionProps) {
+export function TaxBreakdownSection({
+  result,
+  fiscalParameters,
+  model: providedModel,
+}: TaxBreakdownSectionProps) {
   const model = useMemo(
-    () => buildTaxBreakdownModel(result, fiscalParameters),
-    [result, fiscalParameters],
+    () => providedModel ?? buildTaxBreakdownModel(result, fiscalParameters),
+    [providedModel, result, fiscalParameters],
   );
 
   const activeRegimeLabel =

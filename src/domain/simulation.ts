@@ -5,6 +5,7 @@ import {
   type IsoDateString,
   isValidIsoDate,
   lookupBcvRateForDate,
+  mergeBcvSeriesPoints,
 } from './bcv-rates';
 import {
   cloneFiscalParameters,
@@ -536,35 +537,7 @@ export function mergeBcvSeriesWithSnapshot(
   liveSeries: BcvRateSeries | null,
   snapshotPoints: readonly BcvRatePoint[],
 ): BcvRateSeries | null {
-  const cleanSnapshotPoints = sortAndDeduplicateBcvPoints(snapshotPoints);
-  if (cleanSnapshotPoints.length === 0) {
-    return liveSeries;
-  }
-
-  if (liveSeries === null) {
-    return {
-      provider: 'bcv-today',
-      fetchedAt: '',
-      points: cleanSnapshotPoints,
-    };
-  }
-
-  const byDate = new Map<IsoDateString, number>();
-  for (const point of cleanSnapshotPoints) {
-    byDate.set(point.date, point.rateBs);
-  }
-  for (const point of liveSeries.points) {
-    byDate.set(point.date, point.rateBs);
-  }
-
-  const mergedPoints = Array.from(byDate.entries())
-    .sort(([dateA], [dateB]) => dateA.localeCompare(dateB))
-    .map(([date, rateBs]) => ({ date, rateBs }));
-
-  return {
-    ...liveSeries,
-    points: mergedPoints,
-  };
+  return mergeBcvSeriesPoints(liveSeries, snapshotPoints);
 }
 
 function resolveAutomaticDateRate(

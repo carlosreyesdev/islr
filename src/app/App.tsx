@@ -2,7 +2,7 @@ import '@carlosreyesdev/ui/accordion';
 import '@carlosreyesdev/ui/alert';
 import '@carlosreyesdev/ui/card';
 import '@carlosreyesdev/ui/text';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppFooter } from '../components/AppFooter';
 import { AppHeader } from '../components/AppHeader';
 import { DeductionsSection } from '../components/DeductionsSection';
@@ -20,51 +20,14 @@ import { type ShareCopyStatus, ShareSimulationDialog } from '../components/Share
 import { SimulationHistoryDrawer } from '../components/SimulationHistoryDrawer';
 import { TaxBreakdownSection } from '../components/TaxBreakdownSection';
 import { TaxResultSummaryCard } from '../components/TaxResultSummaryCard';
-import type { BcvRatePoint } from '../domain/bcv-rates';
-import { compareDeductionRegimes } from '../domain/itemized-deductions';
 import { formatBs, formatPercent, formatUt } from '../domain/numeric';
-import { buildShareUrl, encodeSharePayload, type ShareUrlBuildResult } from '../domain/share-codec';
-import { formatSimulationSummaryText } from '../domain/share-summary';
-import {
-  buildSavedSimulationSummary,
-  buildSimulationSnapshot,
-  hasSimulationData,
-  mergeBcvSeriesWithSnapshot,
-  prepareLoadedSimulation,
-} from '../domain/simulation';
-import { buildTaxBreakdownModel } from '../domain/tax-breakdown';
-import { useBcvRates } from '../hooks/useBcvRates';
+import type { ShareUrlBuildResult } from '../domain/share-codec';
 import { useCalculationAnnouncements } from '../hooks/useCalculationAnnouncements';
-import { useDeductions } from '../hooks/useDeductions';
-import { useFiscalParameters } from '../hooks/useFiscalParameters';
-import { useIncomeEntries } from '../hooks/useIncomeEntries';
+import { useIslrWorkspace } from '../hooks/useIslrWorkspace';
 import { useMobileStickyBarVisibility } from '../hooks/useMobileStickyBarVisibility';
-import {
-  type InitialSimulationBootState,
-  readInitialSimulationBootState,
-  useSimulationPersistence,
-} from '../hooks/useSimulationPersistence';
-import { useTaxAdjustments } from '../hooks/useTaxAdjustments';
 import { useTheme } from '../hooks/useTheme';
 import { type ClipboardWriteFailureReason, copyTextToClipboard } from '../services/clipboard';
-import {
-  clearShareHashFromUrl,
-  getShareBaseUrl,
-  readShareStateFromLocation,
-} from '../services/share-url';
-import { readDraftEnvelope } from '../services/simulation-storage';
 import styles from '../styles/layout.module.css';
-
-interface SharedSessionState {
-  active: boolean;
-  sharedName: string | null;
-  hasPriorLocalDraft: boolean;
-}
-
-interface ShareErrorNotice {
-  heading: string;
-  message: string;
-}
 
 interface ManualCopyDialogState {
   open: boolean;
@@ -74,115 +37,25 @@ interface ManualCopyDialogState {
   failureReason: ClipboardWriteFailureReason | null;
 }
 
-interface ResolvedBootState {
-  persistenceBoot: InitialSimulationBootState;
-  initialFiscalParameters:
-    | ReturnType<typeof prepareLoadedSimulation>['fiscalParameters']
-    | undefined;
-  initialIncome: ReturnType<typeof prepareLoadedSimulation>['income'] | undefined;
-  initialDeductions: ReturnType<typeof prepareLoadedSimulation>['deductions'] | undefined;
-  initialAdjustments: ReturnType<typeof prepareLoadedSimulation>['adjustments'] | undefined;
-  initialSnapshotBcvPoints: BcvRatePoint[];
-  initialSharedSession: SharedSessionState;
-  initialShareErrorNotice: ShareErrorNotice | null;
-  shouldClearBrokenHash: boolean;
-}
-
-function resolveApplicationBootState(): ResolvedBootState {
-  const persistenceBoot = readInitialSimulationBootState();
-  const shareLocation = readShareStateFromLocation();
-
-  if (shareLocation.hasShareParam && shareLocation.decoded?.ok) {
-    const prepared = prepareLoadedSimulation(shareLocation.decoded.snapshot, null);
-    return {
-      persistenceBoot,
-      initialFiscalParameters: prepared.fiscalParameters,
-      initialIncome: prepared.income,
-      initialDeductions: prepared.deductions,
-      initialAdjustments: prepared.adjustments,
-      initialSnapshotBcvPoints: prepared.snapshotBcvPoints,
-      initialSharedSession: {
-        active: true,
-        sharedName: shareLocation.decoded.name,
-        hasPriorLocalDraft: persistenceBoot.initialDraftEnvelope !== null,
-      },
-      initialShareErrorNotice: null,
-      shouldClearBrokenHash: false,
-    };
-  }
-
-  const localSnapshot = persistenceBoot.initialDraftEnvelope?.snapshot;
-  const shareErrorNotice: ShareErrorNotice | null =
-    shareLocation.hasShareParam && shareLocation.decoded && !shareLocation.decoded.ok
-      ? {
-          heading: 'Enlace compartido no válido',
-          message: shareLocation.decoded.message,
-        }
-      : null;
-
-  return {
-    persistenceBoot,
-    initialFiscalParameters: localSnapshot?.fiscalParameters,
-    initialIncome: localSnapshot?.income,
-    initialDeductions: localSnapshot?.deductions,
-    initialAdjustments: localSnapshot?.adjustments,
-    initialSnapshotBcvPoints: localSnapshot?.bcvRates.dateRates ?? [],
-    initialSharedSession: {
-      active: false,
-      sharedName: null,
-      hasPriorLocalDraft: persistenceBoot.initialDraftEnvelope !== null,
-    },
-    initialShareErrorNotice: shareErrorNotice,
-    shouldClearBrokenHash: shareErrorNotice !== null,
-  };
-}
-
 export function App() {
   const { theme, toggleTheme } = useTheme();
-  const [resolvedBoot] = useState<ResolvedBootState>(() => resolveApplicationBootState());
-  const bootState = resolvedBoot.persistenceBoot;
-
-  const [snapshotBcvPoints, setSnapshotBcvPoints] = useState<BcvRatePoint[]>(
-    () => resolvedBoot.initialSnapshotBcvPoints,
-  );
-  const [sharedSession, setSharedSession] = useState<SharedSessionState>(
-    () => resolvedBoot.initialSharedSession,
-  );
-  const [shareErrorNotice, setShareErrorNotice] = useState<ShareErrorNotice | null>(
-    () => resolvedBoot.initialShareErrorNotice,
-  );
-
+  const workspace = useIslrWorkspace();
   const {
-    parameters,
-    draft,
-    errors,
-    hasErrors,
-    isCustomized,
-    setScalarField,
-    setBracketField,
-    restoreDefaults,
-    loadParameters,
-  } = useFiscalParameters(resolvedBoot.initialFiscalParameters);
-
-  const bcv = useBcvRates();
-  const effectiveBcvSeries = useMemo(
-    () => mergeBcvSeriesWithSnapshot(bcv.series, snapshotBcvPoints),
-    [bcv.series, snapshotBcvPoints],
-  );
-
-  const income = useIncomeEntries(effectiveBcvSeries, parameters, resolvedBoot.initialIncome);
-  const deductions = useDeductions(
-    effectiveBcvSeries,
-    parameters,
-    income.summary.globalReferenceRateBs,
-    income.summary.globalReferenceRateDate,
-    resolvedBoot.initialDeductions,
-  );
-  const adjustments = useTaxAdjustments(
-    parameters.utValueBs,
-    income.summary.globalReferenceRateBs,
-    resolvedBoot.initialAdjustments,
-  );
+    fiscal,
+    bcv,
+    income,
+    deductions,
+    adjustments,
+    comparison,
+    breakdown,
+    currentSummary,
+    hasData,
+    hasResultToDisplay,
+    persistence,
+    sharedSession,
+    shareErrorNotice,
+    effectiveDisplayName,
+  } = workspace;
 
   const [isFiscalDrawerOpen, setIsFiscalDrawerOpen] = useState(false);
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
@@ -208,61 +81,27 @@ export function App() {
   const [printedAt, setPrintedAt] = useState<Date>(() => new Date());
   const summaryCardRef = useRef<HTMLDivElement | null>(null);
 
-  const hasResultToDisplay =
-    income.summary.totalIncomeBs > 0 || adjustments.resolved.totalCreditsBs > 0;
-
   const mobileStickyBar = useMobileStickyBarVisibility({
     summaryCardRef,
     enabled: hasResultToDisplay,
   });
 
-  const comparison = useMemo(() => {
-    const grossOverrideResolved = adjustments.resolved.grossIncomeOverride.resolved;
-    const annualGrossIncomeBs =
-      adjustments.draft.grossIncomeOverride.enabled &&
-      adjustments.draft.grossIncomeOverride.amountDraft.trim().length > 0 &&
-      grossOverrideResolved?.isValid
-        ? grossOverrideResolved.amountBs
-        : null;
-
-    return compareDeductionRegimes({
-      fiscalParameters: parameters,
-      annualNetEnrichmentBs: income.summary.totalIncomeBs,
-      annualGrossIncomeBs,
-      itemizedDeductions: deductions.resolved,
-      regimeSelection: deductions.draft.regimeSelection,
-      dependentCount: adjustments.resolved.dependentCount,
-      credits: {
-        withholdingsBs: adjustments.resolved.withholdings.amountBs,
-        advancesBs: adjustments.resolved.advances.amountBs,
-        priorCreditsBs: adjustments.resolved.priorCredits.amountBs,
-      },
-      globalReferenceRateBs: income.summary.globalReferenceRateBs,
-    });
-  }, [
-    parameters,
-    income.summary.totalIncomeBs,
-    income.summary.globalReferenceRateBs,
-    deductions.resolved,
-    deductions.draft.regimeSelection,
-    adjustments.draft.grossIncomeOverride.enabled,
-    adjustments.draft.grossIncomeOverride.amountDraft,
-    adjustments.resolved.grossIncomeOverride.resolved,
-    adjustments.resolved.dependentCount,
-    adjustments.resolved.withholdings.amountBs,
-    adjustments.resolved.advances.amountBs,
-    adjustments.resolved.priorCredits.amountBs,
-  ]);
-
-  const breakdown = useMemo(
-    () => buildTaxBreakdownModel(comparison.activeResult, parameters),
-    [comparison.activeResult, parameters],
-  );
-
   const liveAnnouncement = useCalculationAnnouncements({
     comparison,
     isOnline: bcv.isOnline,
   });
+
+  // Keep printed timestamp fresh for keyboard print (Ctrl/Cmd+P)
+  useEffect(() => {
+    const handleBeforePrint = () => {
+      setPrintedAt(new Date());
+    };
+
+    window.addEventListener('beforeprint', handleBeforePrint);
+    return () => {
+      window.removeEventListener('beforeprint', handleBeforePrint);
+    };
+  }, []);
 
   const handleNavigateToBreakdown = useCallback(() => {
     setIsBreakdownOpen(true);
@@ -290,108 +129,6 @@ export function App() {
     }
   }, []);
 
-  const currentSnapshot = useMemo(
-    () =>
-      buildSimulationSnapshot({
-        fiscalParameters: parameters,
-        income: income.state,
-        incomeSummary: income.summary,
-        deductions: deductions.draft,
-        resolvedDeductions: deductions.resolved,
-        adjustments: adjustments.draft,
-      }),
-    [
-      parameters,
-      income.state,
-      income.summary,
-      deductions.draft,
-      deductions.resolved,
-      adjustments.draft,
-    ],
-  );
-
-  const hasData = useMemo(() => hasSimulationData(currentSnapshot), [currentSnapshot]);
-
-  const currentSummary = useMemo(
-    () => buildSavedSimulationSummary(comparison.activeResult, income.summary),
-    [comparison.activeResult, income.summary],
-  );
-
-  const persistence = useSimulationPersistence({
-    bootState,
-    currentSnapshot,
-    hasData,
-    suspendDraftAutoSave: sharedSession.active,
-  });
-
-  // Clean up malformed `#s=...` hash on initial mount
-  useEffect(() => {
-    if (resolvedBoot.shouldClearBrokenHash) {
-      clearShareHashFromUrl();
-    }
-  }, [resolvedBoot.shouldClearBrokenHash]);
-
-  // Same-tab `hashchange` listener for opening shared URLs without full page reload
-  useEffect(() => {
-    const handleHashChange = () => {
-      const shareLocation = readShareStateFromLocation();
-      if (!shareLocation.hasShareParam) {
-        return;
-      }
-
-      if (shareLocation.decoded?.ok) {
-        const prepared = prepareLoadedSimulation(shareLocation.decoded.snapshot, bcv.series);
-        loadParameters(prepared.fiscalParameters);
-        income.loadIncomeState(prepared.income);
-        deductions.loadDeductionsDraft(prepared.deductions);
-        adjustments.loadAdjustmentsDraft(prepared.adjustments);
-        setSnapshotBcvPoints(prepared.snapshotBcvPoints);
-        const priorLocal = readDraftEnvelope().data ?? bootState.initialDraftEnvelope;
-        setSharedSession({
-          active: true,
-          sharedName: shareLocation.decoded.name,
-          hasPriorLocalDraft: priorLocal !== null,
-        });
-        setShareErrorNotice(null);
-        return;
-      }
-
-      clearShareHashFromUrl();
-      setShareErrorNotice({
-        heading: 'Enlace compartido no válido',
-        message:
-          shareLocation.decoded?.message ??
-          'El enlace compartido no pudo interpretarse. Se mantuvo tu simulación actual intacta.',
-      });
-    };
-
-    window.addEventListener('hashchange', handleHashChange);
-    return () => {
-      window.removeEventListener('hashchange', handleHashChange);
-    };
-  }, [bcv.series, bootState.initialDraftEnvelope, loadParameters, income, deductions, adjustments]);
-
-  // Keep printed timestamp fresh for keyboard print (Ctrl/Cmd+P)
-  useEffect(() => {
-    const handleBeforePrint = () => {
-      setPrintedAt(new Date());
-    };
-
-    window.addEventListener('beforeprint', handleBeforePrint);
-    return () => {
-      window.removeEventListener('beforeprint', handleBeforePrint);
-    };
-  }, []);
-
-  const exitSharedSession = useCallback(() => {
-    setSharedSession((prev) => ({
-      ...prev,
-      active: false,
-      sharedName: null,
-    }));
-    clearShareHashFromUrl();
-  }, []);
-
   const handleOpenSaveFromHistory = useCallback(() => {
     setIsHistoryDrawerOpen(false);
     setIsSaveDialogOpen(true);
@@ -399,68 +136,28 @@ export function App() {
 
   const handleSaveSimulation = useCallback(
     (name: string) => {
-      const result = persistence.saveSimulation(name, currentSummary);
-      if (result.ok && sharedSession.active) {
-        exitSharedSession();
-      }
+      workspace.saveSimulation(name);
       setIsSaveDialogOpen(false);
     },
-    [persistence, currentSummary, sharedSession.active, exitSharedSession],
+    [workspace.saveSimulation],
   );
 
   const handleLoadSimulation = useCallback(
     (id: string) => {
-      const prepared = persistence.loadSimulation(id, bcv.series);
-      if (!prepared) {
-        return;
+      if (workspace.loadSimulation(id)) {
+        setIsHistoryDrawerOpen(false);
       }
-
-      if (sharedSession.active) {
-        exitSharedSession();
-      }
-
-      loadParameters(prepared.fiscalParameters);
-      income.loadIncomeState(prepared.income);
-      deductions.loadDeductionsDraft(prepared.deductions);
-      adjustments.loadAdjustmentsDraft(prepared.adjustments);
-      setSnapshotBcvPoints(prepared.snapshotBcvPoints);
-      setIsHistoryDrawerOpen(false);
     },
-    [
-      persistence,
-      bcv.series,
-      sharedSession.active,
-      exitSharedSession,
-      loadParameters,
-      income,
-      deductions,
-      adjustments,
-    ],
+    [workspace.loadSimulation],
   );
 
   const handleConfirmReset = useCallback(() => {
-    if (sharedSession.active) {
-      exitSharedSession();
-    }
-    restoreDefaults();
-    income.resetIncomeState();
-    deductions.resetDeductions();
-    adjustments.resetAdjustments();
-    setSnapshotBcvPoints([]);
+    workspace.resetSimulation();
     setIsDeductionsOpen(false);
     setIsRebatesOpen(false);
     setIsBreakdownOpen(false);
-    persistence.clearActiveDraft();
     setIsResetDialogOpen(false);
-  }, [
-    sharedSession.active,
-    exitSharedSession,
-    restoreDefaults,
-    income,
-    deductions,
-    adjustments,
-    persistence,
-  ]);
+  }, [workspace.resetSimulation]);
 
   const handleRequestReset = useCallback(() => {
     if (hasData || persistence.activeSimulationId !== null || sharedSession.active) {
@@ -470,66 +167,11 @@ export function App() {
     handleConfirmReset();
   }, [hasData, persistence.activeSimulationId, sharedSession.active, handleConfirmReset]);
 
-  const handleAdoptSharedAsDraft = useCallback(() => {
-    persistence.adoptCurrentDraft('Simulación compartida adoptada como tu borrador local.');
-    exitSharedSession();
-  }, [persistence, exitSharedSession]);
-
-  const handleReturnFromShared = useCallback(() => {
-    const priorEnvelope = readDraftEnvelope().data ?? bootState.initialDraftEnvelope;
-    if (priorEnvelope) {
-      const prepared = prepareLoadedSimulation(priorEnvelope.snapshot, bcv.series);
-      loadParameters(prepared.fiscalParameters);
-      income.loadIncomeState(prepared.income);
-      deductions.loadDeductionsDraft(prepared.deductions);
-      adjustments.loadAdjustmentsDraft(prepared.adjustments);
-      setSnapshotBcvPoints(prepared.snapshotBcvPoints);
-      persistence.restoreDraftMetadata(priorEnvelope);
-      exitSharedSession();
-      persistence.showFeedbackNotice({
-        variant: 'info',
-        message: 'Volviste a tu borrador local anterior.',
-      });
-      return;
-    }
-
-    restoreDefaults();
-    income.resetIncomeState();
-    deductions.resetDeductions();
-    adjustments.resetAdjustments();
-    setSnapshotBcvPoints([]);
-    persistence.restoreDraftMetadata(null);
-    exitSharedSession();
-    persistence.showFeedbackNotice({
-      variant: 'info',
-      message: 'Se restauró la calculadora limpia.',
-    });
-  }, [
-    bootState.initialDraftEnvelope,
-    bcv.series,
-    loadParameters,
-    income,
-    deductions,
-    adjustments,
-    persistence,
-    exitSharedSession,
-    restoreDefaults,
-  ]);
-
-  const effectiveDisplayName = sharedSession.active
-    ? sharedSession.sharedName
-    : persistence.activeSimulationName;
-
   const handleOpenShareDialog = useCallback(() => {
-    const encoded = encodeSharePayload({
-      snapshot: currentSnapshot,
-      name: effectiveDisplayName,
-    });
-    const built = buildShareUrl(getShareBaseUrl(), encoded);
-    setShareUrlResult(built);
+    setShareUrlResult(workspace.buildShareUrlResult());
     setShareCopyStatus('idle');
     setIsShareDialogOpen(true);
-  }, [currentSnapshot, effectiveDisplayName]);
+  }, [workspace.buildShareUrlResult]);
 
   const handleCopyShareLink = useCallback(async () => {
     if (!shareUrlResult) {
@@ -548,16 +190,7 @@ export function App() {
   }, [shareUrlResult, persistence]);
 
   const handleCopySummary = useCallback(async () => {
-    const summaryText = formatSimulationSummaryText({
-      simulationName: effectiveDisplayName,
-      fiscalParameters: parameters,
-      isFiscalCustomized: isCustomized,
-      incomeSummary: income.summary,
-      comparison,
-      breakdown,
-      generatedAt: new Date(),
-    });
-
+    const summaryText = workspace.buildSummaryText(new Date());
     const result = await copyTextToClipboard(summaryText);
     if (result.ok) {
       persistence.showFeedbackNotice({
@@ -574,15 +207,7 @@ export function App() {
       text: summaryText,
       failureReason: result.reason,
     });
-  }, [
-    effectiveDisplayName,
-    parameters,
-    isCustomized,
-    income.summary,
-    comparison,
-    breakdown,
-    persistence,
-  ]);
+  }, [workspace.buildSummaryText, persistence]);
 
   const handlePrintReport = useCallback(() => {
     setPrintedAt(new Date());
@@ -612,7 +237,7 @@ export function App() {
             ? ` (ahorro ${formatBs(comparison.savingsBs)})`
             : ''
         }`
-      : `Único (${formatUt(parameters.singleDeductionUt, { maxDecimals: 0 })})`;
+      : `Único (${formatUt(fiscal.parameters.singleDeductionUt, { maxDecimals: 0 })})`;
 
   const rebatesSummaryParts: string[] = [];
   if (adjustments.resolved.dependentCount > 0) {
@@ -628,7 +253,7 @@ export function App() {
   const rebatesSummary =
     rebatesSummaryParts.length > 0
       ? rebatesSummaryParts.join(' · ')
-      : `Solo personal (${formatUt(parameters.personalRebateUt, { maxDecimals: 0 })})`;
+      : `Solo personal (${formatUt(fiscal.parameters.personalRebateUt, { maxDecimals: 0 })})`;
 
   const breakdownSummary = comparison.activeResult.matchedBracket
     ? `Tramo ${comparison.activeResult.matchedBracket.id} (${formatPercent(comparison.activeResult.matchedBracket.ratePercent)}) · Efectiva ${formatPercent(comparison.activeResult.effectiveRatePercent, 2)}`
@@ -647,9 +272,9 @@ export function App() {
         Saltar al contenido principal
       </a>
       <AppHeader
-        parameters={parameters}
-        isCustomized={isCustomized}
-        hasFiscalErrors={hasErrors}
+        parameters={fiscal.parameters}
+        isCustomized={fiscal.isCustomized}
+        hasFiscalErrors={fiscal.hasErrors}
         isOnline={bcv.isOnline}
         theme={theme}
         activeSimulationName={persistence.activeSimulationName}
@@ -678,8 +303,8 @@ export function App() {
                   sharedName={sharedSession.sharedName}
                   hasPriorLocalDraft={sharedSession.hasPriorLocalDraft}
                   onSaveToHistory={() => setIsSaveDialogOpen(true)}
-                  onAdoptAsDraft={handleAdoptSharedAsDraft}
-                  onReturnToLocal={handleReturnFromShared}
+                  onAdoptAsDraft={workspace.adoptSharedAsDraft}
+                  onReturnToLocal={workspace.returnFromShared}
                 />
               ) : null}
 
@@ -689,7 +314,7 @@ export function App() {
                   heading={shareErrorNotice.heading}
                   dismissible
                   dismissLabel="Cerrar aviso"
-                  oncr-dismiss={() => setShareErrorNotice(null)}
+                  oncr-dismiss={workspace.dismissShareError}
                   data-testid="share-error-notice"
                 >
                   {shareErrorNotice.message}
@@ -728,7 +353,7 @@ export function App() {
           )}
 
           <IncomeSection
-            fiscalParameters={parameters}
+            fiscalParameters={fiscal.parameters}
             bcvStatus={bcv.status}
             latestBcvRate={bcv.latestRate}
             bcvNoticeMessage={bcv.noticeMessage}
@@ -784,7 +409,7 @@ export function App() {
                 data-testid="panel-deductions"
               >
                 <DeductionsSection
-                  fiscalParameters={parameters}
+                  fiscalParameters={fiscal.parameters}
                   draft={deductions.draft}
                   resolved={deductions.resolved}
                   comparison={comparison}
@@ -804,7 +429,7 @@ export function App() {
                 data-testid="panel-rebates"
               >
                 <RebatesAndCreditsSection
-                  fiscalParameters={parameters}
+                  fiscalParameters={fiscal.parameters}
                   annualNetEnrichmentBs={income.summary.totalIncomeBs}
                   globalReferenceRateBs={income.summary.globalReferenceRateBs}
                   draft={adjustments.draft}
@@ -831,7 +456,8 @@ export function App() {
                 >
                   <TaxBreakdownSection
                     result={comparison.activeResult}
-                    fiscalParameters={parameters}
+                    fiscalParameters={fiscal.parameters}
+                    model={breakdown}
                   />
                 </cr-accordion-item>
               ) : null}
@@ -843,8 +469,8 @@ export function App() {
         simulationName={effectiveDisplayName}
         isSharedPreview={sharedSession.active}
         generatedAt={printedAt}
-        fiscalParameters={parameters}
-        isFiscalCustomized={isCustomized}
+        fiscalParameters={fiscal.parameters}
+        isFiscalCustomized={fiscal.isCustomized}
         incomeState={income.state}
         incomeSummary={income.summary}
         deductionsDraft={deductions.draft}
@@ -856,15 +482,15 @@ export function App() {
       />
       <FiscalParametersDrawer
         open={isFiscalDrawerOpen}
-        parameters={parameters}
-        draft={draft}
-        errors={errors}
-        hasErrors={hasErrors}
-        isCustomized={isCustomized}
+        parameters={fiscal.parameters}
+        draft={fiscal.draft}
+        errors={fiscal.errors}
+        hasErrors={fiscal.hasErrors}
+        isCustomized={fiscal.isCustomized}
         onClose={() => setIsFiscalDrawerOpen(false)}
-        onChangeScalar={setScalarField}
-        onChangeBracket={setBracketField}
-        onRestoreDefaults={restoreDefaults}
+        onChangeScalar={fiscal.setScalarField}
+        onChangeBracket={fiscal.setBracketField}
+        onRestoreDefaults={fiscal.restoreDefaults}
       />
       <SaveSimulationDialog
         open={isSaveDialogOpen}

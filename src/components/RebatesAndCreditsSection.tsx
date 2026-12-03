@@ -7,7 +7,8 @@ import '@carlosreyesdev/ui/switch';
 import type { CrSwitch } from '@carlosreyesdev/ui/switch';
 import '@carlosreyesdev/ui/text';
 import type { FiscalParameters } from '../domain/fiscal-parameters';
-import { formatBs, formatUt, utToBs } from '../domain/numeric';
+import { computeTaxRebates } from '../domain/islr';
+import { formatBs, formatUt } from '../domain/numeric';
 import {
   MAX_DEPENDENTS,
   MIN_DEPENDENTS,
@@ -52,13 +53,16 @@ export function RebatesAndCreditsSection({
   onUpdateGrossIncomeOverride,
   onRevertGrossIncomeOverrideRate,
 }: RebatesAndCreditsSectionProps) {
-  const { utValueBs, personalRebateUt, dependentRebateUt } = fiscalParameters;
-
-  const personalRebateBs = utToBs(personalRebateUt, utValueBs);
-  const dependentRebateTotalUt = resolved.dependentCount * dependentRebateUt;
-  const dependentRebateTotalBs = utToBs(dependentRebateTotalUt, utValueBs);
-  const totalRebatesUt = personalRebateUt + dependentRebateTotalUt;
-  const totalRebatesBs = utToBs(totalRebatesUt, utValueBs);
+  const { dependentRebateUt } = fiscalParameters;
+  const rebates = computeTaxRebates(fiscalParameters, resolved.dependentCount);
+  const {
+    personalRebateUt,
+    personalRebateBs,
+    dependentRebateUt: dependentRebateTotalUt,
+    dependentRebateBs: dependentRebateTotalBs,
+    totalRebatesUt,
+    totalRebatesBs,
+  } = rebates;
 
   const grossResolved = resolved.grossIncomeOverride.resolved;
   const showGrossLessThanNetWarning =

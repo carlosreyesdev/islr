@@ -11,7 +11,7 @@ import {
   type ResolvedItemizedDeductions,
   resolveItemizedDeductions,
 } from '../domain/itemized-deductions';
-import { parseLocaleNumber, roundRate } from '../domain/numeric';
+import { parsePositiveRate } from '../domain/numeric';
 
 export type DatedMonetaryPatch = Partial<
   Pick<DatedMonetaryDraft, 'currency' | 'date' | 'amountDraft' | 'rateDraft'>
@@ -26,15 +26,6 @@ export interface UseDeductionsResult {
   revertFieldRateToBcv: (field: ItemizedDeductionFieldKey) => void;
   loadDeductionsDraft: (next: ItemizedDeductionsDraft) => void;
   resetDeductions: () => void;
-}
-
-function parsePositiveRate(raw: string): number | null {
-  const parsed = parseLocaleNumber(raw);
-  if (parsed === null || !Number.isFinite(parsed) || parsed <= 0) {
-    return null;
-  }
-  const rounded = roundRate(parsed);
-  return rounded > 0 ? rounded : null;
 }
 
 function applyDatedMonetaryPatch(

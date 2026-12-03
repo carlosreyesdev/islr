@@ -16,7 +16,7 @@ import {
   type IncomeStateDraft,
   type LumpSumIncomeDraft,
 } from '../domain/income';
-import { parseLocaleNumber, roundRate } from '../domain/numeric';
+import { parsePositiveRate } from '../domain/numeric';
 
 let fallbackIdCounter = 0;
 
@@ -26,15 +26,6 @@ function generateEntryId(): string {
   }
   fallbackIdCounter += 1;
   return `income-${Date.now()}-${fallbackIdCounter}`;
-}
-
-function parsePositiveRate(raw: string): number | null {
-  const parsed = parseLocaleNumber(raw);
-  if (parsed === null || !Number.isFinite(parsed) || parsed <= 0) {
-    return null;
-  }
-  const rounded = roundRate(parsed);
-  return rounded > 0 ? rounded : null;
 }
 
 export type LumpSumPatch = Partial<

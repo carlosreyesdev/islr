@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { parseLocaleNumber, roundRate } from '../domain/numeric';
+import { parsePositiveRate } from '../domain/numeric';
 import {
   createInitialTaxAdjustmentsDraft,
   MAX_DEPENDENTS,
@@ -29,15 +29,6 @@ export interface UseTaxAdjustmentsResult {
   revertGrossIncomeOverrideRate: () => void;
   loadAdjustmentsDraft: (next: TaxAdjustmentsDraft) => void;
   resetAdjustments: () => void;
-}
-
-function parsePositiveRate(raw: string): number | null {
-  const parsed = parseLocaleNumber(raw);
-  if (parsed === null || !Number.isFinite(parsed) || parsed <= 0) {
-    return null;
-  }
-  const rounded = roundRate(parsed);
-  return rounded > 0 ? rounded : null;
 }
 
 function applyMonetaryPatch<T extends MonetaryAdjustmentDraft>(

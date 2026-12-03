@@ -1,24 +1,16 @@
-import type { CurrencyCode } from './income';
+import { clampDependentCount, MAX_DEPENDENTS, MIN_DEPENDENTS } from '../engine/islr';
 import {
-  bsToUt,
-  parseInteger,
-  parseLocaleNumber,
-  roundBs,
-  roundRate,
-  roundUsd,
-  usdToBs,
-} from './numeric';
+  type CreditRateSource,
+  type CurrencyCode,
+  resolveUndatedMonetaryDraft,
+} from '../engine/monetary';
+import { bsToUt, parseInteger, roundBs } from '../engine/numeric';
+import { formatUndatedMonetaryErrorsEsVe } from './monetary-messages';
 
-export const MIN_DEPENDENTS = 0;
-export const MAX_DEPENDENTS = 50;
+export type { CreditRateSource };
+export { MAX_DEPENDENTS, MIN_DEPENDENTS };
 
 export type TaxCreditFieldKey = 'withholdings' | 'advances' | 'priorCredits';
-
-export type CreditRateSource =
-  | 'not-applicable' // Direct Bs entry — exact preservation, zero conversion
-  | 'reference' // Uses global reference BCV rate from US-003
-  | 'manual' // Explicit per-field manual rate override
-  | 'missing'; // USD entry with no valid manual or global reference rate
 
 export interface MonetaryAdjustmentDraft {
   currency: CurrencyCode;
@@ -82,21 +74,6 @@ export interface DependentCountValidationResult {
   error?: string;
 }
 
-function positiveRateOrNull(value: number | null | undefined): number | null {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
-    return null;
-  }
-  const rounded = roundRate(value);
-  return rounded > 0 ? rounded : null;
-}
-
-function clampDependentFallback(fallback: number): number {
-  if (!Number.isFinite(fallback)) {
-    return MIN_DEPENDENTS;
-  }
-  return Math.min(MAX_DEPENDENTS, Math.max(MIN_DEPENDENTS, Math.trunc(fallback)));
-}
-
 export function createEmptyMonetaryAdjustmentDraft(
   currency: CurrencyCode = 'Bs',
 ): MonetaryAdjustmentDraft {
@@ -127,7 +104,7 @@ export function validateDependentCountDraft(
   raw: string,
   fallback: number,
 ): DependentCountValidationResult {
-  const safeFallback = clampDependentFallback(fallback);
+  const safeFallback = clampDependentCount(fallback);
   const trimmed = raw.trim();
 
   if (trimmed.length === 0) {
@@ -169,77 +146,21 @@ export function resolveMonetaryAdjustment(
   draft: MonetaryAdjustmentDraft,
   context: TaxAdjustmentsContext,
 ): ResolvedMonetaryAdjustment {
-  const errors: MonetaryAdjustmentErrors = {};
-  const trimmedAmount = draft.amountDraft.trim();
-  let validAmount = 0;
-
-  if (trimmedAmount.length > 0) {
-    const parsedAmount = parseLocaleNumber(trimmedAmount);
-    if (parsedAmount === null) {
-      errors.amount = 'Ingresa un monto numérico válido.';
-    } else if (parsedAmount < 0) {
-      errors.amount = 'El monto no puede ser negativo.';
-    } else {
-      validAmount = parsedAmount;
-    }
-  }
-
-  if (draft.currency === 'Bs') {
-    const amountBs = roundBs(validAmount);
-    const amountUt = bsToUt(amountBs, context.utValueBs);
-
-    return {
-      currency: 'Bs',
-      originalAmount: amountBs,
-      effectiveRateBs: null,
-      rateSource: 'not-applicable',
-      amountBs,
-      amountUt,
-      errors,
-      isValid: !errors.amount && !errors.rate,
-    };
-  }
-
-  const originalAmount = roundUsd(validAmount);
-  const safeGlobalRate = positiveRateOrNull(context.globalReferenceRateBs);
-
-  let effectiveRateBs: number | null = null;
-  let rateSource: CreditRateSource = 'missing';
-
-  if (draft.isManualRate) {
-    rateSource = 'manual';
-    const parsedRate = parseLocaleNumber(draft.rateDraft);
-    const validManualRate = parsedRate !== null ? positiveRateOrNull(parsedRate) : null;
-
-    if (validManualRate !== null) {
-      effectiveRateBs = validManualRate;
-    } else {
-      errors.rate = 'La tasa de cambio debe ser mayor a 0.';
-      effectiveRateBs = positiveRateOrNull(draft.lastValidManualRateBs) ?? safeGlobalRate ?? null;
-    }
-  } else if (safeGlobalRate !== null) {
-    effectiveRateBs = safeGlobalRate;
-    rateSource = 'reference';
-  } else {
-    effectiveRateBs = null;
-    rateSource = 'missing';
-    if (validAmount > 0) {
-      errors.rate = 'Sin tasa BCV de referencia. Ingresa una tasa manual.';
-    }
-  }
-
-  const amountBs = effectiveRateBs !== null ? usdToBs(validAmount, effectiveRateBs) : 0;
-  const amountUt = bsToUt(amountBs, context.utValueBs);
+  const core = resolveUndatedMonetaryDraft(draft, {
+    utValueBs: context.utValueBs,
+    globalReferenceRateBs: context.globalReferenceRateBs,
+    requireRateWhenZero: false,
+  });
 
   return {
-    currency: 'USD',
-    originalAmount,
-    effectiveRateBs,
-    rateSource,
-    amountBs,
-    amountUt,
-    errors,
-    isValid: !errors.amount && !errors.rate,
+    currency: core.currency,
+    originalAmount: core.originalAmount,
+    effectiveRateBs: core.effectiveRateBs,
+    rateSource: core.rateSource,
+    amountBs: core.amountBs,
+    amountUt: core.amountUt,
+    errors: formatUndatedMonetaryErrorsEsVe(core.errorCodes),
+    isValid: core.isValid,
   };
 }
 
