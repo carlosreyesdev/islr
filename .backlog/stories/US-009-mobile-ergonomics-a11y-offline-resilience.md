@@ -2,7 +2,7 @@
 id: US-009
 title: Mobile ergonomics, WCAG AA accessibility, metadata, and offline resilience
 epic: Quality & Modern Frontend Experience
-status: in-review
+status: done
 priority: medium
 depends_on: [US-006, US-007, US-008]
 created_at: 2026-12-01
@@ -25,11 +25,11 @@ As a user operating the calculator from a mobile phone, via keyboard/screen read
   - Push notifications.
 
 ## Acceptance Criteria
-- [ ] Given a user on a mobile viewport (≤ 640px) scrolling through income and deduction inputs, when they modify any amount, then a compact persistent summary immediately reflects the updated result (tax payable / balance in favor and recommended regime) with quick navigation to the full breakdown.
-- [ ] Given a keyboard-only user (`Tab`, `Shift+Tab`, `Enter`, `Space`, `Escape`), when navigating the entire application (inputs, fiscal parameters, comparison, history, and share/export controls), then 100% of features are operable with visible focus and zero focus traps.
-- [ ] Given an accessibility audit in both light and dark themes, when contrast, labels, ARIA roles, and landmarks are evaluated, then the app meets WCAG 2.1 Level AA with zero critical or serious violations.
-- [ ] Given an offline browser (or blocked external rate requests) after initial page load, when the user enters `Bs` and `USD` values with manual or cached rates, then calculations, comparisons, local history, summary copying, and printing all work without errors or blocking overlays.
-- [ ] Given the deployed GitHub Pages build, when inspecting document metadata, then `lang="es-VE"`, title, meta description, favicon, and valid Open Graph tags are present.
+- [x] Given a user on a mobile viewport (≤ 640px) scrolling through income and deduction inputs, when they modify any amount, then a compact persistent summary immediately reflects the updated result (tax payable / balance in favor and recommended regime) with quick navigation to the full breakdown.
+- [x] Given a keyboard-only user (`Tab`, `Shift+Tab`, `Enter`, `Space`, `Escape`), when navigating the entire application (inputs, fiscal parameters, comparison, history, and share/export controls), then 100% of features are operable with visible focus and zero focus traps.
+- [x] Given an accessibility audit in both light and dark themes, when contrast, labels, ARIA roles, and landmarks are evaluated, then the app meets WCAG 2.1 Level AA with zero critical or serious violations.
+- [x] Given an offline browser (or blocked external rate requests) after initial page load, when the user enters `Bs` and `USD` values with manual or cached rates, then calculations, comparisons, local history, summary copying, and printing all work without errors or blocking overlays.
+- [x] Given the deployed GitHub Pages build, when inspecting document metadata, then `lang="es-VE"`, title, meta description, favicon, and valid Open Graph tags are present.
 
 ## Edge Cases & Constraints
 - The mobile sticky summary bar must not obscure bottom action buttons or collide awkwardly with the virtual keyboard when an input is focused.
@@ -281,4 +281,15 @@ pnpm test:e2e
   - `pnpm test:e2e` — passed (42/42 Playwright browser tests across Chromium)
 
 ## Verification Log
-_Not verified._
+- **Date:** 2026-12-03
+- **Verdict:** PASS (`done`)
+- **Automated checks executed:**
+  - `pnpm typecheck` (`tsc -b --noEmit`) — passed (0 errors)
+  - `pnpm lint` (`biome check .`) — passed (142 files checked, 0 errors, 0 warnings)
+  - `pnpm test` (`vitest run`) — passed (38 test files, 195 tests)
+  - `pnpm build` (`tsc -b && vite build`) — passed (`dist/` built cleanly; also verified `SITE_URL="https://example.github.io/islr/" pnpm vite build` promotes `og:image`, `twitter:image`, `og:url`, and `<link rel="canonical">` to absolute URLs)
+  - `pnpm test:e2e` (`playwright test`) — passed (42/42 Chromium E2E tests including `e2e/mobile-a11y-offline.spec.ts` with 14 `@axe-core/playwright` WCAG 2.1 AA audits across dark & light themes and all US-001..US-008 suites)
+- **Summary of evidence:**
+  - Verified all 5 acceptance criteria, edge-case constraints (virtual-keyboard collision suppression, bottom clearance, restrained non-keystroke `aria-live` announcements), and ADR-011 architectural alignment across `@carlosreyesdev/ui@^1.6.0`, `MobileStickySummaryBar` + `useMobileStickyBarVisibility`, `LiveAnnouncer` + `useCalculationAnnouncements`, `services/network.ts` + `useOnlineStatus` + offline `bcv-rates.ts` short-circuiting, `index.html` + `public/og-image.png` (`1200×630` visually inspected) + `vite.config.ts` `siteMetadataPlugin` + `.github/workflows/deploy.yml`.
+  - Audited all `<cr-input>`, `<cr-alert>`, `<cr-dialog>`, `<cr-drawer>`, `aria-live`, and `console.*` occurrences across `src/` (zero debug logs, all numeric inputs carry `inputMode` + `enterKeyHint` + `autocomplete="off"`, all drawers/dialogs carry Venezuelan Spanish `closeLabel`).
+  - Zero `Blocker` or `Major` findings; 3 non-blocking `Minor` observations noted in the QA review report.

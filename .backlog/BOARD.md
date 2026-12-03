@@ -8,8 +8,8 @@
 - **draft:** 1
 - **refined:** 0
 - **in-progress:** 0
-- **in-review:** 1
-- **done:** 8
+- **in-review:** 0
+- **done:** 9
 - **blocked:** 0
 
 ## Story Board
@@ -27,10 +27,7 @@ _None._
 _None._
 
 ### In Review
-
-| ID | Title | Epic | Priority | Dependencies | File |
-| --- | --- | --- | --- | --- | --- |
-| US-009 | Mobile ergonomics, WCAG AA accessibility, metadata, and offline resilience | Quality & Modern Frontend Experience | medium | US-006, US-007, US-008 | `.backlog/stories/US-009-mobile-ergonomics-a11y-offline-resilience.md` |
+_None._
 
 ### Done
 
@@ -44,6 +41,7 @@ _None._
 | US-006 | Step-by-step calculation breakdown, Tarifa N° 1 bracket view, and effective tax rate | Reactive Annual Tax Calculation | medium | US-004 | `.backlog/stories/US-006-step-by-step-breakdown-and-brackets.md` |
 | US-007 | Local simulation history and browser draft persistence | Productivity, Persistence & Portability | medium | US-005 | `.backlog/stories/US-007-local-simulation-history.md` |
 | US-008 | Share simulation via URL, copy summary, and print/export PDF | Productivity, Persistence & Portability | medium | US-006 | `.backlog/stories/US-008-share-copy-and-print-pdf.md` |
+| US-009 | Mobile ergonomics, WCAG AA accessibility, metadata, and offline resilience | Quality & Modern Frontend Experience | medium | US-006, US-007, US-008 | `.backlog/stories/US-009-mobile-ergonomics-a11y-offline-resilience.md` |
 
 ### Blocked
 _None._
