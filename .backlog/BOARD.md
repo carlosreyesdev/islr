@@ -6,9 +6,9 @@
 ## Status Summary
 
 - **draft:** 2
-- **refined:** 1
+- **refined:** 0
 - **in-progress:** 0
-- **in-review:** 0
+- **in-review:** 1
 - **done:** 7
 - **blocked:** 0
 
@@ -22,16 +22,16 @@
 | US-010 | End-to-end UX/UI visual polish, information architecture, and form-heavy flow refinement | Quality & Modern Frontend Experience | high | US-009 | `.backlog/stories/US-010-ui-ux-polish-information-architecture-form-flows.md` |
 
 ### Refined
-
-| ID | Title | Epic | Priority | Dependencies | File |
-| --- | --- | --- | --- | --- | --- |
-| US-008 | Share simulation via URL, copy summary, and print/export PDF | Productivity, Persistence & Portability | medium | US-006 | `.backlog/stories/US-008-share-copy-and-print-pdf.md` |
+_None._
 
 ### In Progress
 _None._
 
 ### In Review
-_None._
+
+| ID | Title | Epic | Priority | Dependencies | File |
+| --- | --- | --- | --- | --- | --- |
+| US-008 | Share simulation via URL, copy summary, and print/export PDF | Productivity, Persistence & Portability | medium | US-006 | `.backlog/stories/US-008-share-copy-and-print-pdf.md` |
 
 ### Done
 

@@ -8,6 +8,7 @@ import '@fontsource/roboto-mono/700.css';
 import '@carlosreyesdev/ui/tokens.css';
 import '@carlosreyesdev/ui/base.css';
 import './styles/global.css';
+import './styles/print.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

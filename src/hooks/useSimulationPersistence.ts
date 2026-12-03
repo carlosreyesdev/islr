@@ -52,6 +52,7 @@ export interface UseSimulationPersistenceOptions {
   bootState: InitialSimulationBootState;
   currentSnapshot: SimulationSnapshot;
   hasData: boolean;
+  suspendDraftAutoSave?: boolean;
   debounceMs?: number;
   storage?: Storage | null;
 }
@@ -71,6 +72,7 @@ export interface UseSimulationPersistenceResult {
   feedbackNotice: FeedbackNotice | null;
   dismissStorageNotice: () => void;
   dismissFeedbackNotice: () => void;
+  showFeedbackNotice: (notice: FeedbackNotice) => void;
   saveSimulation: (customName: string, summary: SavedSimulationSummary) => SaveSimulationResult;
   loadSimulation: (
     id: string,
@@ -80,6 +82,8 @@ export interface UseSimulationPersistenceResult {
   duplicateSimulation: (id: string) => SavedSimulation | null;
   deleteSimulation: (id: string) => boolean;
   clearActiveDraft: () => void;
+  adoptCurrentDraft: (noticeMessage?: string) => void;
+  restoreDraftMetadata: (envelope: DraftStorageEnvelope | null) => void;
 }
 
 let fallbackSimulationIdCounter = 0;
@@ -149,6 +153,7 @@ export function useSimulationPersistence(
     bootState,
     currentSnapshot,
     hasData,
+    suspendDraftAutoSave = false,
     debounceMs = DEFAULT_DRAFT_AUTOSAVE_DEBOUNCE_MS,
     storage,
   } = options;
@@ -182,6 +187,9 @@ export function useSimulationPersistence(
 
   const currentSnapshotRef = useRef<SimulationSnapshot>(currentSnapshot);
   currentSnapshotRef.current = currentSnapshot;
+
+  const suspendDraftAutoSaveRef = useRef<boolean>(suspendDraftAutoSave);
+  suspendDraftAutoSaveRef.current = suspendDraftAutoSave;
 
   const hadPersistedDraftRef = useRef<boolean>(bootState.initialDraftEnvelope !== null);
   const lastPersistedSignatureRef = useRef<string | null>(
@@ -226,6 +234,11 @@ export function useSimulationPersistence(
       debounceTimerRef.current = null;
     }
 
+    if (suspendDraftAutoSaveRef.current) {
+      pendingDraftRef.current = null;
+      return;
+    }
+
     const pending = pendingDraftRef.current;
     if (!pending) {
       return;
@@ -264,6 +277,15 @@ export function useSimulationPersistence(
 
   // Debounced auto-save for active working draft
   useEffect(() => {
+    if (suspendDraftAutoSave) {
+      if (debounceTimerRef.current !== null) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      pendingDraftRef.current = null;
+      return;
+    }
+
     if (!bootState.isStorageAvailable) {
       return;
     }
@@ -298,6 +320,7 @@ export function useSimulationPersistence(
       flushPendingDraft();
     }, debounceMs);
   }, [
+    suspendDraftAutoSave,
     bootState.isStorageAvailable,
     hasData,
     activeSimulationId,
@@ -585,6 +608,52 @@ export function useSimulationPersistence(
     });
   }, [bootState.isStorageAvailable, storage, showFeedback]);
 
+  const adoptCurrentDraft = useCallback(
+    (noticeMessage?: string) => {
+      lastPersistedSignatureRef.current = null;
+      setActiveSimulationId(null);
+      setActiveSimulationName(null);
+      if (noticeMessage) {
+        showFeedback({
+          variant: 'success',
+          message: noticeMessage,
+        });
+      }
+    },
+    [showFeedback],
+  );
+
+  const restoreDraftMetadata = useCallback(
+    (envelope: DraftStorageEnvelope | null) => {
+      if (debounceTimerRef.current !== null) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      pendingDraftRef.current = null;
+
+      if (envelope) {
+        hadPersistedDraftRef.current = true;
+        lastPersistedSignatureRef.current = JSON.stringify({
+          activeSimulationId: envelope.activeSimulationId,
+          activeSimulationName: envelope.activeSimulationName,
+          snapshot: envelope.snapshot,
+        });
+        setActiveSimulationId(envelope.activeSimulationId);
+        setActiveSimulationName(envelope.activeSimulationName);
+        setLastSavedAt(envelope.updatedAt);
+        setAutoSaveStatus(bootState.isStorageAvailable ? 'saved' : 'unavailable');
+      } else {
+        hadPersistedDraftRef.current = false;
+        lastPersistedSignatureRef.current = null;
+        setActiveSimulationId(null);
+        setActiveSimulationName(null);
+        setLastSavedAt(null);
+        setAutoSaveStatus(bootState.isStorageAvailable ? 'idle' : 'unavailable');
+      }
+    },
+    [bootState.isStorageAvailable],
+  );
+
   return {
     history,
     activeSimulationId,
@@ -595,11 +664,14 @@ export function useSimulationPersistence(
     feedbackNotice,
     dismissStorageNotice,
     dismissFeedbackNotice,
+    showFeedbackNotice: showFeedback,
     saveSimulation,
     loadSimulation,
     renameSimulation,
     duplicateSimulation,
     deleteSimulation,
     clearActiveDraft,
+    adoptCurrentDraft,
+    restoreDraftMetadata,
   };
 }

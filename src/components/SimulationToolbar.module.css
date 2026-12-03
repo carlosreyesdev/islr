@@ -9,7 +9,7 @@
   flex-direction: column;
   gap: var(--cr-space-1);
   min-width: 0;
-  flex: 1 1 240px;
+  flex: 1 1 200px;
 }
 
 .identityRow {
@@ -38,10 +38,22 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--cr-space-2);
-  flex-shrink: 0;
+  min-width: 0;
 }
 
-@media (min-width: 768px) {
+.actionGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cr-space-2);
+  min-width: 0;
+}
+
+.groupDivider {
+  display: none;
+}
+
+@media (min-width: 1024px) {
   .toolbar {
     flex-direction: row;
     align-items: center;
@@ -51,5 +63,14 @@
 
   .actionsColumn {
     justify-content: flex-end;
+    gap: var(--cr-space-3);
+  }
+
+  .groupDivider {
+    display: inline-block;
+    width: 1px;
+    height: 1.5rem;
+    background-color: var(--cr-border);
+    flex-shrink: 0;
   }
 }

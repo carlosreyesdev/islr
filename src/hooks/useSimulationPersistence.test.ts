@@ -250,4 +250,78 @@ describe('src/hooks/useSimulationPersistence.ts', () => {
     expect(boot.initialNotice?.message).toMatch(/borrador local dañado/i);
     expect(boot.initialNotice?.message).toMatch(/historial local/i);
   });
+
+  it('suspends draft auto-save while in shared preview mode and resumes cleanly on adoption', () => {
+    // Seed an existing local draft first
+    const prior = makeSnapshotAndSummary('80000');
+    const initialBoot = readInitialSimulationBootState();
+    const { unmount: unmountSeed } = renderHook(() =>
+      useSimulationPersistence({
+        bootState: initialBoot,
+        currentSnapshot: prior.snapshot,
+        hasData: prior.hasData,
+        debounceMs: 50,
+      }),
+    );
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(readDraftEnvelope().data?.snapshot.income.lumpSum.amountDraft).toBe('80000');
+    unmountSeed();
+
+    // Open a shared simulation with suspendDraftAutoSave: true
+    const bootWithPrior = readInitialSimulationBootState();
+    const shared = makeSnapshotAndSummary('250000');
+
+    const { result, rerender } = renderHook(
+      ({ snapshot, hasData, suspend }) =>
+        useSimulationPersistence({
+          bootState: bootWithPrior,
+          currentSnapshot: snapshot,
+          hasData,
+          suspendDraftAutoSave: suspend,
+          debounceMs: 100,
+        }),
+      {
+        initialProps: {
+          snapshot: shared.snapshot,
+          hasData: shared.hasData,
+          suspend: true,
+        },
+      },
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+      window.dispatchEvent(new Event('pagehide'));
+    });
+
+    // Prior local draft remains untouched
+    expect(readDraftEnvelope().data?.snapshot.income.lumpSum.amountDraft).toBe('80000');
+
+    // Also test showFeedbackNotice
+    act(() => {
+      result.current.showFeedbackNotice({
+        variant: 'success',
+        message: 'Resumen copiado al portapapeles.',
+      });
+    });
+    expect(result.current.feedbackNotice?.message).toBe('Resumen copiado al portapapeles.');
+
+    // User adopts shared simulation as local draft -> auto-save resumes and persists 250000
+    act(() => {
+      result.current.adoptCurrentDraft('Simulación compartida adoptada.');
+    });
+    rerender({
+      snapshot: shared.snapshot,
+      hasData: shared.hasData,
+      suspend: false,
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(150);
+    });
+    expect(readDraftEnvelope().data?.snapshot.income.lumpSum.amountDraft).toBe('250000');
+    expect(result.current.autoSaveStatus).toBe('saved');
+  });
 });

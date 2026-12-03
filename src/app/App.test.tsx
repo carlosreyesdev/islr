@@ -1,8 +1,19 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createDefaultFiscalParameters } from '../domain/fiscal-parameters';
+import { consolidateIncome, createInitialIncomeState } from '../domain/income';
 import {
+  createInitialItemizedDeductionsDraft,
+  resolveItemizedDeductions,
+} from '../domain/itemized-deductions';
+import { encodeSharePayload } from '../domain/share-codec';
+import { buildSimulationSnapshot, SIMULATION_SCHEMA_VERSION } from '../domain/simulation';
+import { createInitialTaxAdjustmentsDraft } from '../domain/tax-adjustments';
+import {
+  readDraftEnvelope,
   SIMULATION_DRAFT_STORAGE_KEY,
   SIMULATION_HISTORY_STORAGE_KEY,
+  writeDraftEnvelope,
 } from '../services/simulation-storage';
 import { THEME_STORAGE_KEY } from '../services/theme';
 import { App } from './App';
@@ -53,6 +64,7 @@ function installMatchMedia(initialLight: boolean) {
 describe('App shell', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.history.replaceState(null, '', '/');
     installMatchMedia(false);
   });
 
@@ -307,5 +319,212 @@ describe('App shell', () => {
     expect(notice).toBeInTheDocument();
     expect(notice).toHaveTextContent(/borrador local dañado/i);
     expect(notice).toHaveTextContent(/historial local/i);
+  });
+
+  it('hydrates a valid #s= shared URL in preview mode without overwriting prior draft and supports banner actions', () => {
+    const makeSnapshot = (amountDraft: string) => {
+      const fiscalParameters = createDefaultFiscalParameters();
+      const income = createInitialIncomeState('2026-03-17');
+      income.lumpSum.amountDraft = amountDraft;
+      const deductions = createInitialItemizedDeductionsDraft('2026-03-17');
+      const adjustments = createInitialTaxAdjustmentsDraft();
+      const incomeSummary = consolidateIncome(income, null, fiscalParameters);
+      const resolvedDeductions = resolveItemizedDeductions(deductions, {
+        bcvSeries: null,
+        fiscalParameters,
+        globalReferenceRateBs: null,
+        globalReferenceRateDate: null,
+      });
+      return buildSimulationSnapshot({
+        fiscalParameters,
+        income,
+        incomeSummary,
+        deductions,
+        resolvedDeductions,
+        adjustments,
+      });
+    };
+
+    // Seed prior personal local draft (Bs. 50.000,00)
+    writeDraftEnvelope({
+      schemaVersion: SIMULATION_SCHEMA_VERSION,
+      updatedAt: '2026-03-17T12:00:00Z',
+      activeSimulationId: null,
+      activeSimulationName: null,
+      snapshot: makeSnapshot('50.000,00'),
+    });
+
+    // Navigate to shared URL (Bs. 119.282,00 -> Tax Bs. 6.665,00)
+    const encoded = encodeSharePayload({
+      snapshot: makeSnapshot('119.282,00'),
+      name: 'Simulación Contador',
+    });
+    window.history.replaceState(null, '', `/${encoded.hash}`);
+
+    const { container } = render(<App />);
+
+    const findCrButton = (root: ParentNode, label: string) =>
+      Array.from(root.querySelectorAll('cr-button')).find((el) => el.textContent?.trim() === label);
+
+    const banner = screen.getByTestId('shared-simulation-banner');
+    expect(banner).toBeInTheDocument();
+    expect(screen.getByTestId('active-simulation-badge')).toHaveTextContent('Simulación Contador');
+    expect(screen.getByTestId('autosave-status')).toHaveTextContent(/Borrador local protegido/i);
+
+    const summaryAside = screen.getByRole('complementary', {
+      name: 'Resumen del cálculo de ISLR',
+    });
+    expect(summaryAside).toHaveTextContent('Bs. 6.665,00');
+
+    // Prior local draft in localStorage must remain untouched
+    expect(readDraftEnvelope().data?.snapshot.income.lumpSum.amountDraft).toBe('50.000,00');
+
+    // Return to prior local draft
+    act(() => {
+      findCrButton(banner, 'Volver a mi borrador')?.dispatchEvent(
+        new CustomEvent('cr-click', { bubbles: true, composed: true }),
+      );
+    });
+
+    expect(screen.queryByTestId('shared-simulation-banner')).toBeNull();
+    expect(window.location.hash).toBe('');
+    expect(summaryAside).toHaveTextContent('Bs. 50.000,00');
+
+    // Re-open shared URL via hashchange and adopt as local draft
+    act(() => {
+      window.location.hash = encoded.hash;
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+
+    const bannerAgain = screen.getByTestId('shared-simulation-banner');
+    expect(bannerAgain).toBeInTheDocument();
+    expect(summaryAside).toHaveTextContent('Bs. 6.665,00');
+
+    act(() => {
+      findCrButton(bannerAgain, 'Usar como mi borrador')?.dispatchEvent(
+        new CustomEvent('cr-click', { bubbles: true, composed: true }),
+      );
+    });
+
+    expect(screen.queryByTestId('shared-simulation-banner')).toBeNull();
+    expect(window.location.hash).toBe('');
+    expect(screen.getByTestId('simulation-feedback-notice')).toHaveTextContent(/adoptada/i);
+
+    // Re-open shared URL and save to history
+    act(() => {
+      window.location.hash = encoded.hash;
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+
+    const bannerForSave = screen.getByTestId('shared-simulation-banner');
+    act(() => {
+      findCrButton(bannerForSave, 'Guardar en mi historial')?.dispatchEvent(
+        new CustomEvent('cr-click', { bubbles: true, composed: true }),
+      );
+    });
+
+    const saveDialog = screen.getByTestId('save-simulation-dialog');
+    act(() => {
+      findCrButton(saveDialog, 'Guardar')?.dispatchEvent(
+        new CustomEvent('cr-click', { bubbles: true, composed: true }),
+      );
+    });
+
+    expect(screen.queryByTestId('shared-simulation-banner')).toBeNull();
+    expect(findCrButton(container, 'Historial (1)')).toBeDefined();
+    expect(screen.getByTestId('active-simulation-badge')).toHaveTextContent('Simulación Contador');
+  });
+
+  it('recovers safely with a warning notice when opened with a malformed #s= hash', () => {
+    window.history.replaceState(null, '', '/#s=1.corrupted!!!');
+
+    render(<App />);
+
+    expect(screen.queryByTestId('shared-simulation-banner')).toBeNull();
+    const errorNotice = screen.getByTestId('share-error-notice');
+    expect(errorNotice).toBeInTheDocument();
+    expect(errorNotice).toHaveTextContent(/dañado|alterados|truncado/i);
+    expect(window.location.hash).toBe('');
+  });
+
+  it('copies formatted summary to clipboard, opens ManualCopyDialog on permission denial, opens ShareSimulationDialog, and invokes window.print()', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(window, 'isSecureContext', {
+      writable: true,
+      configurable: true,
+      value: true,
+    });
+    Object.defineProperty(navigator, 'clipboard', {
+      writable: true,
+      configurable: true,
+      value: { writeText },
+    });
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+
+    try {
+      const { container } = render(<App />);
+
+      const findCrButton = (root: ParentNode, label: string) =>
+        Array.from(root.querySelectorAll('cr-button')).find(
+          (el) => el.textContent?.trim() === label,
+        );
+
+      // 1-click Copy summary success
+      act(() => {
+        findCrButton(container, 'Copiar resumen')?.dispatchEvent(
+          new CustomEvent('cr-click', { bubbles: true, composed: true }),
+        );
+      });
+
+      await waitFor(() => {
+        expect(writeText).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId('simulation-feedback-notice')).toHaveTextContent(
+          'Resumen copiado al portapapeles.',
+        );
+      });
+      expect(writeText.mock.calls[0]?.[0]).toContain(
+        'RESUMEN DE CÁLCULO ISLR — VENEZUELA (TARIFA N° 1)',
+      );
+
+      // Permission denied -> opens ManualCopyDialog
+      writeText.mockRejectedValueOnce(new DOMException('Denied', 'NotAllowedError'));
+      act(() => {
+        findCrButton(container, 'Copiar resumen')?.dispatchEvent(
+          new CustomEvent('cr-click', { bubbles: true, composed: true }),
+        );
+      });
+
+      await waitFor(() => {
+        const manualDialog = screen.getByTestId('manual-copy-dialog') as HTMLElement & {
+          open?: boolean;
+        };
+        expect(manualDialog.open).toBe(true);
+      });
+
+      // Open Share dialog -> generates #s=1. URL
+      act(() => {
+        findCrButton(container, 'Compartir enlace')?.dispatchEvent(
+          new CustomEvent('cr-click', { bubbles: true, composed: true }),
+        );
+      });
+      const shareDialog = screen.getByTestId('share-simulation-dialog') as HTMLElement & {
+        open?: boolean;
+      };
+      expect(shareDialog.open).toBe(true);
+      const shareTextarea = screen.getByTestId('share-url-textarea') as HTMLElement & {
+        value?: string;
+      };
+      expect(shareTextarea.value).toContain('#s=1.');
+
+      // Print / PDF invokes window.print()
+      act(() => {
+        findCrButton(container, 'Imprimir / PDF')?.dispatchEvent(
+          new CustomEvent('cr-click', { bubbles: true, composed: true }),
+        );
+      });
+      expect(printSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      printSpy.mockRestore();
+    }
   });
 });

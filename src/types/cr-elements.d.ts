@@ -19,6 +19,7 @@ import type { CrSpinner } from '@carlosreyesdev/ui/spinner';
 import type { CrStat } from '@carlosreyesdev/ui/stat';
 import type { CrSwitch } from '@carlosreyesdev/ui/switch';
 import type { CrText } from '@carlosreyesdev/ui/text';
+import type { CrTextarea } from '@carlosreyesdev/ui/textarea';
 import type { DetailedHTMLProps, HTMLAttributes } from 'react';
 
 type CrEventHandlers = {
@@ -125,6 +126,13 @@ declare module 'react' {
         }
       >;
       'cr-text': CrElementProps<CrText>;
+      'cr-textarea': CrElementProps<
+        CrTextarea,
+        {
+          'oncr-input'?: (event: CustomEvent<{ value: string }>) => void;
+          'oncr-change'?: (event: CustomEvent<{ value: string }>) => void;
+        }
+      >;
       [tagName: `cr-${string}`]: DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> &
         CrEventHandlers &
         Record<string, unknown>;

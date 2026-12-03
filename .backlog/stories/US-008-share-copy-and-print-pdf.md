@@ -2,7 +2,7 @@
 id: US-008
 title: Share simulation via URL, copy summary, and print/export PDF
 epic: Productivity, Persistence & Portability
-status: refined
+status: in-review
 priority: medium
 depends_on: [US-006]
 created_at: 2026-12-01
@@ -364,15 +364,15 @@ Register `CrTextarea` from `@carlosreyesdev/ui/textarea` in **`src/types/cr-elem
   - `e2e/share-copy-print.spec.ts`
 
 ## Implementation Subtasks
-- [ ] **T1:** Add `fflate@^0.8.3` dependency via `pnpm add fflate` and register `CrTextarea` (`cr-textarea`) in `src/types/cr-elements.d.ts`.
-- [ ] **T2:** Implement pure URL share codec in `src/domain/share-codec.ts` (delta/sparse v1 packing, `fflate` synchronous `deflateSync`/`inflateSync` + Base64URL, defensive size/version/schema validation through `validateSimulationSnapshot`, and `SAFE_SHARE_URL_LENGTH`/`MAX_SHARE_URL_LENGTH` evaluation) with comprehensive unit tests in `src/domain/share-codec.test.ts`.
-- [ ] **T3:** Implement pure Venezuelan Spanish plain-text summary formatter in `src/domain/share-summary.ts` covering fiscal parameters, BCV reference, income (`Bs`/`USD`/`UT`), deduction regime & savings, rebates, credits, effective/marginal rates, Art. 77 status, final balance, and SENIAT disclaimer, with unit tests in `src/domain/share-summary.test.ts`.
-- [ ] **T4:** Implement browser services `src/services/share-url.ts` (hash extraction, subpath-safe URL construction, `history.replaceState` hash cleanup) and `src/services/clipboard.ts` (guarded `navigator.clipboard.writeText` with explicit failure reasons), with unit tests in `src/services/share-url.test.ts` and `src/services/clipboard.test.ts`.
-- [ ] **T5:** Extend `src/hooks/useSimulationPersistence.ts` with `suspendDraftAutoSave` (protecting `islr:draft-v1` while in shared preview mode) and `showFeedbackNotice`, updating `src/hooks/useSimulationPersistence.test.ts` to cover draft suspension and resumption.
-- [ ] **T6:** Build `<SharedSimulationBanner />`, `<ShareSimulationDialog />`, and `<ManualCopyDialog />` (plus optional `initialName` support in `SaveSimulationDialog.tsx`) using `@carlosreyesdev/ui` components (`<cr-alert>`, `<cr-dialog>`, `<cr-textarea>`, `<cr-button>`), and extend `<SimulationToolbar />` with **"Compartir enlace"**, **"Copiar resumen"**, **"Imprimir / PDF"** actions and shared-preview indicator.
-- [ ] **T7:** Build `<PrintableTaxReport />` (`src/components/PrintableTaxReport.tsx`) and `src/styles/print.css` (imported in `src/main.tsx`), covering high-contrast `@media print` styling across dark/light themes, `@page` margins, `break-inside: avoid` rules, generation date (`America/Caracas`), fiscal parameters, entered data summary, 8-step breakdown, Tarifa N° 1 brackets, and reference disclaimer, with unit tests in `src/components/PrintableTaxReport.test.tsx`.
-- [ ] **T8:** Wire shared-URL synchronous boot hydration, `hashchange` listener, banner actions (save to history / adopt as draft / return to prior draft or clean state), 1-click copy summary with fallback dialog, share link dialog, and print trigger (`beforeprint` + `window.print()`) in `src/app/App.tsx`, and add integration tests in `src/app/App.test.tsx`.
-- [ ] **T9:** Add Playwright browser E2E suite `e2e/share-copy-print.spec.ts` verifying URL round-trip on both `/` and `/islr/` subpath, shared preview isolation (prior draft & history preserved), malformed/truncated URL recovery, URL length warning on high-entry simulations, 1-click clipboard copy & permission-denied manual fallback, and `@media print` report rendering (`page.emulateMedia({ media: 'print' })`) from dark mode.
+- [x] **T1:** Add `fflate@^0.8.3` dependency via `pnpm add fflate` and register `CrTextarea` (`cr-textarea`) in `src/types/cr-elements.d.ts`.
+- [x] **T2:** Implement pure URL share codec in `src/domain/share-codec.ts` (delta/sparse v1 packing, `fflate` synchronous `deflateSync`/`inflateSync` + Base64URL, defensive size/version/schema validation through `validateSimulationSnapshot`, and `SAFE_SHARE_URL_LENGTH`/`MAX_SHARE_URL_LENGTH` evaluation) with comprehensive unit tests in `src/domain/share-codec.test.ts`.
+- [x] **T3:** Implement pure Venezuelan Spanish plain-text summary formatter in `src/domain/share-summary.ts` covering fiscal parameters, BCV reference, income (`Bs`/`USD`/`UT`), deduction regime & savings, rebates, credits, effective/marginal rates, Art. 77 status, final balance, and SENIAT disclaimer, with unit tests in `src/domain/share-summary.test.ts`.
+- [x] **T4:** Implement browser services `src/services/share-url.ts` (hash extraction, subpath-safe URL construction, `history.replaceState` hash cleanup) and `src/services/clipboard.ts` (guarded `navigator.clipboard.writeText` with explicit failure reasons), with unit tests in `src/services/share-url.test.ts` and `src/services/clipboard.test.ts`.
+- [x] **T5:** Extend `src/hooks/useSimulationPersistence.ts` with `suspendDraftAutoSave` (protecting `islr:draft-v1` while in shared preview mode) and `showFeedbackNotice`, updating `src/hooks/useSimulationPersistence.test.ts` to cover draft suspension and resumption.
+- [x] **T6:** Build `<SharedSimulationBanner />`, `<ShareSimulationDialog />`, and `<ManualCopyDialog />` (plus optional `initialName` support in `SaveSimulationDialog.tsx`) using `@carlosreyesdev/ui` components (`<cr-alert>`, `<cr-dialog>`, `<cr-textarea>`, `<cr-button>`), and extend `<SimulationToolbar />` with **"Compartir enlace"**, **"Copiar resumen"**, **"Imprimir / PDF"** actions and shared-preview indicator.
+- [x] **T7:** Build `<PrintableTaxReport />` (`src/components/PrintableTaxReport.tsx`) and `src/styles/print.css` (imported in `src/main.tsx`), covering high-contrast `@media print` styling across dark/light themes, `@page` margins, `break-inside: avoid` rules, generation date (`America/Caracas`), fiscal parameters, entered data summary, 8-step breakdown, Tarifa N° 1 brackets, and reference disclaimer, with unit tests in `src/components/PrintableTaxReport.test.tsx`.
+- [x] **T8:** Wire shared-URL synchronous boot hydration, `hashchange` listener, banner actions (save to history / adopt as draft / return to prior draft or clean state), 1-click copy summary with fallback dialog, share link dialog, and print trigger (`beforeprint` + `window.print()`) in `src/app/App.tsx`, and add integration tests in `src/app/App.test.tsx`.
+- [x] **T9:** Add Playwright browser E2E suite `e2e/share-copy-print.spec.ts` verifying URL round-trip on both `/` and `/islr/` subpath, shared preview isolation (prior draft & history preserved), malformed/truncated URL recovery, URL length warning on high-entry simulations, 1-click clipboard copy & permission-denied manual fallback, and `@media print` report rendering (`page.emulateMedia({ media: 'print' })`) from dark mode.
 
 ## Verification Plan
 
@@ -419,7 +419,33 @@ pnpm test:e2e
 ---
 <!-- Populated by the `implement` and `verify` skills -->
 ## Implementation Notes
-_Not started._
+- **Created files:**
+  - `src/domain/share-codec.ts` & `src/domain/share-codec.test.ts` — pure versioned (`v1`) delta/sparse URL share codec backed by `fflate` (`deflateSync` + bounded streaming `Inflate`) and pure Base64URL encoding (`#s=1.<payload>`), strict decode limits (`MAX_DECODE_PAYLOAD_LENGTH = 16_000`, `MAX_DECOMPRESSED_BYTES = 256_000`) validated through `migrateSimulationSnapshot`, and URL length classification (`SAFE_SHARE_URL_LENGTH = 2_000`, `MAX_SHARE_URL_LENGTH = 8_000`).
+  - `src/domain/share-summary.ts` & `src/domain/share-summary.test.ts` — pure Venezuelan Spanish (`es-VE`) plain-text summary formatter (`formatSimulationSummaryText`) covering fiscal parameters, BCV reference, income (`Bs`/`USD`/`UT`), deduction regime & savings, rebates, credits, effective/marginal rates, Art. 77 filing status, final outcome, and SENIAT disclaimer.
+  - `src/services/share-url.ts` & `src/services/share-url.test.ts` — guarded URL hash extraction (`extractShareTokenFromHash`), synchronous location decoding (`readShareStateFromLocation`), GitHub Pages subpath-safe base URL resolution (`getShareBaseUrl`), and `history.replaceState` hash cleanup (`clearShareHashFromUrl`).
+  - `src/services/clipboard.ts` & `src/services/clipboard.test.ts` — guarded `navigator.clipboard.writeText` wrapper classifying `unavailable`, `denied`, and `failed` states.
+  - `src/components/SharedSimulationBanner.tsx` + `SharedSimulationBanner.module.css` — `<cr-alert variant="info">` shared-preview banner offering **Guardar en mi historial**, **Usar como mi borrador**, and **Volver a mi borrador** / **Ir a calculadora limpia**.
+  - `src/components/ShareSimulationDialog.tsx` + `ShareSimulationDialog.module.css` — `<cr-dialog>` displaying the compact share link, privacy notice, length warnings (`> 2,000` warning / `> 8,000` danger with summary/print escape hatches), character count, 1-click copy, and always-selectable `<cr-textarea>` manual fallback.
+  - `src/components/ManualCopyDialog.tsx` + `ManualCopyDialog.module.css` — `<cr-dialog>` automatic fallback when `navigator.clipboard` is unavailable or denied.
+  - `src/components/PrintableTaxReport.tsx` + `PrintableTaxReport.test.tsx` & `src/styles/print.css` — dedicated print-only semantic light-DOM financial report styled for high-contrast black-on-white `@media print` rendering across dark/light themes, with `@page` margins, `break-inside: avoid`, generation timestamp (`America/Caracas`), applied fiscal parameters, entered data summary, 8-step breakdown, 8-bracket Tarifa N° 1 table, and reference legal disclaimer.
+  - `e2e/share-copy-print.spec.ts` — Playwright E2E suite verifying AC1–AC5, root (`/`) and subpath (`/islr/`) offline URL reconstruction, shared-preview draft isolation and all banner actions, malformed/incompatible URL recovery, 1-click clipboard copy & denied fallback, dark-to-light `@media print` output & `window.print()`, high-entry URL length warnings, responsive viewports (`360`/`768`/`1280`), `ThemeToggle` DOM order, and zero `"calcular"` button labels.
+- **Modified files:**
+  - `package.json` & `pnpm-lock.yaml` — added runtime dependency `fflate@^0.8.3`.
+  - `src/types/cr-elements.d.ts` — registered `cr-textarea` (`CrTextarea`, `oncr-input`, `oncr-change`).
+  - `src/main.tsx` — imported `./styles/print.css` after `./styles/global.css`.
+  - `src/hooks/useSimulationPersistence.ts` & `src/hooks/useSimulationPersistence.test.ts` — added `suspendDraftAutoSave`, `showFeedbackNotice`, `adoptCurrentDraft`, and `restoreDraftMetadata` to protect `islr:draft-v1` while previewing shared links.
+  - `src/components/SaveSimulationDialog.tsx` — added optional `initialName` prop to pre-fill shared simulation names when saving.
+  - `src/components/SimulationToolbar.tsx` & `SimulationToolbar.module.css` — added `Compartir enlace`, `Copiar resumen`, and `Imprimir / PDF` portability actions plus shared-preview badge/status copy.
+  - `src/app/App.tsx` & `src/app/App.test.tsx` — wired synchronous `#s=` boot resolution, `hashchange` listener, shared preview lifecycle, copy/share/print actions, `beforeprint` timestamp refresh, `.no-print` shell class, `<PrintableTaxReport />`, and integration tests.
+- **Minor implementation details:**
+  - Used `fflate`'s streaming `Inflate` synchronously (`push(bytes, true)`) with a running byte counter to abort decompression immediately if untrusted payloads exceed `MAX_DECOMPRESSED_BYTES` (256 KB), protecting against decompression bombs.
+  - Styled `src/styles/print.css` using cascade specificity (without `!important`) to satisfy Biome `lint/complexity/noImportantStyles` while still overriding dark-theme canvas tokens cleanly in Chromium print media.
+- **Checks executed:**
+  - `pnpm typecheck` (`tsc -b --noEmit`) — passed (0 errors)
+  - `pnpm lint` (`biome check .`) — passed (128 files checked, 0 errors, 0 warnings)
+  - `pnpm test` (`vitest run`) — passed (32 test files, 179 tests)
+  - `pnpm build` (`tsc -b && vite build`) — passed (`dist/` built cleanly)
+  - `pnpm test:e2e` (`playwright test`) — passed (36/36 Chromium E2E tests)
 
 ## Verification Log
 _Not verified._

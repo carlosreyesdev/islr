@@ -1,0 +1,37 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-4);
+}
+
+.warningStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-2);
+}
+
+.alternativeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cr-space-2);
+}
+
+.statusSlot:empty {
+  display: none;
+}
+
+.footerActions {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cr-space-2);
+}
+
+.footerPrimaryGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cr-space-2);
+}

@@ -14,6 +14,7 @@ import styles from './SaveSimulationDialog.module.css';
 export interface SaveSimulationDialogProps {
   open: boolean;
   summary: SavedSimulationSummary;
+  initialName?: string | null;
   onClose: () => void;
   onSave: (name: string) => void;
 }
@@ -55,18 +56,31 @@ function formatOutcomePreview(summary: SavedSimulationSummary): {
 export function SaveSimulationDialog({
   open,
   summary,
+  initialName,
   onClose,
   onSave,
 }: SaveSimulationDialogProps) {
-  const [nameDraft, setNameDraft] = useState(() => formatDefaultSimulationName(summary.fiscalYear));
+  const resolveDefaultName = () => {
+    const trimmed = initialName?.trim() ?? '';
+    return trimmed.length > 0
+      ? trimmed.slice(0, MAX_SIMULATION_NAME_LENGTH)
+      : formatDefaultSimulationName(summary.fiscalYear);
+  };
+
+  const [nameDraft, setNameDraft] = useState(resolveDefaultName);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (open) {
-      setNameDraft(formatDefaultSimulationName(summary.fiscalYear));
+      const trimmed = initialName?.trim() ?? '';
+      setNameDraft(
+        trimmed.length > 0
+          ? trimmed.slice(0, MAX_SIMULATION_NAME_LENGTH)
+          : formatDefaultSimulationName(summary.fiscalYear),
+      );
       setError('');
     }
-  }, [open, summary.fiscalYear]);
+  }, [open, summary.fiscalYear, initialName]);
 
   const validateAndSubmit = () => {
     const trimmed = nameDraft.trim();
