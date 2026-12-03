@@ -14,7 +14,7 @@ import type {
   IncomeEntryMode,
   IncomeStateDraft,
 } from '../domain/income';
-import { formatDraftNumber, formatRate } from '../domain/numeric';
+import { formatBs, formatDraftNumber, formatRate, formatUsd, formatUt } from '../domain/numeric';
 import type { BcvSyncStatus } from '../hooks/useBcvRates';
 import type {
   AddIncomeEntryInitial,
@@ -30,11 +30,10 @@ import {
   readCrEventValue,
 } from './IncomeEntryRow';
 import styles from './IncomeSection.module.css';
-import { IncomeTotalsCard } from './IncomeTotalsCard';
 
 const MODE_SEGMENT_OPTIONS: SegmentedOption[] = [
   { value: 'lump-sum', label: 'Monto anual' },
-  { value: 'itemized', label: 'Ingresos detallados' },
+  { value: 'itemized', label: 'Por fecha' },
 ];
 
 export interface IncomeSectionProps {
@@ -105,53 +104,44 @@ export function IncomeSection({
     resolvedLumpSum?.suggestedBcvRateBs !== undefined;
   const lumpSumRateNote = resolvedLumpSum ? getRateSourceNote(resolvedLumpSum.rateSource) : null;
 
-  return (
-    <section id="seccion-ingresos" tabIndex={-1} aria-labelledby="income-section-heading">
-      <cr-card variant="outlined" padding="md">
-        <div slot="header" className={styles.headerRow}>
-          <div className={styles.headerTitleGroup}>
-            <div className={styles.headingLine}>
-              <span className={styles.stepPrefix} aria-hidden="true">
-                01
-              </span>
-              <cr-heading id="income-section-heading" level={2} size="md">
-                Ingresos del ejercicio
-              </cr-heading>
-            </div>
-            <cr-text as="p" size="xs" tone="muted">
-              Registra tus ingresos en bolívares o USD con conversión automática según la tasa
-              oficial BCV por fecha.
-            </cr-text>
-          </div>
+  const hasIncome = incomeSummary.totalIncomeBs > 0;
 
-          <div className={styles.modeControlWrap}>
-            <cr-segmented-control
-              label="Modo de carga de ingresos"
-              size="md"
-              options={MODE_SEGMENT_OPTIONS}
-              value={incomeState.mode}
-              oncr-change={handleModeChange}
-            />
-          </div>
+  return (
+    <section
+      id="seccion-ingresos"
+      tabIndex={-1}
+      className={styles.section}
+      aria-labelledby="income-section-heading"
+    >
+      <div className={styles.heroHeader}>
+        <div className={styles.heroCopy}>
+          <cr-heading id="income-section-heading" level={1} size="xl">
+            ¿Cuánto ingresaste en el año?
+          </cr-heading>
+          {!hasIncome ? (
+            <cr-text as="p" size="sm" tone="muted">
+              Calcula tu ISLR estimado en Venezuela (Tarifa N° 1) al instante.
+            </cr-text>
+          ) : null}
         </div>
 
-        <div className={styles.bodyStack}>
-          <BcvReferenceBar
-            status={bcvStatus}
-            latestRate={latestBcvRate}
-            noticeMessage={bcvNoticeMessage}
-            isOnline={isOnline}
-            globalReferenceRate={incomeState.globalReferenceRate}
-            summary={incomeSummary}
-            onChangeGlobalRate={onChangeGlobalRate}
-            onRevertGlobalRate={onRevertGlobalRate}
-            onRefresh={onRefreshBcv}
+        <div className={styles.modeWrap}>
+          <cr-segmented-control
+            label="Modo de carga de ingresos"
+            size="sm"
+            options={MODE_SEGMENT_OPTIONS}
+            value={incomeState.mode}
+            oncr-change={handleModeChange}
           />
+        </div>
+      </div>
 
+      <cr-card variant="outlined" padding="md">
+        <div className={styles.cardBodyStack}>
           {incomeState.mode === 'lump-sum' ? (
-            <div className={styles.lumpSumPanel}>
-              <div className={styles.lumpSumGrid}>
-                <div className={styles.fieldGroup}>
+            <>
+              <div className={styles.lumpSumMain}>
+                <div className={styles.currencyGroup}>
                   <span className={styles.nativeLabel}>Moneda</span>
                   <cr-segmented-control
                     label="Moneda del monto anual"
@@ -163,24 +153,32 @@ export function IncomeSection({
                   />
                 </div>
 
-                <div className={styles.fieldGroup}>
+                <div className={styles.amountGroup}>
                   <cr-input
                     name="lumpSumAmount"
-                    label={`Ingreso anual total (${incomeState.lumpSum.currency})`}
+                    label={`Ingreso anual (${incomeState.lumpSum.currency})`}
                     type="text"
                     inputMode="decimal"
                     enterKeyHint="done"
                     autocomplete="off"
-                    placeholder="Ej. 120.000,00"
+                    size="md"
+                    clearable
+                    clear-label="Limpiar monto"
+                    placeholder={
+                      incomeState.lumpSum.currency === 'Bs' ? 'Ej. 120.000,00' : 'Ej. 2.500,00'
+                    }
                     value={incomeState.lumpSum.amountDraft}
                     error={resolvedLumpSum?.errors.amount ?? ''}
                     oncr-input={(event) =>
                       onUpdateLumpSum({ amountDraft: readCrEventValue(event) })
                     }
+                    oncr-clear={() => onUpdateLumpSum({ amountDraft: '' })}
                   />
                 </div>
+              </div>
 
-                {incomeState.lumpSum.currency === 'USD' ? (
+              {incomeState.lumpSum.currency === 'USD' && resolvedLumpSum ? (
+                <div className={styles.usdDetailsRow}>
                   <div className={styles.fieldGroup}>
                     <label className={styles.nativeLabel} htmlFor="lump-sum-date">
                       Fecha de tasa BCV
@@ -191,29 +189,25 @@ export function IncomeSection({
                       type="date"
                       min="1995-01-01"
                       max="2100-12-31"
-                      className={`${styles.nativeDateInput} ${resolvedLumpSum?.errors.date ? styles.nativeDateInputError : ''}`}
+                      className={`${styles.nativeDateInput} ${resolvedLumpSum.errors.date ? styles.nativeDateInputError : ''}`}
                       value={incomeState.lumpSum.date}
-                      aria-invalid={Boolean(resolvedLumpSum?.errors.date)}
+                      aria-invalid={Boolean(resolvedLumpSum.errors.date)}
                       aria-describedby={
-                        resolvedLumpSum?.errors.date ? 'lump-sum-date-error' : undefined
+                        resolvedLumpSum.errors.date ? 'lump-sum-date-error' : undefined
                       }
                       onChange={(event) => onUpdateLumpSum({ date: event.target.value })}
                     />
-                    {resolvedLumpSum?.errors.date ? (
+                    {resolvedLumpSum.errors.date ? (
                       <span id="lump-sum-date-error" className={styles.nativeError} role="alert">
                         {resolvedLumpSum.errors.date}
                       </span>
                     ) : null}
                   </div>
-                ) : null}
-              </div>
 
-              {incomeState.lumpSum.currency === 'USD' && resolvedLumpSum ? (
-                <div className={styles.lumpSumRateRow}>
-                  <div className={styles.lumpSumRateInputWrap}>
+                  <div className={styles.fieldGroup}>
                     <cr-input
                       name="lumpSumRate"
-                      label="Tasa Bs/USD aplicada"
+                      label="Tasa aplicada (Bs/USD)"
                       type="text"
                       inputMode="decimal"
                       enterKeyHint="done"
@@ -226,15 +220,12 @@ export function IncomeSection({
                         onUpdateLumpSum({ rateDraft: readCrEventValue(event) })
                       }
                     />
-                  </div>
 
-                  <div className={styles.lumpSumRateMeta}>
-                    <div className={styles.badgeRow}>
+                    <div className={styles.rateMetaRow}>
                       <RateSourceBadge
                         source={resolvedLumpSum.rateSource}
                         effectiveDate={resolvedLumpSum.rateEffectiveDate}
                       />
-
                       {lumpSumCanRevert ? (
                         <cr-button variant="ghost" size="sm" oncr-click={onRevertLumpSumRate}>
                           Revertir a BCV
@@ -256,19 +247,14 @@ export function IncomeSection({
                     ) : null}
                   </div>
                 </div>
-              ) : (
-                <cr-text as="p" size="xs" tone="muted">
-                  Monto registrado directamente en bolívares, sin conversión cambiaria ni redondeo
-                  intermedio.
-                </cr-text>
-              )}
-            </div>
+              ) : null}
+            </>
           ) : (
             <div className={styles.itemizedStack}>
               <div className={styles.itemizedToolbar}>
                 <cr-text as="p" size="xs" tone="secondary">
-                  Cada ingreso en USD toma la tasa oficial BCV de su fecha; puedes ajustar la tasa o
-                  cambiar la moneda en cualquier fila.
+                  Agrega salarios, bonos u honorarios. Los montos en USD toman la tasa BCV de su
+                  fecha.
                 </cr-text>
 
                 <cr-button variant="outline" size="sm" oncr-click={() => onAddEntry()}>
@@ -280,7 +266,7 @@ export function IncomeSection({
                 <cr-empty-state
                   compact
                   heading="Sin ingresos registrados"
-                  description="Agrega salarios, bonos u honorarios en Bs o USD para consolidar tu total anual."
+                  description="Agrega tus ingresos en Bs o USD para sumar tu total del año."
                 >
                   <cr-button
                     slot="actions"
@@ -315,10 +301,59 @@ export function IncomeSection({
               )}
             </div>
           )}
-
-          <IncomeTotalsCard summary={incomeSummary} utValueBs={fiscalParameters.utValueBs} />
         </div>
+
+        {hasIncome ? (
+          <output
+            slot="footer"
+            className={styles.liveSummaryStrip}
+            aria-label="Totales consolidados de ingresos"
+          >
+            <cr-text
+              as="span"
+              size="xs"
+              tone="accent"
+              weight="bold"
+              mono
+              data-testid="income-total-bs"
+            >
+              {formatBs(incomeSummary.totalIncomeBs)}
+            </cr-text>
+            <span aria-hidden="true">·</span>
+            <cr-text as="span" size="xs" tone="secondary" mono data-testid="income-total-ut">
+              {formatUt(incomeSummary.totalIncomeUt, { maxDecimals: 2 })}
+            </cr-text>
+            <span aria-hidden="true">·</span>
+            <cr-text as="span" size="xs" tone="secondary" mono data-testid="income-total-usd">
+              {incomeSummary.referenceTotalUsd !== null
+                ? formatUsd(incomeSummary.referenceTotalUsd)
+                : '—'}
+            </cr-text>
+            {incomeState.mode === 'itemized' ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <cr-text as="span" size="xs" tone="muted" mono>
+                  {incomeSummary.activeEntries.length}{' '}
+                  {incomeSummary.activeEntries.length === 1 ? 'registro' : 'registros'}
+                </cr-text>
+              </>
+            ) : null}
+            <span className="sr-only">UT activa: {formatBs(fiscalParameters.utValueBs)}</span>
+          </output>
+        ) : null}
       </cr-card>
+
+      <BcvReferenceBar
+        status={bcvStatus}
+        latestRate={latestBcvRate}
+        noticeMessage={bcvNoticeMessage}
+        isOnline={isOnline}
+        globalReferenceRate={incomeState.globalReferenceRate}
+        summary={incomeSummary}
+        onChangeGlobalRate={onChangeGlobalRate}
+        onRevertGlobalRate={onRevertGlobalRate}
+        onRefresh={onRefreshBcv}
+      />
     </section>
   );
 }

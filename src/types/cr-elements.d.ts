@@ -7,6 +7,7 @@ import type { CrCode } from '@carlosreyesdev/ui/code';
 import type { CrDialog } from '@carlosreyesdev/ui/dialog';
 import type { CrDivider } from '@carlosreyesdev/ui/divider';
 import type { CrDrawer } from '@carlosreyesdev/ui/drawer';
+import type { CrDropdown, CrMenuItem } from '@carlosreyesdev/ui/dropdown';
 import type { CrEmptyState } from '@carlosreyesdev/ui/empty-state';
 import type { CrHeading } from '@carlosreyesdev/ui/heading';
 import type { CrIconButton } from '@carlosreyesdev/ui/icon-button';
@@ -80,6 +81,18 @@ declare module 'react' {
         {
           'oncr-open'?: (event: CustomEvent<void>) => void;
           'oncr-close'?: (event: CustomEvent<void>) => void;
+        }
+      >;
+      'cr-dropdown': CrElementProps<
+        CrDropdown,
+        {
+          'oncr-select'?: (event: CustomEvent<{ value: string }>) => void;
+        }
+      >;
+      'cr-menu-item': CrElementProps<
+        CrMenuItem,
+        {
+          'oncr-menu-select'?: (event: CustomEvent<{ value: string }>) => void;
         }
       >;
       'cr-empty-state': CrElementProps<CrEmptyState>;

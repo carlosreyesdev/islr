@@ -112,8 +112,12 @@ describe('IncomeSection', () => {
   it('renders Quick Lump-Sum mode, computes Bs/UT/USD KPIs, and supports USD manual override + revert', () => {
     const { container } = render(<IncomeSectionHarness />);
 
-    expect(screen.getByText('Ingresos del ejercicio')).toBeInTheDocument();
-    expect(screen.getByText(/BCV oficial · 17\/03\/2026/)).toBeInTheDocument();
+    expect(screen.getByText('¿Cuánto ingresaste en el año?')).toBeInTheDocument();
+    expect(screen.getByText(/Tasa BCV:/)).toBeInTheDocument();
+    expect(screen.getByText(/17\/03\/2026/)).toBeInTheDocument();
+
+    // Empty state hides zero totals strip
+    expect(screen.queryByTestId('income-total-bs')).toBeNull();
 
     // Enter lump-sum Bs amount
     dispatchCrInput(container, 'lumpSumAmount', '43.000,00');
@@ -125,7 +129,7 @@ describe('IncomeSection', () => {
     // Switch lump-sum currency to USD -> shows BCV rate and badge
     dispatchCrSegmentChange(container, 'Moneda del monto anual', 'USD');
     dispatchCrInput(container, 'lumpSumAmount', '100');
-    expect(screen.getAllByText(/BCV oficial · 17\/03\/2026/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/BCV oficial · 17\/03\/2026/)).toBeInTheDocument();
     expect(screen.getByTestId('income-total-bs')).toHaveTextContent('Bs. 6.500,00');
 
     // Override lump-sum rate manually -> shows Tasa manual badge and Revertir a BCV button

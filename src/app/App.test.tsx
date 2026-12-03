@@ -19,64 +19,48 @@ import { THEME_STORAGE_KEY } from '../services/theme';
 import { App } from './App';
 import { DEFAULT_FISCAL_YEAR } from './constants';
 
-function installMatchMedia(initialLight: boolean) {
-  let matches = initialLight;
-  const listeners = new Set<(event: MediaQueryListEvent) => void>();
-
-  const mediaQueryList = {
-    get matches() {
-      return matches;
-    },
-    media: '(prefers-color-scheme: light)',
-    onchange: null,
-    addEventListener: vi.fn((type: string, listener: EventListenerOrEventListenerObject) => {
-      if (type === 'change' && typeof listener === 'function') {
-        listeners.add(listener as (event: MediaQueryListEvent) => void);
-      }
-    }),
-    removeEventListener: vi.fn((type: string, listener: EventListenerOrEventListenerObject) => {
-      if (type === 'change' && typeof listener === 'function') {
-        listeners.delete(listener as (event: MediaQueryListEvent) => void);
-      }
-    }),
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  } as unknown as MediaQueryList;
-
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    configurable: true,
-    value: vi.fn(() => mediaQueryList),
+function dispatchDropdownSelect(container: HTMLElement, value: string) {
+  const dropdown = container.querySelector('[data-testid="simulation-menu"]');
+  expect(dropdown).not.toBeNull();
+  act(() => {
+    dropdown?.dispatchEvent(
+      new CustomEvent('cr-select', { detail: { value }, bubbles: true, composed: true }),
+    );
   });
-
-  return {
-    emitChange(nextLight: boolean) {
-      matches = nextLight;
-      const event = { matches: nextLight, media: mediaQueryList.media } as MediaQueryListEvent;
-      for (const listener of listeners) {
-        listener(event);
-      }
-    },
-  };
 }
 
 describe('App shell', () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.history.replaceState(null, '', '/');
-    installMatchMedia(false);
   });
 
-  it('renders semantic landmarks, Spanish title, fiscal year badge, and SENIAT disclaimer', () => {
+  it('renders semantic landmarks, clean empty state, fiscal year trigger, and SENIAT disclaimer', () => {
     render(<App />);
 
     expect(screen.getByRole('banner')).toBeInTheDocument();
     expect(screen.getByRole('main')).toBeInTheDocument();
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
 
-    expect(screen.getByText('Calculadora ISLR Venezuela')).toBeInTheDocument();
-    expect(screen.getByText(`Ejercicio fiscal ${DEFAULT_FISCAL_YEAR}`)).toBeInTheDocument();
+    expect(screen.getByRole('banner')).toHaveTextContent('Calculadora ISLR Venezuela');
+    expect(screen.getByText('¿Cuánto ingresaste en el año?')).toBeInTheDocument();
+    expect(screen.getByTestId('fiscal-params-trigger')).toHaveTextContent(
+      String(DEFAULT_FISCAL_YEAR),
+    );
+
+    // Empty state hides heavy result card, breakdown panel, and mobile sticky bar
+    expect(screen.getByTestId('empty-income-prompt')).toBeInTheDocument();
+    expect(screen.queryByTestId('tax-result-summary-card')).toBeNull();
+    expect(screen.queryByTestId('panel-breakdown')).toBeNull();
+    expect(screen.queryByTestId('mobile-sticky-summary-bar')).toBeNull();
+
+    // Optional cr-accordion-item panels start collapsed
+    expect((screen.getByTestId('panel-deductions') as HTMLElement & { open?: boolean }).open).toBe(
+      false,
+    );
+    expect((screen.getByTestId('panel-rebates') as HTMLElement & { open?: boolean }).open).toBe(
+      false,
+    );
 
     const disclaimer = screen.getByText(/portal del SENIAT/i);
     expect(disclaimer).toBeInTheDocument();
@@ -84,35 +68,23 @@ describe('App shell', () => {
     expect(disclaimer.textContent).toMatch(/referencial/i);
   });
 
-  it('respects prefers-color-scheme on first visit and syncs OS changes until user toggles', () => {
-    const media = installMatchMedia(true);
-
-    render(<App />);
-    expect(document.documentElement.dataset.theme).toBe('light');
-
-    act(() => {
-      media.emitChange(false);
-    });
-    expect(document.documentElement.dataset.theme).toBe('dark');
-  });
-
-  it('toggles theme on cr-click, updates accessible label, and persists to localStorage', () => {
+  it('defaults to light theme on first visit and toggles to dark while persisting to localStorage', () => {
     const { container } = render(<App />);
 
     const toggleButton = container.querySelector('cr-icon-button');
     expect(toggleButton).not.toBeNull();
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(toggleButton?.getAttribute('label') ?? toggleButton?.label).toBe('Cambiar a modo claro');
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(toggleButton?.getAttribute('label') ?? toggleButton?.label).toBe(
+      'Cambiar a modo oscuro',
+    );
 
     act(() => {
       toggleButton?.dispatchEvent(new CustomEvent('cr-click', { bubbles: true, composed: true }));
     });
 
-    expect(document.documentElement.dataset.theme).toBe('light');
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
-    expect(toggleButton?.getAttribute('label') ?? toggleButton?.label).toBe(
-      'Cambiar a modo oscuro',
-    );
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+    expect(toggleButton?.getAttribute('label') ?? toggleButton?.label).toBe('Cambiar a modo claro');
   });
 
   it('continues toggling in memory without throwing when localStorage fails', () => {
@@ -126,7 +98,7 @@ describe('App shell', () => {
     try {
       const { container } = render(<App />);
       const toggleButton = container.querySelector('cr-icon-button');
-      expect(document.documentElement.dataset.theme).toBe('dark');
+      expect(document.documentElement.dataset.theme).toBe('light');
 
       expect(() => {
         act(() => {
@@ -136,17 +108,15 @@ describe('App shell', () => {
         });
       }).not.toThrow();
 
-      expect(document.documentElement.dataset.theme).toBe('light');
+      expect(document.documentElement.dataset.theme).toBe('dark');
     } finally {
       getItemSpy.mockRestore();
       setItemSpy.mockRestore();
     }
   });
 
-  it('mounts DeductionsSection between Income and Rebates and updates TaxResultSummaryCard reactively on regime switch', () => {
+  it('reveals result card on income input, expands collapsible deductions, and updates result reactively on regime switch', () => {
     const { container } = render(<App />);
-
-    expect(screen.getByText('Desgravámenes (Art. 59 y 60)')).toBeInTheDocument();
 
     const lumpSumInput = Array.from(
       container.querySelectorAll<HTMLElement & { name?: string }>('cr-input'),
@@ -156,6 +126,21 @@ describe('App shell', () => {
     act(() => {
       lumpSumInput?.dispatchEvent(
         new CustomEvent('cr-input', { detail: { value: '119.282,00' }, bubbles: true }),
+      );
+    });
+
+    // Result card & breakdown panel appear
+    const summaryCard = screen.getByTestId('tax-result-summary-card');
+    expect(summaryCard).toHaveTextContent('Bs. 6.665,00');
+    expect((screen.getByTestId('panel-breakdown') as HTMLElement & { open?: boolean }).open).toBe(
+      false,
+    );
+
+    // Expand Gastos deducibles cr-accordion-item
+    const deductionsPanel = screen.getByTestId('panel-deductions');
+    act(() => {
+      deductionsPanel.dispatchEvent(
+        new CustomEvent('cr-toggle', { detail: { open: true }, bubbles: true, composed: true }),
       );
     });
 
@@ -171,13 +156,10 @@ describe('App shell', () => {
       );
     });
 
-    const summaryAside = screen.getByRole('complementary', {
-      name: 'Resumen del cálculo de ISLR',
-    });
-    expect(summaryAside).toHaveTextContent('Desgravamen detallado (1.274 UT)');
-    expect(summaryAside).toHaveTextContent('Bs. 4.085,00');
+    expect(summaryCard).toHaveTextContent('Gastos deducibles (detallado)');
+    expect(summaryCard).toHaveTextContent('Bs. 4.085,00');
 
-    // Switch regime selector manually to Single -> updates sticky summary card immediately to Bs. 6.665,00
+    // Switch regime selector manually to Single -> updates summary card immediately to Bs. 6.665,00
     const regimeControl = Array.from(
       container.querySelectorAll<HTMLElement & { label?: string }>('cr-segmented-control'),
     ).find((el) => el.label === 'Régimen de desgravamen');
@@ -189,8 +171,19 @@ describe('App shell', () => {
       );
     });
 
-    expect(summaryAside).toHaveTextContent('Desgravamen único (774 UT)');
-    expect(summaryAside).toHaveTextContent('Bs. 6.665,00');
+    expect(summaryCard).toHaveTextContent('Desgravamen único');
+    expect(summaryCard).toHaveTextContent('Bs. 6.665,00');
+
+    // Clicking "Ver desglose completo" expands breakdown cr-accordion-item
+    act(() => {
+      screen
+        .getByTestId('result-breakdown-link')
+        .dispatchEvent(new CustomEvent('cr-click', { bubbles: true, composed: true }));
+    });
+    expect((screen.getByTestId('panel-breakdown') as HTMLElement & { open?: boolean }).open).toBe(
+      true,
+    );
+    expect(screen.getByTestId('tax-breakdown-section')).toBeInTheDocument();
   });
 
   it('auto-saves active working draft and restores full calculator state on remount', () => {
@@ -218,19 +211,14 @@ describe('App shell', () => {
 
       // Remount App (simulates full page reload)
       render(<App />);
-      const summaryAside = screen.getByRole('complementary', {
-        name: 'Resumen del cálculo de ISLR',
-      });
-      expect(summaryAside).toHaveTextContent('Bs. 6.665,00');
-      expect(screen.getByTestId('autosave-status')).toHaveTextContent(
-        'Borrador guardado automáticamente',
-      );
+      const summaryCard = screen.getByTestId('tax-result-summary-card');
+      expect(summaryCard).toHaveTextContent('Bs. 6.665,00');
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('saves, loads, and resets simulations while preserving saved history', () => {
+  it('saves, loads, and resets simulations via header dropdown while preserving saved history', () => {
     const { container } = render(<App />);
 
     const findCrButton = (root: ParentNode, label: string) =>
@@ -246,12 +234,8 @@ describe('App shell', () => {
       );
     });
 
-    // Open Save dialog & save with custom name
-    act(() => {
-      findCrButton(container, 'Guardar simulación')?.dispatchEvent(
-        new CustomEvent('cr-click', { bubbles: true, composed: true }),
-      );
-    });
+    // Open Save dialog via header menu & save with custom name
+    dispatchDropdownSelect(container, 'save');
 
     const saveDialog = screen.getByTestId('save-simulation-dialog');
     const nameInput = saveDialog.querySelector('cr-input');
@@ -267,14 +251,10 @@ describe('App shell', () => {
     });
 
     expect(screen.getByTestId('active-simulation-badge')).toHaveTextContent('Mi Simulación 2026');
-    expect(findCrButton(container, 'Historial (1)')).toBeDefined();
+    expect(screen.getByText('Historial (1)')).toBeInTheDocument();
 
     // Trigger Nueva simulación -> confirm in dialog -> clears active draft while preserving history
-    act(() => {
-      findCrButton(container, 'Nueva simulación')?.dispatchEvent(
-        new CustomEvent('cr-click', { bubbles: true, composed: true }),
-      );
-    });
+    dispatchDropdownSelect(container, 'reset');
 
     const resetDialog = screen.getByTestId('reset-simulation-dialog');
     act(() => {
@@ -283,19 +263,12 @@ describe('App shell', () => {
       );
     });
 
-    const summaryAside = screen.getByRole('complementary', {
-      name: 'Resumen del cálculo de ISLR',
-    });
-    expect(summaryAside).toHaveTextContent('Bs. 0,00');
-    expect(screen.getByTestId('active-simulation-badge')).toHaveTextContent('Borrador local');
-    expect(findCrButton(container, 'Historial (1)')).toBeDefined();
+    expect(screen.queryByTestId('tax-result-summary-card')).toBeNull();
+    expect(screen.queryByTestId('active-simulation-badge')).toBeNull();
+    expect(screen.getByText('Historial (1)')).toBeInTheDocument();
 
     // Open History drawer & load saved simulation back
-    act(() => {
-      findCrButton(container, 'Historial (1)')?.dispatchEvent(
-        new CustomEvent('cr-click', { bubbles: true, composed: true }),
-      );
-    });
+    dispatchDropdownSelect(container, 'history');
 
     const drawer = screen.getByTestId('simulation-history-drawer');
     expect(drawer).toHaveTextContent('Mi Simulación 2026');
@@ -305,7 +278,7 @@ describe('App shell', () => {
       );
     });
 
-    expect(summaryAside).toHaveTextContent('Bs. 6.665,00');
+    expect(screen.getByTestId('tax-result-summary-card')).toHaveTextContent('Bs. 6.665,00');
     expect(screen.getByTestId('active-simulation-badge')).toHaveTextContent('Mi Simulación 2026');
   });
 
@@ -361,7 +334,7 @@ describe('App shell', () => {
     });
     window.history.replaceState(null, '', `/${encoded.hash}`);
 
-    const { container } = render(<App />);
+    render(<App />);
 
     const findCrButton = (root: ParentNode, label: string) =>
       Array.from(root.querySelectorAll('cr-button')).find((el) => el.textContent?.trim() === label);
@@ -369,12 +342,8 @@ describe('App shell', () => {
     const banner = screen.getByTestId('shared-simulation-banner');
     expect(banner).toBeInTheDocument();
     expect(screen.getByTestId('active-simulation-badge')).toHaveTextContent('Simulación Contador');
-    expect(screen.getByTestId('autosave-status')).toHaveTextContent(/Borrador local protegido/i);
 
-    const summaryAside = screen.getByRole('complementary', {
-      name: 'Resumen del cálculo de ISLR',
-    });
-    expect(summaryAside).toHaveTextContent('Bs. 6.665,00');
+    expect(screen.getByTestId('tax-result-summary-card')).toHaveTextContent('Bs. 6.665,00');
 
     // Prior local draft in localStorage must remain untouched
     expect(readDraftEnvelope().data?.snapshot.income.lumpSum.amountDraft).toBe('50.000,00');
@@ -388,7 +357,7 @@ describe('App shell', () => {
 
     expect(screen.queryByTestId('shared-simulation-banner')).toBeNull();
     expect(window.location.hash).toBe('');
-    expect(summaryAside).toHaveTextContent('Bs. 50.000,00');
+    expect(screen.getByTestId('tax-result-summary-card')).toHaveTextContent('Bs. 50.000,00');
 
     // Re-open shared URL via hashchange and adopt as local draft
     act(() => {
@@ -398,7 +367,7 @@ describe('App shell', () => {
 
     const bannerAgain = screen.getByTestId('shared-simulation-banner');
     expect(bannerAgain).toBeInTheDocument();
-    expect(summaryAside).toHaveTextContent('Bs. 6.665,00');
+    expect(screen.getByTestId('tax-result-summary-card')).toHaveTextContent('Bs. 6.665,00');
 
     act(() => {
       findCrButton(bannerAgain, 'Usar como mi borrador')?.dispatchEvent(
@@ -431,7 +400,7 @@ describe('App shell', () => {
     });
 
     expect(screen.queryByTestId('shared-simulation-banner')).toBeNull();
-    expect(findCrButton(container, 'Historial (1)')).toBeDefined();
+    expect(screen.getByText('Historial (1)')).toBeInTheDocument();
     expect(screen.getByTestId('active-simulation-badge')).toHaveTextContent('Simulación Contador');
   });
 
@@ -464,17 +433,8 @@ describe('App shell', () => {
     try {
       const { container } = render(<App />);
 
-      const findCrButton = (root: ParentNode, label: string) =>
-        Array.from(root.querySelectorAll('cr-button')).find(
-          (el) => el.textContent?.trim() === label,
-        );
-
-      // 1-click Copy summary success
-      act(() => {
-        findCrButton(container, 'Copiar resumen')?.dispatchEvent(
-          new CustomEvent('cr-click', { bubbles: true, composed: true }),
-        );
-      });
+      // 1-click Copy summary success via header dropdown
+      dispatchDropdownSelect(container, 'copy');
 
       await waitFor(() => {
         expect(writeText).toHaveBeenCalledTimes(1);
@@ -488,11 +448,7 @@ describe('App shell', () => {
 
       // Permission denied -> opens ManualCopyDialog
       writeText.mockRejectedValueOnce(new DOMException('Denied', 'NotAllowedError'));
-      act(() => {
-        findCrButton(container, 'Copiar resumen')?.dispatchEvent(
-          new CustomEvent('cr-click', { bubbles: true, composed: true }),
-        );
-      });
+      dispatchDropdownSelect(container, 'copy');
 
       await waitFor(() => {
         const manualDialog = screen.getByTestId('manual-copy-dialog') as HTMLElement & {
@@ -502,11 +458,7 @@ describe('App shell', () => {
       });
 
       // Open Share dialog -> generates #s=1. URL
-      act(() => {
-        findCrButton(container, 'Compartir enlace')?.dispatchEvent(
-          new CustomEvent('cr-click', { bubbles: true, composed: true }),
-        );
-      });
+      dispatchDropdownSelect(container, 'share');
       const shareDialog = screen.getByTestId('share-simulation-dialog') as HTMLElement & {
         open?: boolean;
       };
@@ -517,11 +469,7 @@ describe('App shell', () => {
       expect(shareTextarea.value).toContain('#s=1.');
 
       // Print / PDF invokes window.print()
-      act(() => {
-        findCrButton(container, 'Imprimir / PDF')?.dispatchEvent(
-          new CustomEvent('cr-click', { bubbles: true, composed: true }),
-        );
-      });
+      dispatchDropdownSelect(container, 'print');
       expect(printSpy).toHaveBeenCalledTimes(1);
     } finally {
       printSpy.mockRestore();
@@ -542,8 +490,9 @@ describe('App shell', () => {
       expect(announcer).toHaveTextContent('');
 
       expect(screen.queryByTestId('offline-status-badge')).toBeNull();
+      expect(screen.queryByTestId('mobile-sticky-summary-bar')).toBeNull();
 
-      // Mobile sticky summary updates reactively when income changes
+      // Mobile sticky summary appears and updates reactively when income changes
       const lumpSumInput = Array.from(
         container.querySelectorAll<HTMLElement & { name?: string }>('cr-input'),
       ).find((el) => el.name === 'lumpSumAmount');

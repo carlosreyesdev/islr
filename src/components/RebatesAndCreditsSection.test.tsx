@@ -52,7 +52,7 @@ describe('RebatesAndCreditsSection', () => {
   it('displays personal rebate, validates dependent count errors, and updates steppers', () => {
     const { container } = render(<Harness />);
 
-    expect(screen.getByText('Rebajas, retenciones y créditos')).toBeInTheDocument();
+    expect(screen.getByText('Rebajas personales y cargas familiares')).toBeInTheDocument();
     expect(screen.getByText('10 UT · Bs. 430,00')).toBeInTheDocument();
 
     // Decimal dependent count -> inline Spanish error

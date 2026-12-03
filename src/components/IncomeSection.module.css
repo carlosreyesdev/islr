@@ -1,54 +1,56 @@
-.headerRow {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cr-space-3);
-}
-
-.headerTitleGroup {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cr-space-1);
-  min-width: 0;
-}
-
-.headingLine {
-  display: flex;
-  align-items: baseline;
-  gap: var(--cr-space-2);
-  min-width: 0;
-}
-
-.stepPrefix {
-  font-family: var(--cr-font-mono);
-  font-size: var(--cr-text-sm);
-  font-weight: var(--cr-font-bold);
-  color: var(--cr-accent-text);
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-.modeControlWrap {
-  display: flex;
-  flex-shrink: 0;
-}
-
-.bodyStack {
+.section {
   display: flex;
   flex-direction: column;
   gap: var(--cr-space-4);
 }
 
-.lumpSumPanel {
+.heroHeader {
   display: flex;
   flex-direction: column;
   gap: var(--cr-space-3);
 }
 
-.lumpSumGrid {
+.heroCopy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-1);
+}
+
+.modeWrap {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.cardBodyStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-4);
+}
+
+.lumpSumMain {
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--cr-space-3);
   align-items: start;
+}
+
+.currencyGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-1);
+}
+
+.amountGroup {
+  min-width: 0;
+}
+
+.usdDetailsRow {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--cr-space-3);
+  padding-top: var(--cr-space-3);
+  border-top: var(--cr-border-width) solid var(--cr-border);
 }
 
 .fieldGroup {
@@ -69,21 +71,14 @@
 
 .nativeDateInput {
   width: 100%;
-  min-height: 2.5rem;
+  min-height: 2.25rem;
   padding: 0 var(--cr-space-3);
   border: var(--cr-border-width) solid var(--cr-border-strong);
   border-radius: var(--cr-radius-control);
-  background-color: var(--cr-surface);
+  background-color: var(--cr-bg);
   color: var(--cr-text);
   font-family: var(--cr-font-sans);
   font-size: var(--cr-text-sm);
-  transition:
-    border-color var(--cr-duration-fast) var(--cr-ease-default),
-    box-shadow var(--cr-duration-fast) var(--cr-ease-default);
-}
-
-.nativeDateInput:hover {
-  border-color: var(--cr-text-muted);
 }
 
 .nativeDateInput:focus-visible {
@@ -96,43 +91,24 @@
   border-color: var(--cr-danger);
 }
 
-.nativeDateInputError:focus-visible {
-  border-color: var(--cr-danger);
-  box-shadow: 0 0 0 1px var(--cr-danger);
-}
-
 .nativeError {
   font-family: var(--cr-font-sans);
   font-size: var(--cr-text-xs);
   color: var(--cr-danger);
 }
 
-.lumpSumRateRow {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cr-space-3);
-  padding: var(--cr-space-3);
-  border-left: var(--cr-border-width-strong) solid var(--cr-border-strong);
-  background-color: var(--cr-bg);
-}
-
-.lumpSumRateInputWrap {
-  width: 100%;
-  min-width: 0;
-}
-
-.lumpSumRateMeta {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cr-space-1);
-  min-width: 0;
-}
-
-.badgeRow {
+.rateMetaRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--cr-space-2);
+}
+
+.liveSummaryStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--cr-space-1) var(--cr-space-3);
 }
 
 .itemizedStack {
@@ -160,38 +136,27 @@
   }
 }
 
-@media (min-width: 640px) {
-  .lumpSumGrid {
-    grid-template-columns: 148px minmax(0, 1.4fr) minmax(160px, 1fr);
-  }
-
-  .lumpSumRateRow {
+@media (min-width: 600px) {
+  .heroHeader {
     flex-direction: row;
-    align-items: flex-start;
+    align-items: flex-end;
+    justify-content: space-between;
     gap: var(--cr-space-4);
   }
 
-  .lumpSumRateInputWrap {
-    width: 210px;
-    flex: 0 0 210px;
+  .lumpSumMain {
+    grid-template-columns: 140px minmax(0, 1fr);
+    gap: var(--cr-space-3);
   }
 
-  .lumpSumRateMeta {
-    flex: 1 1 220px;
+  .usdDetailsRow {
+    grid-template-columns: minmax(160px, 0.85fr) minmax(0, 1fr);
+    align-items: start;
   }
 
   .itemizedToolbar {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-  }
-}
-
-@media (min-width: 768px) {
-  .headerRow {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--cr-space-4);
   }
 }

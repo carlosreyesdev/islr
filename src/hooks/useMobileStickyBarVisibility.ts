@@ -2,6 +2,7 @@ import { type RefObject, useEffect, useState } from 'react';
 
 export interface UseMobileStickyBarVisibilityOptions {
   summaryCardRef: RefObject<HTMLElement | null>;
+  enabled?: boolean;
   keyboardHeightThresholdPx?: number;
 }
 
@@ -34,12 +35,18 @@ function isEditableElementFocused(): boolean {
 
 export function useMobileStickyBarVisibility({
   summaryCardRef,
+  enabled = true,
   keyboardHeightThresholdPx = DEFAULT_KEYBOARD_THRESHOLD_PX,
 }: UseMobileStickyBarVisibilityOptions): MobileStickyBarVisibilityState {
   const [isSummaryCardVisible, setIsSummaryCardVisible] = useState(false);
   const [isVirtualKeyboardOpen, setIsVirtualKeyboardOpen] = useState(false);
 
   useEffect(() => {
+    if (!enabled) {
+      setIsSummaryCardVisible(false);
+      return;
+    }
+
     const target = summaryCardRef.current;
     if (!target || typeof IntersectionObserver === 'undefined') {
       setIsSummaryCardVisible(false);
@@ -60,7 +67,7 @@ export function useMobileStickyBarVisibility({
     return () => {
       observer.disconnect();
     };
-  }, [summaryCardRef]);
+  }, [summaryCardRef, enabled]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.visualViewport) {
@@ -100,6 +107,6 @@ export function useMobileStickyBarVisibility({
   return {
     isSummaryCardVisible,
     isVirtualKeyboardOpen,
-    shouldShowBar: !isSummaryCardVisible && !isVirtualKeyboardOpen,
+    shouldShowBar: enabled && !isSummaryCardVisible && !isVirtualKeyboardOpen,
   };
 }

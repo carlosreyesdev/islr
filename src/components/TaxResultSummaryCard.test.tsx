@@ -17,7 +17,7 @@ const ZERO_CREDITS = {
 };
 
 describe('TaxResultSummaryCard', () => {
-  it('renders below-threshold informational alert and zero outcome when net enrichment <= 774 UT', () => {
+  it('renders below-threshold status and zero outcome when net enrichment <= 774 UT', () => {
     const result = calculateIslr({
       fiscalParameters: OFFICIAL_FISCAL_PARAMETERS,
       annualNetEnrichmentBs: utToBs(700, OFFICIAL_FISCAL_PARAMETERS.utValueBs),
@@ -26,23 +26,19 @@ describe('TaxResultSummaryCard', () => {
       globalReferenceRateBs: 65,
     });
 
-    const { container } = render(<TaxResultSummaryCard result={result} />);
+    render(<TaxResultSummaryCard result={result} />);
 
-    const alert = container.querySelector('cr-alert') as
-      | (HTMLElement & { variant?: string; heading?: string })
-      | null;
-    expect(alert).not.toBeNull();
-    expect(alert?.variant ?? alert?.getAttribute('variant')).toBe('info');
-    expect(alert?.heading ?? alert?.getAttribute('heading')).toMatch(
-      /Por debajo del umbral obligatorio/i,
+    expect(screen.getByTestId('filing-status-badge')).toHaveTextContent('No obligado a declarar');
+    expect(screen.getByTestId('filing-status-explanation')).toHaveTextContent(
+      /Por debajo del umbral legal/i,
     );
 
     expect(screen.getByText('Sin impuesto a pagar')).toBeInTheDocument();
     expect(screen.getByText(/El desgravamen cubre por completo/i)).toBeInTheDocument();
-    expect(screen.getByText('Sin impuesto')).toBeInTheDocument();
+    expect(screen.getByText('Exento')).toBeInTheDocument();
   });
 
-  it('renders mandatory filing warning and Tax Payable hero in Bs, UT, and USD', () => {
+  it('renders mandatory filing status and Tax Payable hero in Bs, UT, and USD', () => {
     // 2,774 UT net -> 2,000 UT taxable -> Bracket 3 (12%) -> 165 UT tariff - 10 UT personal = 155 UT = Bs. 6,665.00
     const result = calculateIslr({
       fiscalParameters: OFFICIAL_FISCAL_PARAMETERS,
@@ -52,13 +48,12 @@ describe('TaxResultSummaryCard', () => {
       globalReferenceRateBs: 65,
     });
 
-    const { container } = render(<TaxResultSummaryCard result={result} />);
+    render(<TaxResultSummaryCard result={result} />);
 
-    const alert = container.querySelector('cr-alert') as
-      | (HTMLElement & { variant?: string; heading?: string })
-      | null;
-    expect(alert?.variant ?? alert?.getAttribute('variant')).toBe('warning');
-    expect(alert?.heading ?? alert?.getAttribute('heading')).toMatch(/Obligado a declarar ISLR/i);
+    const badge = screen.getByTestId('filing-status-badge') as HTMLElement & { variant?: string };
+    expect(badge.variant ?? badge.getAttribute('variant')).toBe('warning');
+    expect(badge).toHaveTextContent('Obligado a declarar');
+    expect(screen.getByTestId('filing-status-explanation')).toHaveTextContent(/Art. 77/i);
 
     expect(screen.getByText('Impuesto a pagar')).toBeInTheDocument();
     expect(screen.getByText('Bs. 4.665,00')).toBeInTheDocument();
@@ -126,7 +121,6 @@ describe('TaxResultSummaryCard', () => {
     const { rerender } = render(
       <TaxResultSummaryCard result={autoComparison.activeResult} comparison={autoComparison} />,
     );
-    expect(screen.getByText('Automático')).toBeInTheDocument();
     expect(screen.getByTestId('summary-savings-callout')).toHaveTextContent('Bs. 2.580,00');
 
     const manualSuboptimal = compareDeductionRegimes({
@@ -142,7 +136,6 @@ describe('TaxResultSummaryCard', () => {
     rerender(
       <TaxResultSummaryCard result={manualSuboptimal.activeResult} comparison={manualSuboptimal} />,
     );
-    expect(screen.getByText('Manual')).toBeInTheDocument();
     expect(screen.getByTestId('summary-suboptimal-callout')).toHaveTextContent('+Bs. 2.580,00');
   });
 });

@@ -1,30 +1,24 @@
-.headerRow {
+.bodyStack {
   display: flex;
   flex-direction: column;
-  gap: var(--cr-space-3);
+  gap: var(--cr-space-4);
 }
 
-.headerCopy {
+.topControls {
   display: flex;
-  flex-direction: column;
-  gap: var(--cr-space-1);
-  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cr-space-3);
+  padding-top: var(--cr-space-1);
 }
 
 .headingWithHelp {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: flex;
+  align-items: flex-start;
   gap: var(--cr-space-2);
-}
-
-.stepPrefix {
-  font-family: var(--cr-font-mono);
-  font-size: var(--cr-text-sm);
-  font-weight: var(--cr-font-bold);
-  color: var(--cr-accent-text);
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
+  flex: 1 1 240px;
+  min-width: 0;
 }
 
 .regimeControlWrap {
@@ -35,16 +29,10 @@
 }
 
 .controlLabel {
-  font-family: var(--cr-font-label);
+  font-family: var(--cr-font-sans);
   font-size: var(--cr-text-xs);
   font-weight: var(--cr-font-medium);
   color: var(--cr-text-muted);
-}
-
-.bodyStack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cr-space-4);
 }
 
 .subsection {
@@ -75,9 +63,9 @@
   gap: var(--cr-space-2);
   padding: var(--cr-space-3);
   border: var(--cr-border-width) solid var(--cr-border);
-  border-left: var(--cr-border-width-strong) solid var(--cr-accent);
+  border-left: 3px solid var(--cr-accent);
   border-radius: var(--cr-radius-control);
-  background-color: var(--cr-bg);
+  background-color: var(--cr-surface);
 }
 
 .summaryStripGroup {
@@ -88,7 +76,7 @@
 }
 
 .summaryStripLabel {
-  font-family: var(--cr-font-label);
+  font-family: var(--cr-font-sans);
   font-size: var(--cr-text-xs);
   color: var(--cr-text-secondary);
 }
@@ -138,7 +126,7 @@
 }
 
 .housingTitle {
-  font-family: var(--cr-font-label);
+  font-family: var(--cr-font-sans);
   font-size: var(--cr-text-sm);
   font-weight: var(--cr-font-bold);
   color: var(--cr-text);
@@ -154,14 +142,7 @@
   border-top: var(--cr-border-width) solid var(--cr-border);
 }
 
-@media (min-width: 768px) {
-  .headerRow {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--cr-space-4);
-  }
-
+@media (min-width: 600px) {
   .regimeControlWrap {
     align-items: flex-end;
     flex-shrink: 0;

@@ -16,7 +16,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--cr-space-2);
-  max-width: 1220px;
+  max-width: 780px;
   margin-inline: auto;
   min-width: 0;
 }

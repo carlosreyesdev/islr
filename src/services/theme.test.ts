@@ -117,11 +117,11 @@ describe('theme service', () => {
       expect(resolveInitialTheme(storage, lightMedia.matchMediaFn)).toBe('dark');
     });
 
-    it('falls back to system theme when storage is empty or invalid', () => {
-      const lightMedia = createMockMatchMedia(true);
+    it('defaults to light theme when storage is empty or invalid', () => {
+      const darkMedia = createMockMatchMedia(false);
       const storage = { getItem: vi.fn(() => 'invalid') };
 
-      expect(resolveInitialTheme(storage, lightMedia.matchMediaFn)).toBe('light');
+      expect(resolveInitialTheme(storage, darkMedia.matchMediaFn)).toBe('light');
     });
   });
 

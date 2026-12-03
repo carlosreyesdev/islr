@@ -68,9 +68,9 @@ export function getSystemTheme(matchMediaFn?: typeof window.matchMedia): Theme {
 
 export function resolveInitialTheme(
   storage?: Pick<Storage, 'getItem'> | null,
-  matchMediaFn?: typeof window.matchMedia,
+  _matchMediaFn?: typeof window.matchMedia,
 ): Theme {
-  return readStoredTheme(storage) ?? getSystemTheme(matchMediaFn);
+  return readStoredTheme(storage) ?? 'light';
 }
 
 export function applyThemeToDocument(theme: Theme, root?: HTMLElement): void {

@@ -1,38 +1,19 @@
 .section {
-  scroll-margin-top: var(--cr-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--cr-space-5);
   min-width: 0;
 }
 
-.headerRow {
+.metaRow {
   display: flex;
-  flex-direction: column;
-  gap: var(--cr-space-3);
-}
-
-.headerCopy {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cr-space-1);
-  min-width: 0;
-}
-
-.headingLine {
-  display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--cr-space-2);
-  min-width: 0;
 }
 
-.stepPrefix {
-  font-family: var(--cr-font-mono);
-  font-size: var(--cr-text-sm);
-  font-weight: var(--cr-font-bold);
-  color: var(--cr-accent-text);
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-.headerMeta {
+.badgesGroup {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -42,25 +23,5 @@
 .utBadgeGroup {
   display: inline-flex;
   align-items: center;
-  gap: var(--cr-space-2);
-}
-
-.bodyStack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cr-space-6);
-}
-
-@media (min-width: 768px) {
-  .headerRow {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--cr-space-4);
-  }
-
-  .headerMeta {
-    justify-content: flex-end;
-    flex-shrink: 0;
-  }
+  gap: var(--cr-space-1);
 }

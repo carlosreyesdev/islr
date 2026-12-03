@@ -1,10 +1,12 @@
+import '@carlosreyesdev/ui/accordion';
 import '@carlosreyesdev/ui/alert';
+import '@carlosreyesdev/ui/card';
+import '@carlosreyesdev/ui/text';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppFooter } from '../components/AppFooter';
 import { AppHeader } from '../components/AppHeader';
 import { DeductionsSection } from '../components/DeductionsSection';
 import { FiscalParametersDrawer } from '../components/FiscalParametersDrawer';
-import { FiscalSummaryBar } from '../components/FiscalSummaryBar';
 import { IncomeSection } from '../components/IncomeSection';
 import { LiveAnnouncer } from '../components/LiveAnnouncer';
 import { ManualCopyDialog } from '../components/ManualCopyDialog';
@@ -16,12 +18,11 @@ import { SaveSimulationDialog } from '../components/SaveSimulationDialog';
 import { SharedSimulationBanner } from '../components/SharedSimulationBanner';
 import { type ShareCopyStatus, ShareSimulationDialog } from '../components/ShareSimulationDialog';
 import { SimulationHistoryDrawer } from '../components/SimulationHistoryDrawer';
-import { SimulationToolbar } from '../components/SimulationToolbar';
 import { TaxBreakdownSection } from '../components/TaxBreakdownSection';
 import { TaxResultSummaryCard } from '../components/TaxResultSummaryCard';
-import { WorkspaceStepNav } from '../components/WorkspaceStepNav';
 import type { BcvRatePoint } from '../domain/bcv-rates';
 import { compareDeductionRegimes } from '../domain/itemized-deductions';
+import { formatBs, formatPercent, formatUt } from '../domain/numeric';
 import { buildShareUrl, encodeSharePayload, type ShareUrlBuildResult } from '../domain/share-codec';
 import { formatSimulationSummaryText } from '../domain/share-summary';
 import {
@@ -188,6 +189,10 @@ export function App() {
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
 
+  const [isDeductionsOpen, setIsDeductionsOpen] = useState(false);
+  const [isRebatesOpen, setIsRebatesOpen] = useState(false);
+  const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
+
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
   const [shareUrlResult, setShareUrlResult] = useState<ShareUrlBuildResult | null>(null);
   const [shareCopyStatus, setShareCopyStatus] = useState<ShareCopyStatus>('idle');
@@ -202,7 +207,14 @@ export function App() {
 
   const [printedAt, setPrintedAt] = useState<Date>(() => new Date());
   const summaryCardRef = useRef<HTMLDivElement | null>(null);
-  const mobileStickyBar = useMobileStickyBarVisibility({ summaryCardRef });
+
+  const hasResultToDisplay =
+    income.summary.totalIncomeBs > 0 || adjustments.resolved.totalCreditsBs > 0;
+
+  const mobileStickyBar = useMobileStickyBarVisibility({
+    summaryCardRef,
+    enabled: hasResultToDisplay,
+  });
 
   const comparison = useMemo(() => {
     const grossOverrideResolved = adjustments.resolved.grossIncomeOverride.resolved;
@@ -253,21 +265,29 @@ export function App() {
   });
 
   const handleNavigateToBreakdown = useCallback(() => {
-    const target = document.getElementById('desglose-calculo');
-    if (!target) {
-      return;
+    setIsBreakdownOpen(true);
+    const scrollToTarget = () => {
+      const target = document.getElementById('desglose-calculo');
+      if (!target) {
+        return;
+      }
+      if (typeof target.scrollIntoView === 'function') {
+        const prefersReducedMotion =
+          typeof window !== 'undefined' &&
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        target.scrollIntoView({
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      }
+      target.focus({ preventScroll: true });
+    };
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(scrollToTarget);
+    } else {
+      scrollToTarget();
     }
-    if (typeof target.scrollIntoView === 'function') {
-      const prefersReducedMotion =
-        typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      target.scrollIntoView({
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-        block: 'start',
-      });
-    }
-    target.focus({ preventScroll: true });
   }, []);
 
   const currentSnapshot = useMemo(
@@ -427,6 +447,9 @@ export function App() {
     deductions.resetDeductions();
     adjustments.resetAdjustments();
     setSnapshotBcvPoints([]);
+    setIsDeductionsOpen(false);
+    setIsRebatesOpen(false);
+    setIsBreakdownOpen(false);
     persistence.clearActiveDraft();
     setIsResetDialogOpen(false);
   }, [
@@ -582,164 +605,238 @@ export function App() {
     handlePrintReport();
   }, [handlePrintReport]);
 
+  const deductionsSummary =
+    comparison.activeRegime === 'itemized'
+      ? `Detallado · ${formatUt(comparison.activeResult.configuredDeductionUt, { maxDecimals: 0 })}${
+          comparison.savingsBs > 0 && !comparison.isSuboptimalManualSelection
+            ? ` (ahorro ${formatBs(comparison.savingsBs)})`
+            : ''
+        }`
+      : `Único (${formatUt(parameters.singleDeductionUt, { maxDecimals: 0 })})`;
+
+  const rebatesSummaryParts: string[] = [];
+  if (adjustments.resolved.dependentCount > 0) {
+    rebatesSummaryParts.push(
+      adjustments.resolved.dependentCount === 1
+        ? '1 carga'
+        : `${adjustments.resolved.dependentCount} cargas`,
+    );
+  }
+  if (adjustments.resolved.totalCreditsBs > 0) {
+    rebatesSummaryParts.push(`Créditos ${formatBs(adjustments.resolved.totalCreditsBs)}`);
+  }
+  const rebatesSummary =
+    rebatesSummaryParts.length > 0
+      ? rebatesSummaryParts.join(' · ')
+      : `Solo personal (${formatUt(parameters.personalRebateUt, { maxDecimals: 0 })})`;
+
+  const breakdownSummary = comparison.activeResult.matchedBracket
+    ? `Tramo ${comparison.activeResult.matchedBracket.id} (${formatPercent(comparison.activeResult.matchedBracket.ratePercent)}) · Efectiva ${formatPercent(comparison.activeResult.effectiveRatePercent, 2)}`
+    : 'Exento · 0%';
+
+  const hasNotices = Boolean(
+    sharedSession.active ||
+      shareErrorNotice ||
+      persistence.storageNotice ||
+      persistence.feedbackNotice,
+  );
+
   return (
     <div className={styles.shell}>
       <a className="skip-link" href="#main-content">
         Saltar al contenido principal
       </a>
       <AppHeader
-        fiscalYear={parameters.fiscalYear}
+        parameters={parameters}
         isCustomized={isCustomized}
+        hasFiscalErrors={hasErrors}
         isOnline={bcv.isOnline}
         theme={theme}
+        activeSimulationName={persistence.activeSimulationName}
+        isSharedPreview={sharedSession.active}
+        sharedSimulationName={sharedSession.sharedName}
+        autoSaveStatus={persistence.autoSaveStatus}
+        historyCount={persistence.history.length}
         onToggleTheme={toggleTheme}
+        onOpenFiscalDrawer={() => setIsFiscalDrawerOpen(true)}
+        onOpenSaveDialog={() => setIsSaveDialogOpen(true)}
+        onOpenHistoryDrawer={() => setIsHistoryDrawerOpen(true)}
+        onOpenShareDialog={handleOpenShareDialog}
+        onCopySummary={() => {
+          void handleCopySummary();
+        }}
+        onPrintReport={handlePrintReport}
+        onRequestReset={handleRequestReset}
       />
       <LiveAnnouncer message={liveAnnouncement} />
       <main id="main-content" tabIndex={-1} className={`${styles.main} no-print`}>
         <div className={`${styles.container} ${styles.workspaceStack}`}>
-          <div className={styles.utilityBands}>
-            <SimulationToolbar
-              activeSimulationName={persistence.activeSimulationName}
-              autoSaveStatus={persistence.autoSaveStatus}
-              historyCount={persistence.history.length}
-              isSharedPreview={sharedSession.active}
-              sharedSimulationName={sharedSession.sharedName}
-              onOpenSaveDialog={() => setIsSaveDialogOpen(true)}
-              onOpenHistoryDrawer={() => setIsHistoryDrawerOpen(true)}
-              onRequestReset={handleRequestReset}
-              onOpenShareDialog={handleOpenShareDialog}
-              onCopySummary={() => {
-                void handleCopySummary();
-              }}
-              onPrintReport={handlePrintReport}
-            />
+          {hasNotices ? (
+            <div className={styles.noticesStack}>
+              {sharedSession.active ? (
+                <SharedSimulationBanner
+                  sharedName={sharedSession.sharedName}
+                  hasPriorLocalDraft={sharedSession.hasPriorLocalDraft}
+                  onSaveToHistory={() => setIsSaveDialogOpen(true)}
+                  onAdoptAsDraft={handleAdoptSharedAsDraft}
+                  onReturnToLocal={handleReturnFromShared}
+                />
+              ) : null}
 
-            <FiscalSummaryBar
-              parameters={parameters}
-              isCustomized={isCustomized}
-              hasErrors={hasErrors}
-              onOpenDrawer={() => setIsFiscalDrawerOpen(true)}
-              onRestoreDefaults={restoreDefaults}
-            />
-          </div>
+              {shareErrorNotice ? (
+                <cr-alert
+                  variant="warning"
+                  heading={shareErrorNotice.heading}
+                  dismissible
+                  dismissLabel="Cerrar aviso"
+                  oncr-dismiss={() => setShareErrorNotice(null)}
+                  data-testid="share-error-notice"
+                >
+                  {shareErrorNotice.message}
+                </cr-alert>
+              ) : null}
 
-          {sharedSession.active ? (
-            <SharedSimulationBanner
-              sharedName={sharedSession.sharedName}
-              hasPriorLocalDraft={sharedSession.hasPriorLocalDraft}
-              onSaveToHistory={() => setIsSaveDialogOpen(true)}
-              onAdoptAsDraft={handleAdoptSharedAsDraft}
-              onReturnToLocal={handleReturnFromShared}
-            />
-          ) : null}
+              {persistence.storageNotice ? (
+                <cr-alert
+                  variant={persistence.storageNotice.variant}
+                  heading={persistence.storageNotice.heading}
+                  dismissible
+                  dismissLabel="Cerrar aviso"
+                  oncr-dismiss={persistence.dismissStorageNotice}
+                  data-testid="storage-recovery-notice"
+                >
+                  {persistence.storageNotice.message}
+                </cr-alert>
+              ) : null}
 
-          {shareErrorNotice ? (
-            <cr-alert
-              variant="warning"
-              heading={shareErrorNotice.heading}
-              dismissible
-              dismissLabel="Cerrar aviso"
-              oncr-dismiss={() => setShareErrorNotice(null)}
-              data-testid="share-error-notice"
-            >
-              {shareErrorNotice.message}
-            </cr-alert>
-          ) : null}
+              <div role="status" aria-live="polite">
+                {persistence.feedbackNotice ? (
+                  <cr-alert
+                    variant={persistence.feedbackNotice.variant}
+                    dismissible
+                    dismissLabel="Cerrar aviso"
+                    oncr-dismiss={persistence.dismissFeedbackNotice}
+                    data-testid="simulation-feedback-notice"
+                  >
+                    {persistence.feedbackNotice.message}
+                  </cr-alert>
+                ) : null}
+              </div>
+            </div>
+          ) : (
+            <div role="status" aria-live="polite" className="sr-only" />
+          )}
 
-          {persistence.storageNotice ? (
-            <cr-alert
-              variant={persistence.storageNotice.variant}
-              heading={persistence.storageNotice.heading}
-              dismissible
-              dismissLabel="Cerrar aviso"
-              oncr-dismiss={persistence.dismissStorageNotice}
-              data-testid="storage-recovery-notice"
-            >
-              {persistence.storageNotice.message}
-            </cr-alert>
-          ) : null}
-
-          <div role="status" aria-live="polite">
-            {persistence.feedbackNotice ? (
-              <cr-alert
-                variant={persistence.feedbackNotice.variant}
-                dismissible
-                dismissLabel="Cerrar aviso"
-                oncr-dismiss={persistence.dismissFeedbackNotice}
-                data-testid="simulation-feedback-notice"
-              >
-                {persistence.feedbackNotice.message}
-              </cr-alert>
-            ) : null}
-          </div>
-
-          <WorkspaceStepNav
-            incomeTotalUt={income.summary.totalIncomeUt}
-            incomeMode={income.state.mode}
-            incomeEntryCount={income.state.entries.length}
-            activeRegime={comparison.activeResult.deductionRegime}
-            appliedDeductionUt={comparison.activeResult.appliedDeductionUt}
-            totalRebatesUt={comparison.activeResult.totalRebatesUt}
-            hasCredits={comparison.activeResult.totalCreditsBs > 0}
-            marginalRatePercent={comparison.activeResult.marginalRatePercent}
-            hasTaxableIncome={comparison.activeResult.taxableEnrichmentUt > 0}
+          <IncomeSection
+            fiscalParameters={parameters}
+            bcvStatus={bcv.status}
+            latestBcvRate={bcv.latestRate}
+            bcvNoticeMessage={bcv.noticeMessage}
+            isOnline={bcv.isOnline}
+            onRefreshBcv={bcv.refresh}
+            incomeState={income.state}
+            incomeSummary={income.summary}
+            onChangeMode={income.setMode}
+            onChangeGlobalRate={income.setGlobalReferenceRate}
+            onRevertGlobalRate={income.revertGlobalReferenceRate}
+            onUpdateLumpSum={income.updateLumpSum}
+            onRevertLumpSumRate={income.revertLumpSumRate}
+            onAddEntry={income.addEntry}
+            onUpdateEntry={income.updateEntry}
+            onRevertEntryRate={income.revertEntryRateToBcv}
+            onDuplicateEntry={income.duplicateEntry}
+            onRemoveEntry={income.removeEntry}
           />
 
-          <div className={styles.workspaceGrid}>
-            <div className={styles.inputsColumn}>
-              <IncomeSection
-                fiscalParameters={parameters}
-                bcvStatus={bcv.status}
-                latestBcvRate={bcv.latestRate}
-                bcvNoticeMessage={bcv.noticeMessage}
-                isOnline={bcv.isOnline}
-                onRefreshBcv={bcv.refresh}
-                incomeState={income.state}
-                incomeSummary={income.summary}
-                onChangeMode={income.setMode}
-                onChangeGlobalRate={income.setGlobalReferenceRate}
-                onRevertGlobalRate={income.revertGlobalReferenceRate}
-                onUpdateLumpSum={income.updateLumpSum}
-                onRevertLumpSumRate={income.revertLumpSumRate}
-                onAddEntry={income.addEntry}
-                onUpdateEntry={income.updateEntry}
-                onRevertEntryRate={income.revertEntryRateToBcv}
-                onDuplicateEntry={income.duplicateEntry}
-                onRemoveEntry={income.removeEntry}
-              />
-              <DeductionsSection
-                fiscalParameters={parameters}
-                draft={deductions.draft}
-                resolved={deductions.resolved}
+          {hasResultToDisplay ? (
+            <div ref={summaryCardRef} className={styles.resultRegion}>
+              <TaxResultSummaryCard
+                result={comparison.activeResult}
                 comparison={comparison}
-                onChangeRegimeSelection={deductions.setRegimeSelection}
-                onChangeHousingType={deductions.setHousingType}
-                onUpdateField={deductions.updateField}
-                onRevertFieldRate={deductions.revertFieldRateToBcv}
-              />
-              <RebatesAndCreditsSection
-                fiscalParameters={parameters}
-                annualNetEnrichmentBs={income.summary.totalIncomeBs}
-                globalReferenceRateBs={income.summary.globalReferenceRateBs}
-                draft={adjustments.draft}
-                resolved={adjustments.resolved}
-                onChangeDependentCount={adjustments.setDependentCountDraft}
-                onIncrementDependents={adjustments.incrementDependents}
-                onDecrementDependents={adjustments.decrementDependents}
-                onUpdateCreditField={adjustments.updateCreditField}
-                onRevertCreditFieldRate={adjustments.revertCreditFieldRate}
-                onToggleGrossIncomeOverride={adjustments.setGrossIncomeOverrideEnabled}
-                onUpdateGrossIncomeOverride={adjustments.updateGrossIncomeOverride}
-                onRevertGrossIncomeOverrideRate={adjustments.revertGrossIncomeOverrideRate}
+                onNavigateToBreakdown={handleNavigateToBreakdown}
+                onOpenSaveDialog={() => setIsSaveDialogOpen(true)}
+                onOpenShareDialog={handleOpenShareDialog}
+                onCopySummary={() => {
+                  void handleCopySummary();
+                }}
               />
             </div>
+          ) : (
+            <cr-card variant="default" padding="sm" data-testid="empty-income-prompt">
+              <cr-text as="p" size="sm" tone="secondary">
+                Escribe tu ingreso anual para ver el impuesto estimado y si te corresponde declarar.
+              </cr-text>
+            </cr-card>
+          )}
 
-            <div ref={summaryCardRef} className={styles.resultsColumn}>
-              <TaxResultSummaryCard result={comparison.activeResult} comparison={comparison} />
-            </div>
+          <div className={styles.accordionsGroup}>
+            <cr-text as="p" size="sm" weight="medium" tone="secondary">
+              Ajusta tu cálculo (opcional)
+            </cr-text>
+
+            <cr-accordion multiple>
+              <cr-accordion-item
+                id="seccion-desgravamenes"
+                tabIndex={-1}
+                heading={`Gastos deducibles · ${deductionsSummary}`}
+                open={isDeductionsOpen}
+                oncr-toggle={(event) => setIsDeductionsOpen(Boolean(event.detail?.open))}
+                data-testid="panel-deductions"
+              >
+                <DeductionsSection
+                  fiscalParameters={parameters}
+                  draft={deductions.draft}
+                  resolved={deductions.resolved}
+                  comparison={comparison}
+                  onChangeRegimeSelection={deductions.setRegimeSelection}
+                  onChangeHousingType={deductions.setHousingType}
+                  onUpdateField={deductions.updateField}
+                  onRevertFieldRate={deductions.revertFieldRateToBcv}
+                />
+              </cr-accordion-item>
+
+              <cr-accordion-item
+                id="seccion-rebajas"
+                tabIndex={-1}
+                heading={`Cargas familiares y retenciones · ${rebatesSummary}`}
+                open={isRebatesOpen}
+                oncr-toggle={(event) => setIsRebatesOpen(Boolean(event.detail?.open))}
+                data-testid="panel-rebates"
+              >
+                <RebatesAndCreditsSection
+                  fiscalParameters={parameters}
+                  annualNetEnrichmentBs={income.summary.totalIncomeBs}
+                  globalReferenceRateBs={income.summary.globalReferenceRateBs}
+                  draft={adjustments.draft}
+                  resolved={adjustments.resolved}
+                  onChangeDependentCount={adjustments.setDependentCountDraft}
+                  onIncrementDependents={adjustments.incrementDependents}
+                  onDecrementDependents={adjustments.decrementDependents}
+                  onUpdateCreditField={adjustments.updateCreditField}
+                  onRevertCreditFieldRate={adjustments.revertCreditFieldRate}
+                  onToggleGrossIncomeOverride={adjustments.setGrossIncomeOverrideEnabled}
+                  onUpdateGrossIncomeOverride={adjustments.updateGrossIncomeOverride}
+                  onRevertGrossIncomeOverrideRate={adjustments.revertGrossIncomeOverrideRate}
+                />
+              </cr-accordion-item>
+
+              {hasResultToDisplay ? (
+                <cr-accordion-item
+                  id="desglose-calculo"
+                  tabIndex={-1}
+                  heading={`Cómo se calcula y Tarifa N° 1 · ${breakdownSummary}`}
+                  open={isBreakdownOpen}
+                  oncr-toggle={(event) => setIsBreakdownOpen(Boolean(event.detail?.open))}
+                  data-testid="panel-breakdown"
+                >
+                  <TaxBreakdownSection
+                    result={comparison.activeResult}
+                    fiscalParameters={parameters}
+                  />
+                </cr-accordion-item>
+              ) : null}
+            </cr-accordion>
           </div>
-
-          <TaxBreakdownSection result={comparison.activeResult} fiscalParameters={parameters} />
         </div>
       </main>
       <PrintableTaxReport

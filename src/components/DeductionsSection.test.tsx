@@ -101,7 +101,7 @@ describe('DeductionsSection', () => {
   it('displays documentation reminder for Art. 59 invoices vs. Art. 60 single deduction', () => {
     const { container } = render(<Harness />);
 
-    expect(screen.getByText('Desgravámenes (Art. 59 y 60)')).toBeInTheDocument();
+    expect(screen.getByText('Gastos deducibles del año')).toBeInTheDocument();
     const docAlert = Array.from(container.querySelectorAll<CrAlertEl>('cr-alert')).find((el) =>
       (el.heading ?? el.getAttribute('heading') ?? '').includes('Respaldo documental'),
     );
@@ -199,7 +199,7 @@ describe('DeductionsSection', () => {
 
     const educationCurrency = Array.from(
       container.querySelectorAll<CrSegmentedEl>('cr-segmented-control'),
-    ).find((el) => el.label === 'Moneda para Institutos docentes en Venezuela');
+    ).find((el) => el.label === 'Moneda para Educación en Venezuela');
     expect(educationCurrency).toBeDefined();
     act(() => {
       educationCurrency?.dispatchEvent(

@@ -47,10 +47,7 @@
             return;
           }
         } catch {}
-        const prefersLight =
-          typeof window.matchMedia === 'function' &&
-          window.matchMedia('(prefers-color-scheme: light)').matches;
-        document.documentElement.dataset.theme = prefersLight ? 'light' : 'dark';
+        document.documentElement.dataset.theme = 'light';
       })();
     </script>
   </head>

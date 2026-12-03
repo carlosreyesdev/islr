@@ -1,107 +1,99 @@
 import '@carlosreyesdev/ui/alert';
 import '@carlosreyesdev/ui/badge';
+import '@carlosreyesdev/ui/button';
 import '@carlosreyesdev/ui/card';
-import '@carlosreyesdev/ui/heading';
-import '@carlosreyesdev/ui/link';
+import '@carlosreyesdev/ui/divider';
 import '@carlosreyesdev/ui/text';
 import type { IslrCalculationResult } from '../domain/islr';
 import type { DeductionComparisonResult } from '../domain/itemized-deductions';
-import { formatBs, formatPercent, formatRate, formatUsd, formatUt } from '../domain/numeric';
+import { formatBs, formatPercent, formatUsd, formatUt } from '../domain/numeric';
 import styles from './TaxResultSummaryCard.module.css';
 
 export interface TaxResultSummaryCardProps {
   result: IslrCalculationResult;
   comparison?: DeductionComparisonResult;
+  onNavigateToBreakdown?: () => void;
+  onOpenSaveDialog?: () => void;
+  onOpenShareDialog?: () => void;
+  onCopySummary?: () => void;
 }
 
-function formatSubtractionBs(value: number): string {
-  return value > 0 ? `− ${formatBs(value)}` : formatBs(0);
+function formatSubtractionBs(amountBs: number): string {
+  if (amountBs <= 0) {
+    return formatBs(0);
+  }
+  return `−${formatBs(amountBs)}`;
 }
 
-function getFilingAlertContent(result: IslrCalculationResult): {
-  variant: 'info' | 'warning';
-  heading: string;
-  body: string;
+function getFilingMessage(result: IslrCalculationResult): {
+  mandatory: boolean;
+  badgeText: string;
+  explanation: string;
 } {
-  const { filingObligation, taxCreditBs } = result;
+  const { filingObligation } = result;
   const netUt = formatUt(filingObligation.annualNetEnrichmentUt, { maxDecimals: 2 });
   const grossUt = formatUt(filingObligation.annualGrossIncomeUt, { maxDecimals: 2 });
-  const netThreshold = formatUt(filingObligation.netThresholdUt, { maxDecimals: 2 });
-  const grossThreshold = formatUt(filingObligation.grossThresholdUt, { maxDecimals: 2 });
+  const netThreshold = formatUt(filingObligation.netThresholdUt, { maxDecimals: 0 });
+  const grossThreshold = formatUt(filingObligation.grossThresholdUt, { maxDecimals: 0 });
 
   if (!filingObligation.isMandatory) {
     const creditSuffix =
-      taxCreditBs > 0
-        ? ' No obstante, puedes declarar para dejar constancia de tu saldo a favor.'
-        : '';
-
-    if (filingObligation.reason === 'no-income') {
-      return {
-        variant: 'info',
-        heading: 'Por debajo del umbral obligatorio de declaración',
-        body: `Con 0 UT registradas, estás por debajo del umbral legal obligatorio (más de ${netThreshold} de enriquecimiento neto o más de ${grossThreshold} de ingresos brutos).${creditSuffix}`,
-      };
-    }
+      result.outcome === 'tax-credit' ? ' Puedes declarar para registrar tu saldo a favor.' : '';
 
     return {
-      variant: 'info',
-      heading: 'Por debajo del umbral obligatorio de declaración',
-      body: `Con ${netUt} de enriquecimiento neto y ${grossUt} de ingresos brutos, no superas el umbral legal para declarar (más de ${netThreshold} netos o más de ${grossThreshold} brutos).${creditSuffix}`,
-    };
-  }
-
-  if (filingObligation.reason === 'mandatory-both') {
-    return {
-      variant: 'warning',
-      heading: 'Obligado a declarar ISLR',
-      body: `Superas los umbrales legales del Art. 77: enriquecimiento neto (${netUt} > ${netThreshold}) e ingresos brutos (${grossUt} > ${grossThreshold}).`,
+      mandatory: false,
+      badgeText: 'No obligado a declarar',
+      explanation: `Por debajo del umbral legal (más de ${netThreshold} netos o ${grossThreshold} brutos).${creditSuffix}`,
     };
   }
 
   if (filingObligation.reason === 'mandatory-gross') {
     return {
-      variant: 'warning',
-      heading: 'Obligado a declarar ISLR',
-      body: `Aunque tu enriquecimiento neto (${netUt}) no supera ${netThreshold}, tus ingresos brutos anuales (${grossUt}) superan el umbral de ${grossThreshold} (Art. 77).`,
+      mandatory: true,
+      badgeText: 'Obligado a declarar',
+      explanation: `Tus ingresos brutos (${grossUt}) superan el umbral legal de ${grossThreshold} (Art. 77).`,
     };
   }
 
   return {
-    variant: 'warning',
-    heading: 'Obligado a declarar ISLR',
-    body: `Tu enriquecimiento neto anual (${netUt}) supera el umbral legal de ${netThreshold} establecido en el Art. 77.`,
+    mandatory: true,
+    badgeText: 'Obligado a declarar',
+    explanation: `Tu ingreso anual (${netUt}) supera el umbral legal de ${netThreshold} (Art. 77).`,
   };
 }
 
-function getZeroOutcomeNote(result: IslrCalculationResult): string {
+function getOutcomeNote(result: IslrCalculationResult): string | null {
+  if (result.outcome === 'tax-credit') {
+    return 'Tus retenciones, anticipos y créditos superan el impuesto del ejercicio; la diferencia queda a tu favor.';
+  }
+  if (result.outcome !== 'zero') {
+    return null;
+  }
   if (result.annualNetEnrichmentBs === 0) {
-    return 'Ingresa tus montos del ejercicio para calcular el resultado de ISLR en tiempo real.';
+    return 'Escribe tu ingreso anual para estimar el impuesto en tiempo real.';
   }
   if (result.creditsCoveredTax) {
-    return 'El impuesto del ejercicio fue cubierto en su totalidad por tus retenciones, anticipos y créditos fiscales.';
+    return 'El impuesto del ejercicio quedó cubierto por tus retenciones, anticipos y créditos fiscales.';
   }
   if (result.taxableEnrichmentUt === 0) {
-    return 'El desgravamen cubre por completo tu enriquecimiento neto anual (enriquecimiento neto gravable: 0 UT).';
+    return 'El desgravamen cubre por completo tu ingreso anual (base gravable: 0 UT).';
   }
   if (result.unusedRebatesUt > 0) {
-    return `Tus rebajas cubren el impuesto según tarifa. El excedente no utilizado (${formatUt(result.unusedRebatesUt, { maxDecimals: 2 })}) no genera saldo a favor.`;
+    return `Tus rebajas cubren el impuesto según tarifa. El excedente (${formatUt(result.unusedRebatesUt, { maxDecimals: 2 })}) no genera saldo a favor.`;
   }
-  return 'Tus rebajas cubren exactamente el impuesto según tarifa (Bs. 0,00 a pagar).';
+  return 'Tus rebajas cubren exactamente el impuesto según tarifa.';
 }
 
-export function TaxResultSummaryCard({ result, comparison }: TaxResultSummaryCardProps) {
-  const filingAlert = getFilingAlertContent(result);
-
-  const regimeModeLabel = comparison
-    ? comparison.regimeSelection === 'auto'
-      ? 'Automático'
-      : 'Manual'
-    : null;
-
-  const regimeBadgeText =
-    result.deductionRegime === 'single'
-      ? `Desgravamen único (${formatUt(result.configuredDeductionUt, { maxDecimals: 2 })})`
-      : `Desgravamen detallado (${formatUt(result.configuredDeductionUt, { maxDecimals: 2 })})`;
+export function TaxResultSummaryCard({
+  result,
+  comparison,
+  onNavigateToBreakdown,
+  onOpenSaveDialog,
+  onOpenShareDialog,
+  onCopySummary,
+}: TaxResultSummaryCardProps) {
+  const filing = getFilingMessage(result);
+  const outcomeNote = getOutcomeNote(result);
 
   const showItemizedSavingsCallout =
     Boolean(comparison) &&
@@ -111,20 +103,6 @@ export function TaxResultSummaryCard({ result, comparison }: TaxResultSummaryCar
     !comparison?.isSuboptimalManualSelection;
 
   const showSuboptimalManualCallout = Boolean(comparison?.isSuboptimalManualSelection);
-
-  const heroClassName =
-    result.outcome === 'tax-payable'
-      ? `${styles.heroBlock} ${styles.heroPayable}`
-      : result.outcome === 'tax-credit'
-        ? `${styles.heroBlock} ${styles.heroCredit}`
-        : `${styles.heroBlock} ${styles.heroZero}`;
-
-  const primaryAmountClassName =
-    result.outcome === 'tax-payable'
-      ? `${styles.heroPrimaryFigure} ${styles.heroPrimaryPayable}`
-      : result.outcome === 'tax-credit'
-        ? `${styles.heroPrimaryFigure} ${styles.heroPrimaryCredit}`
-        : styles.heroPrimaryFigure;
 
   const heroLabel =
     result.outcome === 'tax-payable'
@@ -160,6 +138,13 @@ export function TaxResultSummaryCard({ result, comparison }: TaxResultSummaryCar
           ? formatUsd(0)
           : '—';
 
+  const primaryFigureClass =
+    result.outcome === 'tax-payable'
+      ? `${styles.heroFigure} ${styles.figurePayable}`
+      : result.outcome === 'tax-credit'
+        ? `${styles.heroFigure} ${styles.figureCredit}`
+        : styles.heroFigure;
+
   const rebateDetailText =
     result.dependentCount === 0
       ? 'Personal'
@@ -167,237 +152,240 @@ export function TaxResultSummaryCard({ result, comparison }: TaxResultSummaryCar
         ? 'Personal + 1 carga'
         : `Personal + ${result.dependentCount} cargas`;
 
-  const focalFrameClass =
-    result.outcome === 'tax-payable'
-      ? `${styles.focalFrame} ${styles.focalFramePayable}`
-      : `${styles.focalFrame} ${styles.focalFrameAccent}`;
+  const hasQuickActions = Boolean(onOpenSaveDialog || onOpenShareDialog || onCopySummary);
 
   return (
-    <aside className={styles.aside} aria-label="Resumen del cálculo de ISLR">
-      <div className={focalFrameClass}>
-        <cr-card variant="elevated" padding="sm">
-          <div slot="header" className={styles.headerRow}>
-            <cr-heading level={2} size="md">
-              Resultado estimado ISLR
-            </cr-heading>
-            <div className={styles.headerBadges}>
-              {regimeModeLabel ? (
-                <cr-badge
-                  variant={comparison?.regimeSelection === 'auto' ? 'mint' : 'violet'}
-                  size="sm"
-                >
-                  {regimeModeLabel}
-                </cr-badge>
-              ) : null}
-              <cr-badge variant="outline" size="sm">
-                {regimeBadgeText}
+    <section
+      aria-label="Resumen del cálculo de ISLR"
+      data-outcome={result.outcome}
+      data-testid="tax-result-summary-card"
+    >
+      <cr-card variant="elevated" padding="md">
+        <div slot="header" className={styles.headerRow}>
+          <cr-text as="span" size="sm" weight="medium" tone="secondary">
+            {heroLabel}
+          </cr-text>
+
+          <div className={styles.badgesRow}>
+            {result.outcome === 'tax-credit' ? (
+              <cr-badge variant="mint" size="sm" dot>
+                Crédito fiscal
               </cr-badge>
+            ) : null}
+            <cr-badge
+              variant={filing.mandatory ? 'warning' : 'outline'}
+              size="sm"
+              dot={filing.mandatory}
+              data-testid="filing-status-badge"
+            >
+              {filing.badgeText}
+            </cr-badge>
+          </div>
+        </div>
+
+        <div className={styles.bodyStack}>
+          <div className={styles.heroStack}>
+            <div className={primaryFigureClass} data-testid="result-primary-bs">
+              {heroPrimaryBs}
+            </div>
+
+            <div className={styles.metricsLine}>
+              <cr-text as="span" size="sm" weight="medium" mono>
+                {heroSecondaryUt}
+              </cr-text>
+              <span className={styles.metricItem}>
+                <cr-text as="span" size="xs" tone="muted">
+                  Ref.
+                </cr-text>
+                <cr-text as="span" size="sm" weight="medium" mono>
+                  {heroSecondaryUsd}
+                </cr-text>
+              </span>
+              {result.fiscalYearTaxUt > 0 ? (
+                <span className={styles.metricItem}>
+                  <cr-text as="span" size="xs" tone="muted">
+                    Tasa efectiva
+                  </cr-text>
+                  <cr-text as="span" size="sm" weight="medium" mono>
+                    {formatPercent(result.effectiveRatePercent, 2)}
+                  </cr-text>
+                </span>
+              ) : null}
             </div>
           </div>
 
-          <div className={styles.bodyStack}>
-            {/* Art. 77 Mandatory Filing Status */}
-            <cr-alert variant={filingAlert.variant} live="off" heading={filingAlert.heading}>
-              {filingAlert.body}
+          <cr-alert
+            variant={filing.mandatory ? 'warning' : 'info'}
+            live="off"
+            data-testid="filing-status-explanation"
+          >
+            {filing.explanation}
+          </cr-alert>
+
+          {outcomeNote ? (
+            <cr-text as="p" size="xs" tone="muted">
+              {outcomeNote}
+            </cr-text>
+          ) : null}
+
+          {showItemizedSavingsCallout && comparison ? (
+            <cr-alert variant="success" live="off" data-testid="summary-savings-callout">
+              Ahorro con gastos deducibles: <strong>{formatBs(comparison.savingsBs)}</strong> (
+              {formatUt(comparison.savingsUt, { maxDecimals: 2 })})
             </cr-alert>
+          ) : null}
 
-            {/* Compact Regime Comparison Callouts */}
-            {showItemizedSavingsCallout && comparison ? (
-              <div className={styles.savingsCallout} data-testid="summary-savings-callout">
-                <span className={styles.calloutLabel}>Ahorro con desgravamen detallado</span>
-                <span className={styles.calloutValue}>
-                  {formatBs(comparison.savingsBs)} ·{' '}
-                  {formatUt(comparison.savingsUt, { maxDecimals: 2 })}
-                  {comparison.savingsUsd !== null ? ` · ${formatUsd(comparison.savingsUsd)}` : ''}
+          {showSuboptimalManualCallout && comparison ? (
+            <cr-alert variant="warning" live="off" data-testid="summary-suboptimal-callout">
+              Régimen manual seleccionado:{' '}
+              <strong>+{formatBs(comparison.manualSelectionPenaltyBs)}</strong> frente al óptimo
+            </cr-alert>
+          ) : null}
+
+          <cr-divider />
+
+          <dl className={styles.summaryList} aria-label="Resumen del cálculo">
+            <div className={styles.summaryRow}>
+              <dt className={styles.summaryTerm}>
+                <cr-text as="span" size="xs" tone="secondary">
+                  Ingreso anual
+                </cr-text>
+              </dt>
+              <dd className={styles.summaryValues}>
+                <cr-text as="span" size="xs" weight="medium" mono>
+                  {formatBs(result.annualNetEnrichmentBs)}
+                </cr-text>
+                <span className={styles.valueUt}>
+                  <cr-text as="span" size="xs" tone="muted" mono>
+                    {formatUt(result.annualNetEnrichmentUt, { maxDecimals: 2 })}
+                  </cr-text>
                 </span>
-              </div>
-            ) : null}
+              </dd>
+            </div>
 
-            {showSuboptimalManualCallout && comparison ? (
-              <div className={styles.suboptimalCallout} data-testid="summary-suboptimal-callout">
-                <span className={styles.calloutLabel}>Selección manual</span>
-                <span className={styles.calloutValueWarning}>
-                  +{formatBs(comparison.manualSelectionPenaltyBs)} sobre el régimen óptimo
+            <div className={styles.summaryRow}>
+              <dt className={styles.summaryTerm}>
+                <cr-text as="span" size="xs" tone="secondary">
+                  {result.deductionRegime === 'single'
+                    ? 'Desgravamen único'
+                    : 'Gastos deducibles (detallado)'}
+                </cr-text>
+              </dt>
+              <dd className={styles.summaryValues}>
+                <cr-text as="span" size="xs" tone="secondary" mono>
+                  {formatSubtractionBs(result.appliedDeductionBs)}
+                </cr-text>
+                <span className={styles.valueUt}>
+                  <cr-text as="span" size="xs" tone="muted" mono>
+                    {formatUt(result.appliedDeductionUt, { maxDecimals: 2 })}
+                  </cr-text>
                 </span>
-              </div>
-            ) : null}
+              </dd>
+            </div>
 
-            {/* Hero Final Outcome */}
-            <div className={heroClassName} data-outcome={result.outcome}>
-              <div className={styles.heroTopRow}>
-                <span className={styles.heroLabel}>{heroLabel}</span>
-                {result.outcome === 'tax-payable' ? (
-                  <cr-badge variant="danger" size="sm" dot>
-                    Saldo a pagar
-                  </cr-badge>
-                ) : result.outcome === 'tax-credit' ? (
-                  <cr-badge variant="mint" size="sm" dot>
-                    Crédito fiscal
+            <div className={styles.summaryRow}>
+              <dt className={styles.summaryTerm}>
+                <cr-text as="span" size="xs" tone="secondary">
+                  Impuesto según Tarifa N° 1
+                </cr-text>
+                {result.matchedBracket ? (
+                  <cr-badge variant="violet" size="sm">
+                    Tramo {result.matchedBracket.id} ·{' '}
+                    {formatPercent(result.matchedBracket.ratePercent)}
                   </cr-badge>
                 ) : (
-                  <cr-badge variant="mint" size="sm" dot>
-                    Exento / Saldado
+                  <cr-badge variant="outline" size="sm">
+                    Exento
                   </cr-badge>
                 )}
-              </div>
-
-              <div className={primaryAmountClassName}>{heroPrimaryBs}</div>
-
-              <div className={styles.heroSecondaryRow}>
-                <div className={styles.heroMetricCell}>
-                  <span className={styles.heroMetricLabel}>Equivalente UT</span>
-                  <span className={styles.heroMetricValue}>{heroSecondaryUt}</span>
-                </div>
-                <div className={styles.heroMetricCell}>
-                  <span className={styles.heroMetricLabel}>Referencia USD</span>
-                  <span className={styles.heroMetricValue}>{heroSecondaryUsd}</span>
-                </div>
-              </div>
-
-              {result.outcome === 'tax-credit' ? (
-                <cr-text as="p" size="xs" tone="muted">
-                  Tus retenciones, anticipos y créditos superan el impuesto del ejercicio; el
-                  excedente queda como crédito fiscal / saldo a favor.
+              </dt>
+              <dd className={styles.summaryValues}>
+                <cr-text as="span" size="xs" weight="medium" mono>
+                  {formatBs(result.taxPerTariffBs)}
                 </cr-text>
-              ) : result.outcome === 'zero' ? (
-                <cr-text as="p" size="xs" tone="muted">
-                  {getZeroOutcomeNote(result)}
-                </cr-text>
+                <span className={styles.valueUt}>
+                  <cr-text as="span" size="xs" tone="muted" mono>
+                    {formatUt(result.taxPerTariffUt, { maxDecimals: 2 })}
+                  </cr-text>
+                </span>
+              </dd>
+            </div>
+
+            {result.taxPerTariffUt > 0 || result.dependentCount > 0 ? (
+              <div className={styles.summaryRow}>
+                <dt className={styles.summaryTerm}>
+                  <cr-text as="span" size="xs" tone="secondary">
+                    Rebajas ({rebateDetailText})
+                  </cr-text>
+                </dt>
+                <dd className={styles.summaryValues}>
+                  <cr-text as="span" size="xs" tone="secondary" mono>
+                    {formatSubtractionBs(result.appliedRebatesBs)}
+                  </cr-text>
+                  <span className={styles.valueUt}>
+                    <cr-text as="span" size="xs" tone="muted" mono>
+                      {formatUt(result.appliedRebatesUt, { maxDecimals: 2 })}
+                    </cr-text>
+                  </span>
+                </dd>
+              </div>
+            ) : null}
+
+            {result.totalCreditsBs > 0 ? (
+              <div className={styles.summaryRow}>
+                <dt className={styles.summaryTerm}>
+                  <cr-text as="span" size="xs" tone="secondary">
+                    Retenciones, anticipos y créditos
+                  </cr-text>
+                </dt>
+                <dd className={styles.summaryValues}>
+                  <cr-text as="span" size="xs" tone="secondary" mono>
+                    {formatSubtractionBs(result.totalCreditsBs)}
+                  </cr-text>
+                  <span className={styles.valueUt}>
+                    <cr-text as="span" size="xs" tone="muted" mono>
+                      {formatUt(result.totalCreditsUt, { maxDecimals: 2 })}
+                    </cr-text>
+                  </span>
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        </div>
+
+        {hasQuickActions || onNavigateToBreakdown ? (
+          <div slot="footer" className={styles.footerRow}>
+            <div className={styles.quickActions}>
+              {onOpenSaveDialog ? (
+                <cr-button variant="ghost" size="sm" oncr-click={onOpenSaveDialog}>
+                  Guardar
+                </cr-button>
+              ) : null}
+              {onOpenShareDialog ? (
+                <cr-button variant="ghost" size="sm" oncr-click={onOpenShareDialog}>
+                  Compartir
+                </cr-button>
+              ) : null}
+              {onCopySummary ? (
+                <cr-button variant="ghost" size="sm" oncr-click={onCopySummary}>
+                  Copiar
+                </cr-button>
               ) : null}
             </div>
 
-            {/* Compact Reactive Summary Lines */}
-            <dl className={styles.summaryList} aria-label="Desglose resumido del cálculo">
-              <div className={styles.summaryRow}>
-                <dt className={styles.summaryTerm}>Enriquecimiento neto anual</dt>
-                <dd className={styles.summaryValues}>
-                  <span className={styles.valueBs}>{formatBs(result.annualNetEnrichmentBs)}</span>
-                  <span className={styles.valueUt}>
-                    {formatUt(result.annualNetEnrichmentUt, { maxDecimals: 2 })}
-                  </span>
-                </dd>
-              </div>
-
-              <div className={styles.summaryRow}>
-                <dt className={styles.summaryTerm}>
-                  <span>
-                    Menos:{' '}
-                    {result.deductionRegime === 'single'
-                      ? 'Desgravamen único'
-                      : 'Desgravamen detallado'}
-                  </span>
-                </dt>
-                <dd className={styles.summaryValues}>
-                  <span className={`${styles.valueBs} ${styles.valueBsSubtraction}`}>
-                    {formatSubtractionBs(result.appliedDeductionBs)}
-                  </span>
-                  <span className={styles.valueUt}>
-                    {formatUt(result.appliedDeductionUt, { maxDecimals: 2 })}
-                  </span>
-                </dd>
-              </div>
-
-              <div className={styles.summaryRow}>
-                <dt className={styles.summaryTerm}>Enriquecimiento neto gravable</dt>
-                <dd className={styles.summaryValues}>
-                  <span className={styles.valueBs}>{formatBs(result.taxableEnrichmentBs)}</span>
-                  <span className={styles.valueUt}>
-                    {formatUt(result.taxableEnrichmentUt, { maxDecimals: 2 })}
-                  </span>
-                </dd>
-              </div>
-
-              <div className={styles.summaryRow}>
-                <dt className={styles.summaryTerm}>
-                  <span>Impuesto según Tarifa N° 1</span>
-                  <div className={styles.termMeta}>
-                    {result.matchedBracket ? (
-                      <cr-badge variant="violet" size="sm">
-                        Tramo {result.matchedBracket.id} ·{' '}
-                        {formatPercent(result.matchedBracket.ratePercent)}
-                      </cr-badge>
-                    ) : (
-                      <cr-badge variant="outline" size="sm">
-                        Sin impuesto
-                      </cr-badge>
-                    )}
-                  </div>
-                </dt>
-                <dd className={styles.summaryValues}>
-                  <span className={styles.valueBs}>{formatBs(result.taxPerTariffBs)}</span>
-                  <span className={styles.valueUt}>
-                    {formatUt(result.taxPerTariffUt, { maxDecimals: 2 })}
-                  </span>
-                </dd>
-              </div>
-
-              <div className={styles.summaryRow}>
-                <dt className={styles.summaryTerm}>
-                  <span>Menos: Rebajas ({rebateDetailText})</span>
-                  {result.unusedRebatesUt > 0 && result.taxPerTariffUt > 0 ? (
-                    <cr-text as="span" size="xs" tone="muted">
-                      Tope aplicado (de {formatUt(result.totalRebatesUt, { maxDecimals: 2 })})
-                    </cr-text>
-                  ) : null}
-                </dt>
-                <dd className={styles.summaryValues}>
-                  <span className={`${styles.valueBs} ${styles.valueBsSubtraction}`}>
-                    {formatSubtractionBs(result.appliedRebatesBs)}
-                  </span>
-                  <span className={styles.valueUt}>
-                    {formatUt(result.appliedRebatesUt, { maxDecimals: 2 })}
-                  </span>
-                </dd>
-              </div>
-
-              <div className={`${styles.summaryRow} ${styles.summaryRowHighlight}`}>
-                <dt className={`${styles.summaryTerm} ${styles.summaryTermStrong}`}>
-                  <span>Impuesto del ejercicio</span>
-                  {result.fiscalYearTaxUt > 0 ? (
-                    <cr-text as="span" size="xs" tone="muted">
-                      Tasa efectiva: {formatPercent(result.effectiveRatePercent, 2)}
-                    </cr-text>
-                  ) : null}
-                </dt>
-                <dd className={styles.summaryValues}>
-                  <span className={`${styles.valueBs} ${styles.valueBsStrong}`}>
-                    {formatBs(result.fiscalYearTaxBs)}
-                  </span>
-                  <span className={styles.valueUt}>
-                    {formatUt(result.fiscalYearTaxUt, { maxDecimals: 2 })}
-                  </span>
-                </dd>
-              </div>
-
-              <div className={styles.summaryRow}>
-                <dt className={styles.summaryTerm}>Menos: Retenciones, anticipos y créditos</dt>
-                <dd className={styles.summaryValues}>
-                  <span className={`${styles.valueBs} ${styles.valueBsSubtraction}`}>
-                    {formatSubtractionBs(result.totalCreditsBs)}
-                  </span>
-                  <span className={styles.valueUt}>
-                    {formatUt(result.totalCreditsUt, { maxDecimals: 2 })}
-                  </span>
-                </dd>
-              </div>
-            </dl>
-
-            <div className={styles.footnote}>
-              <div className={styles.quickJumpRow}>
-                <cr-link href="#desglose-calculo" variant="accent" underline="hover">
-                  Ver desglose paso a paso y Tarifa N° 1
-                </cr-link>
-              </div>
-              <cr-text as="p" size="xs" tone="muted">
-                Ejercicio {result.fiscalYear} · UT activa: {formatBs(result.utValueBs)}
-                {result.globalReferenceRateBs !== null
-                  ? ` · Referencia USD: ${formatRate(result.globalReferenceRateBs)}`
-                  : ' · Sin tasa USD de referencia'}
-              </cr-text>
-            </div>
+            {onNavigateToBreakdown ? (
+              <cr-button
+                variant="ghost"
+                size="sm"
+                oncr-click={onNavigateToBreakdown}
+                data-testid="result-breakdown-link"
+              >
+                Ver desglose completo
+              </cr-button>
+            ) : null}
           </div>
-        </cr-card>
-      </div>
-    </aside>
+        ) : null}
+      </cr-card>
+    </section>
   );
 }
