@@ -5,14 +5,19 @@
   "description": "Interactive Individual Annual Definitive ISLR Calculator for Venezuela (Tarifa N° 1)",
   "type": "module",
   "scripts": {
-    "build": "pnpm --filter @carlosreyesdev/islr-engine build",
+    "dev": "pnpm --filter @islr/web dev",
+    "preview": "pnpm --filter @islr/web preview",
+    "build": "pnpm run build:engine && pnpm run build:web",
     "build:engine": "pnpm --filter @carlosreyesdev/islr-engine build",
-    "typecheck": "pnpm --filter @carlosreyesdev/islr-engine typecheck",
+    "build:web": "pnpm --filter @islr/web build",
+    "typecheck": "pnpm run typecheck:engine && pnpm run typecheck:web",
     "typecheck:engine": "pnpm --filter @carlosreyesdev/islr-engine typecheck",
+    "typecheck:web": "pnpm --filter @islr/web typecheck",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "test": "pnpm --filter @carlosreyesdev/islr-engine test",
-    "test:engine": "pnpm --filter @carlosreyesdev/islr-engine test"
+    "test": "pnpm run test:engine && pnpm run test:web",
+    "test:engine": "pnpm --filter @carlosreyesdev/islr-engine test",
+    "test:web": "pnpm --filter @islr/web test"
   },
   "devEngines": {
     "packageManager": {

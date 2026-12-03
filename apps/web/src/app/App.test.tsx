@@ -1,0 +1,155 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createAgent } from '@ui-sdk/react/agent';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useCalculatorStore } from '../core/store';
+import { App } from './App';
+
+function renderApp() {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+      },
+    },
+  });
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <App />
+    </QueryClientProvider>,
+  );
+}
+
+describe('ISLR Calculator App (focused progressive disclosure)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useCalculatorStore.getState().resetDraft();
+    useCalculatorStore.setState({ scenarios: [], theme: 'light' });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL) => {
+        const url = String(input);
+        if (url.includes('bcv-rates-snapshot.json')) {
+          return new Response(
+            JSON.stringify({
+              updatedAt: '2026-03-06',
+              rates: [
+                { date: '2026-01-30', rateBs: 334.25 },
+                { date: '2026-03-06', rateBs: 372.45 },
+              ],
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response(
+          JSON.stringify({ promedio: 372.45, fechaActualizacion: '2026-03-06T18:00:00.000Z' }),
+          { status: 200 },
+        );
+      }),
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('starts focused on income and reveals result, customization, and breakdown progressively', async () => {
+    const user = userEvent.setup();
+    renderApp();
+
+    await waitFor(() => {
+      expect(screen.getAllByText(/372,45/).length).toBeGreaterThan(0);
+    });
+
+    expect(screen.queryByTestId('final-outcome-bs')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ver cómo se calculó/i })).not.toBeInTheDocument();
+
+    const incomeInput = screen.getByLabelText('Monto de ingreso anual');
+    await user.type(incomeInput, '1500');
+
+    await waitFor(() => {
+      expect(screen.getByTestId('final-outcome-bs')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('final-outcome-bs').textContent).not.toContain('0,00');
+    expect(screen.getByText('Declaración obligatoria')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Ver cómo se calculó/i }));
+    expect(
+      within(screen.getByRole('tabpanel')).getByText('Enriquecimiento neto gravable'),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Tarifa N° 1' }));
+    expect(within(screen.getByRole('tabpanel')).getByText('Sustraendo')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Personalizar y reducir impuesto/i }));
+    await user.click(screen.getByRole('tab', { name: 'Avanzado' }));
+
+    const grossSwitch = screen.getByRole('switch', {
+      name: 'Especificar ingresos brutos anuales distintos (Art. 77)',
+    });
+    grossSwitch.focus();
+    await user.keyboard(' ');
+    expect(grossSwitch).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByLabelText('Monto: Ingresos brutos anuales (Art. 77)')).toBeInTheDocument();
+  });
+
+  it('keeps every visible control named and allows agents to act through closed sections and confirm reset', async () => {
+    let approveDestructive = false;
+    const agent = createAgent({
+      allow: (step) => !step.confirm || approveDestructive,
+    });
+
+    renderApp();
+
+    await waitFor(() => {
+      expect(screen.getAllByText(/372,45/).length).toBeGreaterThan(0);
+    });
+
+    const components = agent
+      .snapshot()
+      .filter(
+        (entry) => !entry.offPage && entry.component !== 'more' && entry.component !== 'closed',
+      );
+
+    for (const entry of components) {
+      expect(entry.label, `${entry.component} ${entry.ref} has no accessible name`).toBeTruthy();
+    }
+
+    const labels = components.map((entry) => entry.label);
+    for (const expected of ['Monto de ingreso anual', 'Moneda del ingreso anual']) {
+      expect(labels, `${expected} is missing from agent snapshot`).toContain(expected);
+    }
+
+    const updateResult = await agent.act({
+      steps: [
+        { ref: 'Monto de ingreso anual', action: 'setValue', args: ['2000'] },
+        { ref: 'Régimen de desgravámenes', action: 'setValue', args: ['Único (Art. 60)'] },
+      ],
+    });
+    expect(updateResult.ok, updateResult.error?.message).toBe(true);
+    expect(useCalculatorStore.getState().draft.lumpSumIncome.amount).toBe('2000');
+    expect(useCalculatorStore.getState().draft.deductions.regimeSelection).toBe('single');
+
+    const resetSteps = {
+      steps: [
+        {
+          ref: 'Reiniciar calculadora',
+          action: 'press',
+          args: ['Sí, reiniciar todo'],
+        },
+      ],
+    };
+
+    const refused = await agent.act(resetSteps);
+    expect(refused.ok).toBe(false);
+    expect(useCalculatorStore.getState().draft.lumpSumIncome.amount).toBe('2000');
+
+    approveDestructive = true;
+    const confirmed = await agent.act(resetSteps);
+    expect(confirmed.ok, confirmed.error?.message).toBe(true);
+    expect(useCalculatorStore.getState().draft.lumpSumIncome.amount).toBe('');
+  });
+});
