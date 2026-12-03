@@ -44,9 +44,39 @@ body {
   top: var(--cr-space-4);
 }
 
+#seccion-ingresos,
+#seccion-desgravamenes,
+#seccion-rebajas,
+#desglose-calculo {
+  scroll-margin-top: var(--cr-space-5);
+}
+
 #main-content:focus:not(:focus-visible),
+#seccion-ingresos:focus:not(:focus-visible),
+#seccion-desgravamenes:focus:not(:focus-visible),
+#seccion-rebajas:focus:not(:focus-visible),
 #desglose-calculo:focus:not(:focus-visible) {
   outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --cr-duration-fast: 0ms;
+    --cr-duration-normal: 0ms;
+    --cr-duration-slow: 0ms;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+  }
 }
 
 @media (max-width: 1023px) {
@@ -54,6 +84,9 @@ body {
   cr-input,
   cr-button,
   input,
+  #seccion-ingresos,
+  #seccion-desgravamenes,
+  #seccion-rebajas,
   #desglose-calculo {
     scroll-margin-bottom: 6rem;
     scroll-margin-top: 1.5rem;

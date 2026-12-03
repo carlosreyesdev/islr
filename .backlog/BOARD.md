@@ -6,9 +6,9 @@
 ## Status Summary
 
 - **draft:** 0
-- **refined:** 1
+- **refined:** 0
 - **in-progress:** 0
-- **in-review:** 0
+- **in-review:** 1
 - **done:** 9
 - **blocked:** 0
 
@@ -18,16 +18,16 @@
 _None._
 
 ### Refined
-
-| ID | Title | Epic | Priority | Dependencies | File |
-| --- | --- | --- | --- | --- | --- |
-| US-010 | End-to-end UX/UI visual polish, information architecture, and form-heavy flow refinement | Quality & Modern Frontend Experience | high | US-009 | `.backlog/stories/US-010-ui-ux-polish-information-architecture-form-flows.md` |
+_None._
 
 ### In Progress
 _None._
 
 ### In Review
-_None._
+
+| ID | Title | Epic | Priority | Dependencies | File |
+| --- | --- | --- | --- | --- | --- |
+| US-010 | End-to-end UX/UI visual polish, information architecture, and form-heavy flow refinement | Quality & Modern Frontend Experience | high | US-009 | `.backlog/stories/US-010-ui-ux-polish-information-architecture-form-flows.md` |
 
 ### Done
 

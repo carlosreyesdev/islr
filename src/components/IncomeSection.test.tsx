@@ -118,29 +118,26 @@ describe('IncomeSection', () => {
     // Enter lump-sum Bs amount
     dispatchCrInput(container, 'lumpSumAmount', '43.000,00');
 
-    const stats = Array.from(
-      container.querySelectorAll<HTMLElement & { value?: string }>('cr-stat'),
-    );
-    expect(stats[0]?.value ?? stats[0]?.getAttribute('value')).toBe('Bs. 43.000,00');
-    expect(stats[1]?.value ?? stats[1]?.getAttribute('value')).toBe('1.000 UT');
-    expect(stats[2]?.value ?? stats[2]?.getAttribute('value')).toBe('USD 661,54');
+    expect(screen.getByTestId('income-total-bs')).toHaveTextContent('Bs. 43.000,00');
+    expect(screen.getByTestId('income-total-ut')).toHaveTextContent('1.000 UT');
+    expect(screen.getByTestId('income-total-usd')).toHaveTextContent('USD 661,54');
 
     // Switch lump-sum currency to USD -> shows BCV rate and badge
     dispatchCrSegmentChange(container, 'Moneda del monto anual', 'USD');
     dispatchCrInput(container, 'lumpSumAmount', '100');
     expect(screen.getAllByText(/BCV oficial · 17\/03\/2026/).length).toBeGreaterThanOrEqual(2);
-    expect(stats[0]?.value ?? stats[0]?.getAttribute('value')).toBe('Bs. 6.500,00');
+    expect(screen.getByTestId('income-total-bs')).toHaveTextContent('Bs. 6.500,00');
 
     // Override lump-sum rate manually -> shows Tasa manual badge and Revertir a BCV button
     dispatchCrInput(container, 'lumpSumRate', '70');
     expect(screen.getByText('Tasa manual')).toBeInTheDocument();
-    expect(stats[0]?.value ?? stats[0]?.getAttribute('value')).toBe('Bs. 7.000,00');
+    expect(screen.getByTestId('income-total-bs')).toHaveTextContent('Bs. 7.000,00');
 
     const revertButton = screen.getByText('Revertir a BCV');
     act(() => {
       revertButton.dispatchEvent(new CustomEvent('cr-click', { bubbles: true, composed: true }));
     });
-    expect(stats[0]?.value ?? stats[0]?.getAttribute('value')).toBe('Bs. 6.500,00');
+    expect(screen.getByTestId('income-total-bs')).toHaveTextContent('Bs. 6.500,00');
   });
 
   it('switches to Itemized mode, displays prior-business-day badge on weekends, and validates invalid inputs', () => {
@@ -158,7 +155,7 @@ describe('IncomeSection', () => {
     dispatchCrInput(container, 'entry-0-amount', '200');
 
     expect(screen.getByText('BCV día hábil anterior · 13/03/2026')).toBeInTheDocument();
-    expect(screen.getByText('Bs. 12.900,00')).toBeInTheDocument();
+    expect(screen.getByTestId('income-total-bs')).toHaveTextContent('Bs. 12.900,00');
 
     // Negative amount shows inline error without breaking totals
     const amountInput = dispatchCrInput(container, 'entry-0-amount', '-50');

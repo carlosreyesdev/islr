@@ -1,5 +1,4 @@
 import '@carlosreyesdev/ui/alert';
-import '@carlosreyesdev/ui/badge';
 import '@carlosreyesdev/ui/card';
 import '@carlosreyesdev/ui/divider';
 import '@carlosreyesdev/ui/heading';
@@ -79,12 +78,17 @@ export function RebatesAndCreditsSection({
   };
 
   return (
-    <section aria-labelledby="rebates-credits-heading">
-      <cr-card variant="outlined" padding="lg">
+    <section id="seccion-rebajas" tabIndex={-1} aria-labelledby="rebates-credits-heading">
+      <cr-card variant="outlined" padding="md">
         <div slot="header" className={styles.headerGroup}>
-          <cr-heading id="rebates-credits-heading" level={2} size="md">
-            Rebajas, retenciones y créditos
-          </cr-heading>
+          <div className={styles.headingLine}>
+            <span className={styles.stepPrefix} aria-hidden="true">
+              03
+            </span>
+            <cr-heading id="rebates-credits-heading" level={2} size="md">
+              Rebajas, retenciones y créditos
+            </cr-heading>
+          </div>
           <cr-text as="p" size="xs" tone="muted">
             Aplica rebajas personales y familiares (Art. 61) y descuenta retenciones, anticipos o
             saldos a favor previos.
@@ -101,9 +105,7 @@ export function RebatesAndCreditsSection({
                 </cr-heading>
                 <TaxTermHelp termId="carga-familiar" placement="bottom" align="start" />
               </div>
-              <cr-badge variant="outline" size="sm">
-                Art. 61 · Ley de ISLR
-              </cr-badge>
+              <span className={styles.legalRef}>Art. 61 · Ley de ISLR</span>
             </div>
 
             <div className={styles.personalRebateRow}>
@@ -118,71 +120,79 @@ export function RebatesAndCreditsSection({
               </span>
             </div>
 
-            <div className={styles.dependentsCard}>
+            <div className={styles.dependentsBlock}>
               <div className={styles.dependentsControlRow}>
                 <div className={styles.dependentsInputWrap}>
                   <cr-input
                     name="dependentCount"
-                    label="Cargas familiares elegibles"
+                    label="Cargas familiares"
                     type="text"
                     inputMode="numeric"
                     enterKeyHint="done"
                     autocomplete="off"
                     placeholder="0"
-                    hint="Cónyuge no separado de bienes, ascendientes o descendientes directos (0 a 50)."
                     value={draft.dependentCountDraft}
                     error={resolved.dependentCountError ?? ''}
                     oncr-input={(event) => onChangeDependentCount(readCrEventValue(event))}
                   />
                 </div>
 
-                <div className={styles.stepperGroup}>
-                  <cr-icon-button
-                    label="Reducir carga familiar"
-                    variant="outline"
-                    size="md"
-                    disabled={resolved.dependentCount <= MIN_DEPENDENTS}
-                    oncr-click={onDecrementDependents}
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="square"
-                      aria-hidden="true"
+                <div className={styles.stepperCol}>
+                  <span className={styles.stepperLabel} aria-hidden="true">
+                    Ajuste
+                  </span>
+                  <div className={styles.stepperGroup}>
+                    <cr-icon-button
+                      label="Reducir carga familiar"
+                      variant="outline"
+                      size="md"
+                      disabled={resolved.dependentCount <= MIN_DEPENDENTS}
+                      oncr-click={onDecrementDependents}
                     >
-                      <path d="M5 12h14" />
-                    </svg>
-                  </cr-icon-button>
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="square"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 12h14" />
+                      </svg>
+                    </cr-icon-button>
 
-                  <cr-icon-button
-                    label="Agregar carga familiar"
-                    variant="outline"
-                    size="md"
-                    disabled={resolved.dependentCount >= MAX_DEPENDENTS}
-                    oncr-click={onIncrementDependents}
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="square"
-                      aria-hidden="true"
+                    <cr-icon-button
+                      label="Agregar carga familiar"
+                      variant="outline"
+                      size="md"
+                      disabled={resolved.dependentCount >= MAX_DEPENDENTS}
+                      oncr-click={onIncrementDependents}
                     >
-                      <path d="M12 5v14" />
-                      <path d="M5 12h14" />
-                    </svg>
-                  </cr-icon-button>
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="square"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 5v14" />
+                        <path d="M5 12h14" />
+                      </svg>
+                    </cr-icon-button>
+                  </div>
                 </div>
               </div>
 
-              <div className={styles.dependentsSummaryBar}>
+              <cr-text as="p" size="xs" tone="muted">
+                Cónyuge no separado de bienes, ascendientes o descendientes directos (0 a 50).
+              </cr-text>
+
+              <div className={styles.dependentsSummaryBar} data-testid="dependents-summary-bar">
                 <span className={styles.monoMuted}>
                   Cargas: {resolved.dependentCount} × {formatUt(dependentRebateUt)} ={' '}
                   {formatUt(dependentRebateTotalUt)} ({formatBs(dependentRebateTotalBs)})
@@ -207,9 +217,7 @@ export function RebatesAndCreditsSection({
               <cr-heading level={3} size="sm">
                 Retenciones, anticipos y créditos fiscales
               </cr-heading>
-              <cr-badge variant="outline" size="sm">
-                DPN-R-25
-              </cr-badge>
+              <span className={styles.legalRef}>DPN-R-25</span>
             </div>
 
             <div className={styles.creditsList}>
@@ -264,9 +272,9 @@ export function RebatesAndCreditsSection({
               <cr-heading level={3} size="sm">
                 Umbral de ingresos brutos (opcional)
               </cr-heading>
-              <cr-badge variant="outline" size="sm">
+              <span className={styles.legalRef}>
                 Art. 77 · {formatUt(fiscalParameters.filingThresholdGrossUt)}
-              </cr-badge>
+              </span>
             </div>
 
             <div className={styles.switchRow}>
@@ -285,11 +293,11 @@ export function RebatesAndCreditsSection({
             </div>
 
             {draft.grossIncomeOverride.enabled && grossResolved ? (
-              <>
+              <div className={styles.grossOverrideWrap}>
                 <CurrencyAmountField
                   name="grossIncomeOverride"
                   label="Ingresos brutos anuales"
-                  hint="Aplica principalmente a trabajadores independientes con costos/gastos deducibles antes del enriquecimiento neto."
+                  hint="Aplica principalmente a trabajadores independientes con costos o gastos deducibles antes del enriquecimiento neto."
                   draft={draft.grossIncomeOverride}
                   resolved={grossResolved}
                   globalReferenceRateBs={globalReferenceRateBs}
@@ -304,7 +312,7 @@ export function RebatesAndCreditsSection({
                     ingresos brutos corresponden a tus ingresos totales antes de costos y gastos.
                   </cr-alert>
                 ) : null}
-              </>
+              </div>
             ) : null}
           </div>
         </div>

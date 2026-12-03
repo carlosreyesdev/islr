@@ -36,12 +36,17 @@ export function TaxBreakdownSection({ result, fiscalParameters }: TaxBreakdownSe
       aria-labelledby="tax-breakdown-heading"
       data-testid="tax-breakdown-section"
     >
-      <cr-card variant="outlined" padding="lg">
+      <cr-card variant="outlined" padding="md">
         <div slot="header" className={styles.headerRow}>
           <div className={styles.headerCopy}>
-            <cr-heading id="tax-breakdown-heading" level={2} size="md">
-              Desglose del cálculo y Tarifa N° 1
-            </cr-heading>
+            <div className={styles.headingLine}>
+              <span className={styles.stepPrefix} aria-hidden="true">
+                04
+              </span>
+              <cr-heading id="tax-breakdown-heading" level={2} size="md">
+                Desglose del cálculo y Tarifa N° 1
+              </cr-heading>
+            </div>
             <cr-text as="p" size="xs" tone="muted">
               Revisa cada paso aritmético, compara tu tasa efectiva frente a tu tasa marginal y
               verifica tu tramo en la escala progresiva del Art. 50.

@@ -1,7 +1,6 @@
 import '@carlosreyesdev/ui/alert';
 import '@carlosreyesdev/ui/badge';
 import '@carlosreyesdev/ui/card';
-import '@carlosreyesdev/ui/divider';
 import '@carlosreyesdev/ui/heading';
 import '@carlosreyesdev/ui/link';
 import '@carlosreyesdev/ui/text';
@@ -168,232 +167,237 @@ export function TaxResultSummaryCard({ result, comparison }: TaxResultSummaryCar
         ? 'Personal + 1 carga'
         : `Personal + ${result.dependentCount} cargas`;
 
+  const focalFrameClass =
+    result.outcome === 'tax-payable'
+      ? `${styles.focalFrame} ${styles.focalFramePayable}`
+      : `${styles.focalFrame} ${styles.focalFrameAccent}`;
+
   return (
     <aside className={styles.aside} aria-label="Resumen del cálculo de ISLR">
-      <cr-card variant="elevated" padding="lg">
-        <div slot="header" className={styles.headerRow}>
-          <cr-heading level={2} size="md">
-            Resultado estimado ISLR
-          </cr-heading>
-          <div className={styles.headerBadges}>
-            {regimeModeLabel ? (
-              <cr-badge
-                variant={comparison?.regimeSelection === 'auto' ? 'mint' : 'violet'}
-                size="sm"
-              >
-                {regimeModeLabel}
+      <div className={focalFrameClass}>
+        <cr-card variant="elevated" padding="sm">
+          <div slot="header" className={styles.headerRow}>
+            <cr-heading level={2} size="md">
+              Resultado estimado ISLR
+            </cr-heading>
+            <div className={styles.headerBadges}>
+              {regimeModeLabel ? (
+                <cr-badge
+                  variant={comparison?.regimeSelection === 'auto' ? 'mint' : 'violet'}
+                  size="sm"
+                >
+                  {regimeModeLabel}
+                </cr-badge>
+              ) : null}
+              <cr-badge variant="outline" size="sm">
+                {regimeBadgeText}
               </cr-badge>
-            ) : null}
-            <cr-badge variant="outline" size="sm">
-              {regimeBadgeText}
-            </cr-badge>
-          </div>
-        </div>
-
-        <div className={styles.bodyStack}>
-          {/* Art. 77 Mandatory Filing Status */}
-          <cr-alert variant={filingAlert.variant} live="off" heading={filingAlert.heading}>
-            {filingAlert.body}
-          </cr-alert>
-
-          {/* Compact Regime Comparison Callouts */}
-          {showItemizedSavingsCallout && comparison ? (
-            <div className={styles.savingsCallout} data-testid="summary-savings-callout">
-              <span className={styles.calloutLabel}>Ahorro con desgravamen detallado</span>
-              <span className={styles.calloutValue}>
-                {formatBs(comparison.savingsBs)} ·{' '}
-                {formatUt(comparison.savingsUt, { maxDecimals: 2 })}
-                {comparison.savingsUsd !== null ? ` · ${formatUsd(comparison.savingsUsd)}` : ''}
-              </span>
             </div>
-          ) : null}
-
-          {showSuboptimalManualCallout && comparison ? (
-            <div className={styles.suboptimalCallout} data-testid="summary-suboptimal-callout">
-              <span className={styles.calloutLabel}>Selección manual</span>
-              <span className={styles.calloutValueWarning}>
-                +{formatBs(comparison.manualSelectionPenaltyBs)} sobre el régimen óptimo
-              </span>
-            </div>
-          ) : null}
-
-          {/* Hero Final Outcome */}
-          <div className={heroClassName} data-outcome={result.outcome}>
-            <div className={styles.heroTopRow}>
-              <span className={styles.heroLabel}>{heroLabel}</span>
-              {result.outcome === 'tax-payable' ? (
-                <cr-badge variant="danger" size="sm" dot>
-                  Saldo a pagar
-                </cr-badge>
-              ) : result.outcome === 'tax-credit' ? (
-                <cr-badge variant="mint" size="sm" dot>
-                  Crédito fiscal
-                </cr-badge>
-              ) : (
-                <cr-badge variant="mint" size="sm" dot>
-                  Exento / Saldado
-                </cr-badge>
-              )}
-            </div>
-
-            <div className={primaryAmountClassName}>{heroPrimaryBs}</div>
-
-            <div className={styles.heroSecondaryRow}>
-              <div className={styles.heroMetricCell}>
-                <span className={styles.heroMetricLabel}>Equivalente UT</span>
-                <span className={styles.heroMetricValue}>{heroSecondaryUt}</span>
-              </div>
-              <div className={styles.heroMetricCell}>
-                <span className={styles.heroMetricLabel}>Referencia USD</span>
-                <span className={styles.heroMetricValue}>{heroSecondaryUsd}</span>
-              </div>
-            </div>
-
-            {result.outcome === 'tax-credit' ? (
-              <cr-text as="p" size="xs" tone="muted">
-                Tus retenciones, anticipos y créditos superan el impuesto del ejercicio; el
-                excedente queda como crédito fiscal / saldo a favor.
-              </cr-text>
-            ) : result.outcome === 'zero' ? (
-              <cr-text as="p" size="xs" tone="muted">
-                {getZeroOutcomeNote(result)}
-              </cr-text>
-            ) : null}
           </div>
 
-          <cr-divider />
+          <div className={styles.bodyStack}>
+            {/* Art. 77 Mandatory Filing Status */}
+            <cr-alert variant={filingAlert.variant} live="off" heading={filingAlert.heading}>
+              {filingAlert.body}
+            </cr-alert>
 
-          {/* Compact Reactive Summary Lines */}
-          <dl className={styles.summaryList} aria-label="Desglose resumido del cálculo">
-            <div className={styles.summaryRow}>
-              <dt className={styles.summaryTerm}>Enriquecimiento neto anual</dt>
-              <dd className={styles.summaryValues}>
-                <span className={styles.valueBs}>{formatBs(result.annualNetEnrichmentBs)}</span>
-                <span className={styles.valueUt}>
-                  {formatUt(result.annualNetEnrichmentUt, { maxDecimals: 2 })}
+            {/* Compact Regime Comparison Callouts */}
+            {showItemizedSavingsCallout && comparison ? (
+              <div className={styles.savingsCallout} data-testid="summary-savings-callout">
+                <span className={styles.calloutLabel}>Ahorro con desgravamen detallado</span>
+                <span className={styles.calloutValue}>
+                  {formatBs(comparison.savingsBs)} ·{' '}
+                  {formatUt(comparison.savingsUt, { maxDecimals: 2 })}
+                  {comparison.savingsUsd !== null ? ` · ${formatUsd(comparison.savingsUsd)}` : ''}
                 </span>
-              </dd>
-            </div>
+              </div>
+            ) : null}
 
-            <div className={styles.summaryRow}>
-              <dt className={styles.summaryTerm}>
-                <span>
-                  Menos:{' '}
-                  {result.deductionRegime === 'single'
-                    ? 'Desgravamen único'
-                    : 'Desgravamen detallado'}
+            {showSuboptimalManualCallout && comparison ? (
+              <div className={styles.suboptimalCallout} data-testid="summary-suboptimal-callout">
+                <span className={styles.calloutLabel}>Selección manual</span>
+                <span className={styles.calloutValueWarning}>
+                  +{formatBs(comparison.manualSelectionPenaltyBs)} sobre el régimen óptimo
                 </span>
-              </dt>
-              <dd className={styles.summaryValues}>
-                <span className={`${styles.valueBs} ${styles.valueBsSubtraction}`}>
-                  {formatSubtractionBs(result.appliedDeductionBs)}
-                </span>
-                <span className={styles.valueUt}>
-                  {formatUt(result.appliedDeductionUt, { maxDecimals: 2 })}
-                </span>
-              </dd>
-            </div>
+              </div>
+            ) : null}
 
-            <div className={styles.summaryRow}>
-              <dt className={styles.summaryTerm}>Enriquecimiento neto gravable</dt>
-              <dd className={styles.summaryValues}>
-                <span className={styles.valueBs}>{formatBs(result.taxableEnrichmentBs)}</span>
-                <span className={styles.valueUt}>
-                  {formatUt(result.taxableEnrichmentUt, { maxDecimals: 2 })}
-                </span>
-              </dd>
-            </div>
+            {/* Hero Final Outcome */}
+            <div className={heroClassName} data-outcome={result.outcome}>
+              <div className={styles.heroTopRow}>
+                <span className={styles.heroLabel}>{heroLabel}</span>
+                {result.outcome === 'tax-payable' ? (
+                  <cr-badge variant="danger" size="sm" dot>
+                    Saldo a pagar
+                  </cr-badge>
+                ) : result.outcome === 'tax-credit' ? (
+                  <cr-badge variant="mint" size="sm" dot>
+                    Crédito fiscal
+                  </cr-badge>
+                ) : (
+                  <cr-badge variant="mint" size="sm" dot>
+                    Exento / Saldado
+                  </cr-badge>
+                )}
+              </div>
 
-            <div className={styles.summaryRow}>
-              <dt className={styles.summaryTerm}>
-                <span>Impuesto según Tarifa N° 1</span>
-                <div className={styles.termMeta}>
-                  {result.matchedBracket ? (
-                    <cr-badge variant="violet" size="sm">
-                      Tramo {result.matchedBracket.id} ·{' '}
-                      {formatPercent(result.matchedBracket.ratePercent)}
-                    </cr-badge>
-                  ) : (
-                    <cr-badge variant="outline" size="sm">
-                      Sin impuesto
-                    </cr-badge>
-                  )}
+              <div className={primaryAmountClassName}>{heroPrimaryBs}</div>
+
+              <div className={styles.heroSecondaryRow}>
+                <div className={styles.heroMetricCell}>
+                  <span className={styles.heroMetricLabel}>Equivalente UT</span>
+                  <span className={styles.heroMetricValue}>{heroSecondaryUt}</span>
                 </div>
-              </dt>
-              <dd className={styles.summaryValues}>
-                <span className={styles.valueBs}>{formatBs(result.taxPerTariffBs)}</span>
-                <span className={styles.valueUt}>
-                  {formatUt(result.taxPerTariffUt, { maxDecimals: 2 })}
-                </span>
-              </dd>
+                <div className={styles.heroMetricCell}>
+                  <span className={styles.heroMetricLabel}>Referencia USD</span>
+                  <span className={styles.heroMetricValue}>{heroSecondaryUsd}</span>
+                </div>
+              </div>
+
+              {result.outcome === 'tax-credit' ? (
+                <cr-text as="p" size="xs" tone="muted">
+                  Tus retenciones, anticipos y créditos superan el impuesto del ejercicio; el
+                  excedente queda como crédito fiscal / saldo a favor.
+                </cr-text>
+              ) : result.outcome === 'zero' ? (
+                <cr-text as="p" size="xs" tone="muted">
+                  {getZeroOutcomeNote(result)}
+                </cr-text>
+              ) : null}
             </div>
 
-            <div className={styles.summaryRow}>
-              <dt className={styles.summaryTerm}>
-                <span>Menos: Rebajas ({rebateDetailText})</span>
-                {result.unusedRebatesUt > 0 && result.taxPerTariffUt > 0 ? (
-                  <cr-text as="span" size="xs" tone="muted">
-                    Tope aplicado (de {formatUt(result.totalRebatesUt, { maxDecimals: 2 })})
-                  </cr-text>
-                ) : null}
-              </dt>
-              <dd className={styles.summaryValues}>
-                <span className={`${styles.valueBs} ${styles.valueBsSubtraction}`}>
-                  {formatSubtractionBs(result.appliedRebatesBs)}
-                </span>
-                <span className={styles.valueUt}>
-                  {formatUt(result.appliedRebatesUt, { maxDecimals: 2 })}
-                </span>
-              </dd>
-            </div>
+            {/* Compact Reactive Summary Lines */}
+            <dl className={styles.summaryList} aria-label="Desglose resumido del cálculo">
+              <div className={styles.summaryRow}>
+                <dt className={styles.summaryTerm}>Enriquecimiento neto anual</dt>
+                <dd className={styles.summaryValues}>
+                  <span className={styles.valueBs}>{formatBs(result.annualNetEnrichmentBs)}</span>
+                  <span className={styles.valueUt}>
+                    {formatUt(result.annualNetEnrichmentUt, { maxDecimals: 2 })}
+                  </span>
+                </dd>
+              </div>
 
-            <div className={`${styles.summaryRow} ${styles.summaryRowHighlight}`}>
-              <dt className={`${styles.summaryTerm} ${styles.summaryTermStrong}`}>
-                <span>Impuesto del ejercicio</span>
-                {result.fiscalYearTaxUt > 0 ? (
-                  <cr-text as="span" size="xs" tone="muted">
-                    Tasa efectiva: {formatPercent(result.effectiveRatePercent, 2)}
-                  </cr-text>
-                ) : null}
-              </dt>
-              <dd className={styles.summaryValues}>
-                <span className={`${styles.valueBs} ${styles.valueBsStrong}`}>
-                  {formatBs(result.fiscalYearTaxBs)}
-                </span>
-                <span className={styles.valueUt}>
-                  {formatUt(result.fiscalYearTaxUt, { maxDecimals: 2 })}
-                </span>
-              </dd>
-            </div>
+              <div className={styles.summaryRow}>
+                <dt className={styles.summaryTerm}>
+                  <span>
+                    Menos:{' '}
+                    {result.deductionRegime === 'single'
+                      ? 'Desgravamen único'
+                      : 'Desgravamen detallado'}
+                  </span>
+                </dt>
+                <dd className={styles.summaryValues}>
+                  <span className={`${styles.valueBs} ${styles.valueBsSubtraction}`}>
+                    {formatSubtractionBs(result.appliedDeductionBs)}
+                  </span>
+                  <span className={styles.valueUt}>
+                    {formatUt(result.appliedDeductionUt, { maxDecimals: 2 })}
+                  </span>
+                </dd>
+              </div>
 
-            <div className={styles.summaryRow}>
-              <dt className={styles.summaryTerm}>Menos: Retenciones, anticipos y créditos</dt>
-              <dd className={styles.summaryValues}>
-                <span className={`${styles.valueBs} ${styles.valueBsSubtraction}`}>
-                  {formatSubtractionBs(result.totalCreditsBs)}
-                </span>
-                <span className={styles.valueUt}>
-                  {formatUt(result.totalCreditsUt, { maxDecimals: 2 })}
-                </span>
-              </dd>
-            </div>
-          </dl>
+              <div className={styles.summaryRow}>
+                <dt className={styles.summaryTerm}>Enriquecimiento neto gravable</dt>
+                <dd className={styles.summaryValues}>
+                  <span className={styles.valueBs}>{formatBs(result.taxableEnrichmentBs)}</span>
+                  <span className={styles.valueUt}>
+                    {formatUt(result.taxableEnrichmentUt, { maxDecimals: 2 })}
+                  </span>
+                </dd>
+              </div>
 
-          <div className={styles.footnote}>
-            <div className={styles.quickJumpRow}>
-              <cr-link href="#desglose-calculo" variant="accent" underline="hover">
-                Ver desglose paso a paso y Tarifa N° 1
-              </cr-link>
+              <div className={styles.summaryRow}>
+                <dt className={styles.summaryTerm}>
+                  <span>Impuesto según Tarifa N° 1</span>
+                  <div className={styles.termMeta}>
+                    {result.matchedBracket ? (
+                      <cr-badge variant="violet" size="sm">
+                        Tramo {result.matchedBracket.id} ·{' '}
+                        {formatPercent(result.matchedBracket.ratePercent)}
+                      </cr-badge>
+                    ) : (
+                      <cr-badge variant="outline" size="sm">
+                        Sin impuesto
+                      </cr-badge>
+                    )}
+                  </div>
+                </dt>
+                <dd className={styles.summaryValues}>
+                  <span className={styles.valueBs}>{formatBs(result.taxPerTariffBs)}</span>
+                  <span className={styles.valueUt}>
+                    {formatUt(result.taxPerTariffUt, { maxDecimals: 2 })}
+                  </span>
+                </dd>
+              </div>
+
+              <div className={styles.summaryRow}>
+                <dt className={styles.summaryTerm}>
+                  <span>Menos: Rebajas ({rebateDetailText})</span>
+                  {result.unusedRebatesUt > 0 && result.taxPerTariffUt > 0 ? (
+                    <cr-text as="span" size="xs" tone="muted">
+                      Tope aplicado (de {formatUt(result.totalRebatesUt, { maxDecimals: 2 })})
+                    </cr-text>
+                  ) : null}
+                </dt>
+                <dd className={styles.summaryValues}>
+                  <span className={`${styles.valueBs} ${styles.valueBsSubtraction}`}>
+                    {formatSubtractionBs(result.appliedRebatesBs)}
+                  </span>
+                  <span className={styles.valueUt}>
+                    {formatUt(result.appliedRebatesUt, { maxDecimals: 2 })}
+                  </span>
+                </dd>
+              </div>
+
+              <div className={`${styles.summaryRow} ${styles.summaryRowHighlight}`}>
+                <dt className={`${styles.summaryTerm} ${styles.summaryTermStrong}`}>
+                  <span>Impuesto del ejercicio</span>
+                  {result.fiscalYearTaxUt > 0 ? (
+                    <cr-text as="span" size="xs" tone="muted">
+                      Tasa efectiva: {formatPercent(result.effectiveRatePercent, 2)}
+                    </cr-text>
+                  ) : null}
+                </dt>
+                <dd className={styles.summaryValues}>
+                  <span className={`${styles.valueBs} ${styles.valueBsStrong}`}>
+                    {formatBs(result.fiscalYearTaxBs)}
+                  </span>
+                  <span className={styles.valueUt}>
+                    {formatUt(result.fiscalYearTaxUt, { maxDecimals: 2 })}
+                  </span>
+                </dd>
+              </div>
+
+              <div className={styles.summaryRow}>
+                <dt className={styles.summaryTerm}>Menos: Retenciones, anticipos y créditos</dt>
+                <dd className={styles.summaryValues}>
+                  <span className={`${styles.valueBs} ${styles.valueBsSubtraction}`}>
+                    {formatSubtractionBs(result.totalCreditsBs)}
+                  </span>
+                  <span className={styles.valueUt}>
+                    {formatUt(result.totalCreditsUt, { maxDecimals: 2 })}
+                  </span>
+                </dd>
+              </div>
+            </dl>
+
+            <div className={styles.footnote}>
+              <div className={styles.quickJumpRow}>
+                <cr-link href="#desglose-calculo" variant="accent" underline="hover">
+                  Ver desglose paso a paso y Tarifa N° 1
+                </cr-link>
+              </div>
+              <cr-text as="p" size="xs" tone="muted">
+                Ejercicio {result.fiscalYear} · UT activa: {formatBs(result.utValueBs)}
+                {result.globalReferenceRateBs !== null
+                  ? ` · Referencia USD: ${formatRate(result.globalReferenceRateBs)}`
+                  : ' · Sin tasa USD de referencia'}
+              </cr-text>
             </div>
-            <cr-text as="p" size="xs" tone="muted">
-              Ejercicio {result.fiscalYear} · UT activa: {formatBs(result.utValueBs)}
-              {result.globalReferenceRateBs !== null
-                ? ` · Referencia USD: ${formatRate(result.globalReferenceRateBs)}`
-                : ' · Sin tasa USD de referencia'}
-            </cr-text>
           </div>
-        </div>
-      </cr-card>
+        </cr-card>
+      </div>
     </aside>
   );
 }

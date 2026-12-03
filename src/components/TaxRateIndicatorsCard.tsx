@@ -70,9 +70,6 @@ export function TaxRateIndicatorsCard({ rates }: TaxRateIndicatorsCardProps) {
               <span className={styles.kpiLabel}>Tasa efectiva</span>
               <TaxTermHelp termId="tasa-efectiva" />
             </span>
-            <cr-badge variant="mint" size="sm">
-              Carga real
-            </cr-badge>
           </div>
           <div className={`${styles.kpiValue} ${styles.kpiValueAccent}`}>{effectiveRateLabel}</div>
           <cr-text as="p" size="xs" tone="muted">

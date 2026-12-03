@@ -79,17 +79,19 @@ export function DeductionExpenseField({
   const displayedBs = capInfo?.isCapped ? capInfo.allowedBs : resolved.amountBs;
   const displayedUt = capInfo?.isCapped ? capInfo.allowedUt : resolved.amountUt;
 
-  const legalLimitBadge = capInfo ? `Tope ${formatUt(capInfo.capUt)}` : 'Sin tope';
-
   return (
-    <div className={styles.fieldCard} data-deduction-field={name}>
+    <div className={styles.fieldRow} data-deduction-field={name}>
       <div className={styles.headerRow}>
         <div className={styles.titleRow}>
           <div className={styles.titleGroup}>
             <span className={styles.fieldTitle}>{label}</span>
-            <cr-badge variant={capInfo?.isCapped ? 'warning' : 'outline'} size="sm">
-              {legalLimitBadge}
-            </cr-badge>
+            {capInfo ? (
+              <cr-badge variant={capInfo.isCapped ? 'warning' : 'outline'} size="sm">
+                Tope {formatUt(capInfo.capUt)}
+              </cr-badge>
+            ) : (
+              <span className={styles.noCapMeta}>Sin tope legal</span>
+            )}
           </div>
 
           <span className={styles.equivReadout}>

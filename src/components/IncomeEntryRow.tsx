@@ -40,7 +40,7 @@ export function RateSourceBadge({ source, effectiveDate }: RateSourceBadgeProps)
   switch (source) {
     case 'bcv-official':
       return (
-        <cr-badge variant="mint" size="sm" dot>
+        <cr-badge variant="outline" size="sm" dot>
           {formattedDate ? `BCV oficial · ${formattedDate}` : 'BCV oficial'}
         </cr-badge>
       );

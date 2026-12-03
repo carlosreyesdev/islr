@@ -60,7 +60,8 @@
   font-size: var(--cr-text-sm);
   font-weight: var(--cr-font-bold);
   color: var(--cr-text);
-  word-break: break-word;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .timestamp {
@@ -106,6 +107,7 @@
   font-weight: var(--cr-font-bold);
   color: var(--cr-text);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .metricSubValue {
@@ -113,6 +115,7 @@
   font-size: var(--cr-text-xs);
   color: var(--cr-text-secondary);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .metricPayable {

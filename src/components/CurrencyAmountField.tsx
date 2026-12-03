@@ -30,7 +30,7 @@ function CreditRateBadge({ source }: { source: CreditRateSource }) {
   switch (source) {
     case 'reference':
       return (
-        <cr-badge variant="mint" size="sm" dot>
+        <cr-badge variant="outline" size="sm" dot>
           Tasa de referencia
         </cr-badge>
       );
@@ -82,7 +82,7 @@ export function CurrencyAmountField({
     globalReferenceRateBs > 0;
 
   return (
-    <div className={styles.fieldCard} data-field-name={name}>
+    <div className={styles.fieldRow} data-field-name={name}>
       <div className={styles.headerRow}>
         <div className={styles.titleRow}>
           <span className={styles.fieldTitle}>{label}</span>

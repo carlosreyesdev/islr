@@ -214,9 +214,7 @@ export function DeductionComparisonPanel({
         <cr-heading level={3} size="sm">
           Comparativa: Único vs. Detallado
         </cr-heading>
-        <cr-badge variant="outline" size="sm">
-          Art. 59 vs. Art. 60
-        </cr-badge>
+        <span className={styles.legalRef}>Art. 59 vs. Art. 60</span>
       </div>
 
       {/* Recommendation & Savings Banner */}

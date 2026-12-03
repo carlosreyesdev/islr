@@ -2,24 +2,21 @@
   display: flex;
   flex-direction: column;
   gap: var(--cr-space-3);
+  padding-bottom: var(--cr-space-4);
+  border-bottom: var(--cr-border-width) solid var(--cr-border);
 }
 
 .panel {
   display: flex;
   flex-direction: column;
-  gap: var(--cr-space-4);
-  padding: var(--cr-space-4);
-  border: var(--cr-border-width) solid var(--cr-border);
-  border-radius: var(--cr-radius-control);
-  background-color: var(--cr-surface);
+  gap: var(--cr-space-3);
 }
 
 .statusColumn {
   display: flex;
   flex-direction: column;
-  gap: var(--cr-space-2);
+  gap: var(--cr-space-1);
   min-width: 0;
-  flex: 1 1 260px;
 }
 
 .statusHeader {
@@ -29,13 +26,11 @@
   gap: var(--cr-space-2);
 }
 
-.eyebrow {
+.label {
   font-family: var(--cr-font-label);
   font-size: var(--cr-text-xs);
   font-weight: var(--cr-font-bold);
-  letter-spacing: var(--cr-tracking-wider);
-  text-transform: uppercase;
-  color: var(--cr-text-muted);
+  color: var(--cr-text-secondary);
 }
 
 .loadingPill {
@@ -51,7 +46,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--cr-space-2) var(--cr-space-3);
+  gap: var(--cr-space-2);
 }
 
 .rateInputWrap {
@@ -70,9 +65,13 @@
 @media (min-width: 768px) {
   .panel {
     flex-direction: row;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
-    gap: var(--cr-space-6);
+    gap: var(--cr-space-5);
+  }
+
+  .statusColumn {
+    flex: 1 1 240px;
   }
 
   .controlsColumn {
@@ -81,7 +80,7 @@
   }
 
   .rateInputWrap {
-    width: 240px;
-    flex: 0 0 240px;
+    width: 230px;
+    flex: 0 0 230px;
   }
 }

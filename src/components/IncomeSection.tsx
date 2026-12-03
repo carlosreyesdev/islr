@@ -106,16 +106,21 @@ export function IncomeSection({
   const lumpSumRateNote = resolvedLumpSum ? getRateSourceNote(resolvedLumpSum.rateSource) : null;
 
   return (
-    <section aria-labelledby="income-section-heading">
-      <cr-card variant="outlined" padding="lg">
+    <section id="seccion-ingresos" tabIndex={-1} aria-labelledby="income-section-heading">
+      <cr-card variant="outlined" padding="md">
         <div slot="header" className={styles.headerRow}>
           <div className={styles.headerTitleGroup}>
-            <cr-heading id="income-section-heading" level={2} size="md">
-              Ingresos del ejercicio
-            </cr-heading>
+            <div className={styles.headingLine}>
+              <span className={styles.stepPrefix} aria-hidden="true">
+                01
+              </span>
+              <cr-heading id="income-section-heading" level={2} size="md">
+                Ingresos del ejercicio
+              </cr-heading>
+            </div>
             <cr-text as="p" size="xs" tone="muted">
-              Registra tus ingresos en Bolívares o USD con conversión automática según tasa oficial
-              BCV por fecha.
+              Registra tus ingresos en bolívares o USD con conversión automática según la tasa
+              oficial BCV por fecha.
             </cr-text>
           </div>
 
@@ -262,11 +267,11 @@ export function IncomeSection({
             <div className={styles.itemizedStack}>
               <div className={styles.itemizedToolbar}>
                 <cr-text as="p" size="xs" tone="secondary">
-                  Cada ingreso en USD toma la tasa oficial BCV de su fecha; puedes editar la tasa
-                  individualmente o cambiar a Bs.
+                  Cada ingreso en USD toma la tasa oficial BCV de su fecha; puedes ajustar la tasa o
+                  cambiar la moneda en cualquier fila.
                 </cr-text>
 
-                <cr-button variant="primary" size="sm" oncr-click={() => onAddEntry()}>
+                <cr-button variant="outline" size="sm" oncr-click={() => onAddEntry()}>
                   Agregar ingreso
                 </cr-button>
               </div>
@@ -279,7 +284,7 @@ export function IncomeSection({
                 >
                   <cr-button
                     slot="actions"
-                    variant="primary"
+                    variant="outline"
                     size="sm"
                     oncr-click={() => onAddEntry()}
                   >

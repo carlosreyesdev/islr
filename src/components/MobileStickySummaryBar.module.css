@@ -4,7 +4,7 @@
   bottom: 0;
   z-index: var(--cr-z-sticky);
   background-color: var(--cr-surface);
-  border-top: var(--cr-border-width) solid var(--cr-border-strong);
+  border-top: var(--cr-border-width-strong) solid var(--cr-accent);
   box-shadow: var(--cr-shadow-md);
   padding-top: var(--cr-space-2);
   padding-inline: var(--cr-space-4);
@@ -15,9 +15,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--cr-space-3);
+  gap: var(--cr-space-2);
   max-width: 1220px;
   margin-inline: auto;
+  min-width: 0;
 }
 
 .readout {
@@ -32,7 +33,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--cr-space-1) var(--cr-space-2);
+  gap: 0 var(--cr-space-2);
   min-width: 0;
 }
 
@@ -41,16 +42,15 @@
   font-size: var(--cr-text-xs);
   font-weight: var(--cr-font-medium);
   color: var(--cr-text-secondary);
-  white-space: nowrap;
 }
 
 .amountBs {
   font-family: var(--cr-font-mono);
-  font-size: var(--cr-text-base);
+  font-size: clamp(0.875rem, 3.8vw, 1rem);
   font-weight: var(--cr-font-bold);
   font-variant-numeric: tabular-nums;
   line-height: var(--cr-leading-tight);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .amountPayable {
@@ -73,9 +73,7 @@
   font-family: var(--cr-font-label);
   font-size: var(--cr-text-xs);
   color: var(--cr-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .usdRef {

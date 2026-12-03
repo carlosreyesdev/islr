@@ -28,12 +28,12 @@ export function AppHeader({
             Calculadora ISLR Venezuela
           </cr-heading>
           <cr-text as="p" size="xs" tone="muted" mono>
-            Persona Natural Residente · Tarifa N° 1
+            Persona natural residente — Tarifa N° 1
           </cr-text>
         </div>
 
         <div className={styles.headerControls}>
-          <cr-badge variant="mint" size="sm" dot>
+          <cr-badge variant="outline" size="sm">
             Ejercicio fiscal {fiscalYear}
           </cr-badge>
           {isCustomized ? (

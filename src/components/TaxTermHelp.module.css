@@ -28,7 +28,7 @@
   background-color: var(--cr-bg);
   color: var(--cr-text-secondary);
   font-family: var(--cr-font-mono);
-  font-size: 0.75rem;
+  font-size: var(--cr-text-xs);
   font-weight: var(--cr-font-bold);
   line-height: 1;
   cursor: pointer;

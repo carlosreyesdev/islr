@@ -7,9 +7,15 @@
 .panelHeader {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--cr-space-2);
+}
+
+.legalRef {
+  font-family: var(--cr-font-mono);
+  font-size: var(--cr-text-xs);
+  color: var(--cr-text-muted);
 }
 
 .recommendationBanner {
@@ -75,9 +81,7 @@
 .savingsLabel {
   margin: 0;
   font-family: var(--cr-font-label);
-  font-size: 0.7rem;
-  letter-spacing: var(--cr-tracking-wide);
-  text-transform: uppercase;
+  font-size: var(--cr-text-xs);
   color: var(--cr-text-muted);
 }
 
@@ -88,6 +92,7 @@
   font-weight: var(--cr-font-bold);
   color: var(--cr-accent-text);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .bannerNeutral .savingsValue {
@@ -195,7 +200,7 @@
 
 .balanceSubLabel {
   font-family: var(--cr-font-label);
-  font-size: 0.7rem;
+  font-size: var(--cr-text-xs);
   color: var(--cr-text-muted);
 }
 
@@ -204,7 +209,7 @@
   flex-direction: column;
   align-items: flex-end;
   margin: 0;
-  flex-shrink: 0;
+  min-width: 0;
   text-align: right;
   font-family: var(--cr-font-mono);
   font-variant-numeric: tabular-nums;
@@ -214,6 +219,7 @@
   font-size: var(--cr-text-sm);
   font-weight: var(--cr-font-bold);
   color: var(--cr-text);
+  overflow-wrap: anywhere;
 }
 
 .metricSecondary {

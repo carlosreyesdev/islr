@@ -1,5 +1,3 @@
-import '@carlosreyesdev/ui/stat';
-import '@carlosreyesdev/ui/text';
 import type { ConsolidatedIncomeSummary } from '../domain/income';
 import { formatBs, formatRate, formatUsd, formatUt } from '../domain/numeric';
 import styles from './IncomeTotalsCard.module.css';
@@ -15,7 +13,9 @@ export function IncomeTotalsCard({ summary, utValueBs }: IncomeTotalsCardProps) 
 
   const bsHint =
     summary.mode === 'itemized'
-      ? `${entryCountLabel} consolidados en bolívares`
+      ? entryCount === 1
+        ? '1 registro consolidado en bolívares'
+        : `${entryCount} registros consolidados en bolívares`
       : 'Total consolidado del ejercicio fiscal';
 
   const usdValue = summary.referenceTotalUsd !== null ? formatUsd(summary.referenceTotalUsd) : '—';
@@ -27,21 +27,34 @@ export function IncomeTotalsCard({ summary, utValueBs }: IncomeTotalsCardProps) 
 
   return (
     <section className={styles.wrapper} aria-label="Totales consolidados de ingresos">
-      <div className={styles.kpiGrid}>
-        <cr-stat
-          label="Ingresos anuales (Bs)"
-          value={formatBs(summary.totalIncomeBs)}
-          hint={bsHint}
-        />
+      <dl className={styles.ledgerGrid}>
+        <div className={`${styles.ledgerCell} ${styles.ledgerCellPrimary}`}>
+          <dt className={styles.ledgerLabel}>Ingresos anuales (Bs)</dt>
+          <dd
+            className={`${styles.ledgerValue} ${styles.ledgerValueAccent}`}
+            data-testid="income-total-bs"
+          >
+            {formatBs(summary.totalIncomeBs)}
+          </dd>
+          <dd className={styles.ledgerHint}>{bsHint}</dd>
+        </div>
 
-        <cr-stat
-          label="Equivalente en UT"
-          value={formatUt(summary.totalIncomeUt, { maxDecimals: 2 })}
-          hint={`UT activa: ${formatBs(utValueBs)}`}
-        />
+        <div className={styles.ledgerCell}>
+          <dt className={styles.ledgerLabel}>Equivalente en UT</dt>
+          <dd className={styles.ledgerValue} data-testid="income-total-ut">
+            {formatUt(summary.totalIncomeUt, { maxDecimals: 2 })}
+          </dd>
+          <dd className={styles.ledgerHint}>UT activa: {formatBs(utValueBs)}</dd>
+        </div>
 
-        <cr-stat label="Equivalente referencial (USD)" value={usdValue} hint={usdHint} />
-      </div>
+        <div className={styles.ledgerCell}>
+          <dt className={styles.ledgerLabel}>Equivalente referencial (USD)</dt>
+          <dd className={styles.ledgerValue} data-testid="income-total-usd">
+            {usdValue}
+          </dd>
+          <dd className={styles.ledgerHint}>{usdHint}</dd>
+        </div>
+      </dl>
 
       {summary.mode === 'itemized' ? (
         <div className={styles.breakdownBar}>

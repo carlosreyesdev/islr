@@ -11,6 +11,22 @@
   min-width: 0;
 }
 
+.headingLine {
+  display: flex;
+  align-items: baseline;
+  gap: var(--cr-space-2);
+  min-width: 0;
+}
+
+.stepPrefix {
+  font-family: var(--cr-font-mono);
+  font-size: var(--cr-text-sm);
+  font-weight: var(--cr-font-bold);
+  color: var(--cr-accent-text);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
 .modeControlWrap {
   display: flex;
   flex-shrink: 0;
@@ -19,17 +35,13 @@
 .bodyStack {
   display: flex;
   flex-direction: column;
-  gap: var(--cr-space-5);
+  gap: var(--cr-space-4);
 }
 
 .lumpSumPanel {
   display: flex;
   flex-direction: column;
-  gap: var(--cr-space-4);
-  padding: var(--cr-space-4);
-  border: var(--cr-border-width) solid var(--cr-border);
-  border-radius: var(--cr-radius-control);
-  background-color: var(--cr-surface);
+  gap: var(--cr-space-3);
 }
 
 .lumpSumGrid {
@@ -100,8 +112,7 @@
   flex-direction: column;
   gap: var(--cr-space-3);
   padding: var(--cr-space-3);
-  border: var(--cr-border-width) solid var(--cr-border);
-  border-radius: var(--cr-radius-control);
+  border-left: var(--cr-border-width-strong) solid var(--cr-border-strong);
   background-color: var(--cr-bg);
 }
 
@@ -113,9 +124,8 @@
 .lumpSumRateMeta {
   display: flex;
   flex-direction: column;
-  gap: var(--cr-space-2);
+  gap: var(--cr-space-1);
   min-width: 0;
-  flex: 1 1 220px;
 }
 
 .badgeRow {
@@ -128,20 +138,20 @@
 .itemizedStack {
   display: flex;
   flex-direction: column;
-  gap: var(--cr-space-4);
+  gap: var(--cr-space-3);
 }
 
 .itemizedToolbar {
   display: flex;
   flex-direction: column;
-  gap: var(--cr-space-3);
+  gap: var(--cr-space-2);
   align-items: flex-start;
 }
 
 .entriesList {
   display: flex;
   flex-direction: column;
-  gap: var(--cr-space-3);
+  gap: var(--cr-space-2);
 }
 
 @media (max-width: 640px) {
@@ -164,6 +174,10 @@
   .lumpSumRateInputWrap {
     width: 210px;
     flex: 0 0 210px;
+  }
+
+  .lumpSumRateMeta {
+    flex: 1 1 220px;
   }
 
   .itemizedToolbar {

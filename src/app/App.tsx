@@ -19,6 +19,7 @@ import { SimulationHistoryDrawer } from '../components/SimulationHistoryDrawer';
 import { SimulationToolbar } from '../components/SimulationToolbar';
 import { TaxBreakdownSection } from '../components/TaxBreakdownSection';
 import { TaxResultSummaryCard } from '../components/TaxResultSummaryCard';
+import { WorkspaceStepNav } from '../components/WorkspaceStepNav';
 import type { BcvRatePoint } from '../domain/bcv-rates';
 import { compareDeductionRegimes } from '../domain/itemized-deductions';
 import { buildShareUrl, encodeSharePayload, type ShareUrlBuildResult } from '../domain/share-codec';
@@ -596,21 +597,31 @@ export function App() {
       <LiveAnnouncer message={liveAnnouncement} />
       <main id="main-content" tabIndex={-1} className={`${styles.main} no-print`}>
         <div className={`${styles.container} ${styles.workspaceStack}`}>
-          <SimulationToolbar
-            activeSimulationName={persistence.activeSimulationName}
-            autoSaveStatus={persistence.autoSaveStatus}
-            historyCount={persistence.history.length}
-            isSharedPreview={sharedSession.active}
-            sharedSimulationName={sharedSession.sharedName}
-            onOpenSaveDialog={() => setIsSaveDialogOpen(true)}
-            onOpenHistoryDrawer={() => setIsHistoryDrawerOpen(true)}
-            onRequestReset={handleRequestReset}
-            onOpenShareDialog={handleOpenShareDialog}
-            onCopySummary={() => {
-              void handleCopySummary();
-            }}
-            onPrintReport={handlePrintReport}
-          />
+          <div className={styles.utilityBands}>
+            <SimulationToolbar
+              activeSimulationName={persistence.activeSimulationName}
+              autoSaveStatus={persistence.autoSaveStatus}
+              historyCount={persistence.history.length}
+              isSharedPreview={sharedSession.active}
+              sharedSimulationName={sharedSession.sharedName}
+              onOpenSaveDialog={() => setIsSaveDialogOpen(true)}
+              onOpenHistoryDrawer={() => setIsHistoryDrawerOpen(true)}
+              onRequestReset={handleRequestReset}
+              onOpenShareDialog={handleOpenShareDialog}
+              onCopySummary={() => {
+                void handleCopySummary();
+              }}
+              onPrintReport={handlePrintReport}
+            />
+
+            <FiscalSummaryBar
+              parameters={parameters}
+              isCustomized={isCustomized}
+              hasErrors={hasErrors}
+              onOpenDrawer={() => setIsFiscalDrawerOpen(true)}
+              onRestoreDefaults={restoreDefaults}
+            />
+          </div>
 
           {sharedSession.active ? (
             <SharedSimulationBanner
@@ -662,12 +673,16 @@ export function App() {
             ) : null}
           </div>
 
-          <FiscalSummaryBar
-            parameters={parameters}
-            isCustomized={isCustomized}
-            hasErrors={hasErrors}
-            onOpenDrawer={() => setIsFiscalDrawerOpen(true)}
-            onRestoreDefaults={restoreDefaults}
+          <WorkspaceStepNav
+            incomeTotalUt={income.summary.totalIncomeUt}
+            incomeMode={income.state.mode}
+            incomeEntryCount={income.state.entries.length}
+            activeRegime={comparison.activeResult.deductionRegime}
+            appliedDeductionUt={comparison.activeResult.appliedDeductionUt}
+            totalRebatesUt={comparison.activeResult.totalRebatesUt}
+            hasCredits={comparison.activeResult.totalCreditsBs > 0}
+            marginalRatePercent={comparison.activeResult.marginalRatePercent}
+            hasTaxableIncome={comparison.activeResult.taxableEnrichmentUt > 0}
           />
 
           <div className={styles.workspaceGrid}>

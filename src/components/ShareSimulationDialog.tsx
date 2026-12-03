@@ -105,7 +105,7 @@ export function ShareSimulationDialog({
           resize="none"
           hint={
             copyStatus === 'fallback'
-              ? 'No pudimos copiar automáticamente. Selecciona el texto y usa Ctrl+C / Cmd+C.'
+              ? 'No se pudo copiar automáticamente. Selecciona el enlace y usa Ctrl+C / Cmd+C.'
               : `${urlLength.toLocaleString('es-VE')} caracteres · Compactado localmente`
           }
           data-testid="share-url-textarea"

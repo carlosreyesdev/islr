@@ -1,5 +1,4 @@
 import '@carlosreyesdev/ui/alert';
-import '@carlosreyesdev/ui/badge';
 import '@carlosreyesdev/ui/card';
 import '@carlosreyesdev/ui/divider';
 import '@carlosreyesdev/ui/heading';
@@ -91,18 +90,21 @@ export function DeductionsSection({
       : undefined;
 
   return (
-    <section aria-labelledby="deductions-section-heading">
-      <cr-card variant="outlined" padding="lg">
+    <section id="seccion-desgravamenes" tabIndex={-1} aria-labelledby="deductions-section-heading">
+      <cr-card variant="outlined" padding="md">
         <div slot="header" className={styles.headerRow}>
           <div className={styles.headerCopy}>
             <div className={styles.headingWithHelp}>
+              <span className={styles.stepPrefix} aria-hidden="true">
+                02
+              </span>
               <cr-heading id="deductions-section-heading" level={2} size="md">
                 Desgravámenes (Art. 59 y 60)
               </cr-heading>
               <TaxTermHelp termId="desgravamen" placement="bottom" align="start" />
             </div>
             <cr-text as="p" size="xs" tone="muted">
-              Registra tus gastos deducibles anuales en Bs o USD y compara automáticamente contra el
+              Registra tus gastos deducibles en Bs o USD y compara automáticamente contra el
               desgravamen único ({formatUt(singleDeductionUt, { maxDecimals: 2 })}).
             </cr-text>
           </div>
@@ -122,8 +124,8 @@ export function DeductionsSection({
         <div className={styles.bodyStack}>
           {/* Documentation Reminder (Art. 59 vs. Art. 60) */}
           <cr-alert variant="info" live="off" heading="Respaldo documental">
-            El <strong>desgravamen detallado (Art. 59)</strong> exige conservar las facturas
-            fiscales y comprobantes de pago emitidos en Venezuela. El{' '}
+            El <strong>desgravamen detallado (Art. 59)</strong> requiere conservar facturas fiscales
+            emitidas en Venezuela. El{' '}
             <strong>
               desgravamen único ({formatUt(singleDeductionUt, { maxDecimals: 2 })} ·{' '}
               {formatBs(singleDeductionBs)})
@@ -137,9 +139,7 @@ export function DeductionsSection({
               <cr-heading level={3} size="sm">
                 Desgravamen detallado (Art. 59)
               </cr-heading>
-              <cr-badge variant="outline" size="sm">
-                Anexo DPN-R-25
-              </cr-badge>
+              <span className={styles.legalRef}>Anexo DPN-R-25</span>
             </div>
 
             <div className={styles.summaryStrip} data-testid="itemized-summary-strip">
@@ -193,14 +193,12 @@ export function DeductionsSection({
               />
 
               {/* Primary Residence Housing Block (Mutually Exclusive) */}
-              <div className={styles.housingCard} data-testid="housing-deduction-block">
+              <div className={styles.housingBlock} data-testid="housing-deduction-block">
                 <div className={styles.housingHeader}>
                   <span className={styles.housingTitle}>
                     Vivienda principal (mutuamente excluyente)
                   </span>
-                  <cr-badge variant="violet" size="sm">
-                    Solo una opción
-                  </cr-badge>
+                  <span className={styles.legalRef}>Elige una sola opción</span>
                 </div>
 
                 <cr-radio-group
@@ -229,29 +227,33 @@ export function DeductionsSection({
                 </cr-text>
 
                 {draft.housingType === 'mortgage' && resolved.housing.activeField ? (
-                  <DeductionExpenseField
-                    name="mortgage"
-                    label="Intereses de préstamo hipotecario de vivienda principal"
-                    hint={`Intereses pagados por adquisición de vivienda principal en Venezuela. Tope legal activo: ${formatUt(resolved.housing.capUt, { maxDecimals: 2 })} (${formatBs(resolved.housing.capBs)}).`}
-                    draft={draft.mortgage}
-                    resolved={resolved.housing.activeField}
-                    capInfo={activeHousingCapInfo}
-                    onUpdate={(patch) => onUpdateField('mortgage', patch)}
-                    onRevertRate={() => onRevertFieldRate('mortgage')}
-                  />
+                  <div className={styles.nestedFieldWrap}>
+                    <DeductionExpenseField
+                      name="mortgage"
+                      label="Intereses de préstamo hipotecario de vivienda principal"
+                      hint={`Intereses pagados por adquisición de vivienda principal en Venezuela. Tope legal activo: ${formatUt(resolved.housing.capUt, { maxDecimals: 2 })} (${formatBs(resolved.housing.capBs)}).`}
+                      draft={draft.mortgage}
+                      resolved={resolved.housing.activeField}
+                      capInfo={activeHousingCapInfo}
+                      onUpdate={(patch) => onUpdateField('mortgage', patch)}
+                      onRevertRate={() => onRevertFieldRate('mortgage')}
+                    />
+                  </div>
                 ) : null}
 
                 {draft.housingType === 'rent' && resolved.housing.activeField ? (
-                  <DeductionExpenseField
-                    name="rent"
-                    label="Alquiler de vivienda principal"
-                    hint={`Cánones de arrendamiento pagados por vivienda principal del contribuyente. Tope legal activo: ${formatUt(resolved.housing.capUt, { maxDecimals: 2 })} (${formatBs(resolved.housing.capBs)}).`}
-                    draft={draft.rent}
-                    resolved={resolved.housing.activeField}
-                    capInfo={activeHousingCapInfo}
-                    onUpdate={(patch) => onUpdateField('rent', patch)}
-                    onRevertRate={() => onRevertFieldRate('rent')}
-                  />
+                  <div className={styles.nestedFieldWrap}>
+                    <DeductionExpenseField
+                      name="rent"
+                      label="Alquiler de vivienda principal"
+                      hint={`Cánones de arrendamiento pagados por vivienda principal del contribuyente. Tope legal activo: ${formatUt(resolved.housing.capUt, { maxDecimals: 2 })} (${formatBs(resolved.housing.capBs)}).`}
+                      draft={draft.rent}
+                      resolved={resolved.housing.activeField}
+                      capInfo={activeHousingCapInfo}
+                      onUpdate={(patch) => onUpdateField('rent', patch)}
+                      onRevertRate={() => onRevertFieldRate('rent')}
+                    />
+                  </div>
                 ) : null}
               </div>
             </div>

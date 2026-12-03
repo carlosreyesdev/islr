@@ -42,14 +42,12 @@
 }
 
 .table thead th {
-  padding: var(--cr-space-3);
+  padding: var(--cr-space-2) var(--cr-space-3);
   border-bottom: var(--cr-border-width) solid var(--cr-border-strong);
   background-color: var(--cr-surface);
   font-family: var(--cr-font-label);
   font-size: var(--cr-text-xs);
   font-weight: var(--cr-font-bold);
-  letter-spacing: var(--cr-tracking-wide);
-  text-transform: uppercase;
   color: var(--cr-text-secondary);
   text-align: left;
   white-space: nowrap;
@@ -60,7 +58,7 @@
 }
 
 .row td {
-  padding: var(--cr-space-3);
+  padding: var(--cr-space-2) var(--cr-space-3);
   border-bottom: var(--cr-border-width) solid var(--cr-border);
   vertical-align: top;
 }

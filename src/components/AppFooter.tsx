@@ -16,10 +16,10 @@ export function AppFooter() {
         </cr-alert>
         <div className={styles.footerMeta}>
           <cr-text as="p" size="xs" tone="muted" mono>
-            Cálculo local en el navegador · Sin almacenamiento en servidores
+            Cálculo local en el navegador, sin envío a servidores externos
           </cr-text>
           <cr-text as="p" size="xs" tone="muted">
-            Ley de Impuesto Sobre la Renta (Venezuela) · Tarifa N° 1
+            Ley de Impuesto Sobre la Renta (Venezuela), Tarifa N° 1
           </cr-text>
         </div>
       </div>

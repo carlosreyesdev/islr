@@ -308,7 +308,7 @@ export function SimulationHistoryDrawer({
                       </fieldset>
                     ) : !isRenaming ? (
                       <div className={styles.cardActions}>
-                        <cr-button variant="primary" size="sm" oncr-click={() => onLoad(item.id)}>
+                        <cr-button variant="outline" size="sm" oncr-click={() => onLoad(item.id)}>
                           Cargar
                         </cr-button>
                         <cr-button variant="outline" size="sm" oncr-click={() => startRename(item)}>

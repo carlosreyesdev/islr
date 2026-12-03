@@ -1,46 +1,38 @@
+.strip {
+  padding: var(--cr-space-3) var(--cr-space-4);
+  background-color: var(--cr-surface);
+}
+
 .bar {
   display: flex;
   flex-direction: column;
-  gap: var(--cr-space-4);
+  gap: var(--cr-space-3);
 }
 
 .infoColumn {
   display: flex;
   flex-direction: column;
-  gap: var(--cr-space-3);
+  gap: var(--cr-space-1);
   min-width: 0;
-  flex: 1 1 320px;
-}
-
-.topRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--cr-space-2);
-}
-
-.sectionLabel {
-  font-family: var(--cr-font-label);
-  font-size: var(--cr-text-xs);
-  font-weight: var(--cr-font-bold);
-  letter-spacing: var(--cr-tracking-wider);
-  text-transform: uppercase;
-  color: var(--cr-text-muted);
 }
 
 .metricsRow {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--cr-space-2) var(--cr-space-6);
+  align-items: center;
+  gap: var(--cr-space-2) var(--cr-space-4);
 }
 
 .metricItem {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--cr-space-2);
   min-width: 0;
+}
+
+.metricSeparator {
+  display: none;
 }
 
 .metricLabel {
@@ -51,21 +43,26 @@
 
 .metricValue {
   font-family: var(--cr-font-mono);
-  font-size: var(--cr-text-base);
+  font-size: var(--cr-text-sm);
   font-weight: var(--cr-font-bold);
   color: var(--cr-text);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .metricAccent {
   color: var(--cr-accent-text);
 }
 
-.referenceRow {
+.badgesGroup {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--cr-space-1) var(--cr-space-2);
+  gap: var(--cr-space-2);
+}
+
+.referenceText {
+  line-height: var(--cr-leading-snug);
 }
 
 .actionsColumn {
@@ -81,7 +78,19 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    gap: var(--cr-space-6);
+    gap: var(--cr-space-4);
+  }
+
+  .infoColumn {
+    flex: 1 1 320px;
+  }
+
+  .metricSeparator {
+    display: inline-block;
+    width: 1px;
+    height: 1rem;
+    background-color: var(--cr-border);
+    flex-shrink: 0;
   }
 
   .actionsColumn {

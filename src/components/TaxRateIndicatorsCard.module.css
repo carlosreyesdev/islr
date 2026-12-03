@@ -45,8 +45,6 @@
   font-family: var(--cr-font-label);
   font-size: var(--cr-text-xs);
   font-weight: var(--cr-font-bold);
-  letter-spacing: var(--cr-tracking-wide);
-  text-transform: uppercase;
   color: var(--cr-text-secondary);
 }
 
@@ -86,8 +84,6 @@
   font-family: var(--cr-font-label);
   font-size: var(--cr-text-xs);
   font-weight: var(--cr-font-bold);
-  letter-spacing: var(--cr-tracking-wide);
-  text-transform: uppercase;
   color: var(--cr-text-secondary);
 }
 

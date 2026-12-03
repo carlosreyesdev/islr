@@ -53,8 +53,8 @@ export function BcvReferenceBar({
 
   const alertHeading = !isOnline
     ? latestRate
-      ? 'Modo sin conexión · usando caché local BCV'
-      : 'Modo sin conexión · tasa BCV en línea no disponible'
+      ? 'Sin conexión — usando caché local BCV'
+      : 'Sin conexión — tasa BCV en línea no disponible'
     : status === 'stale'
       ? 'Usando tasas BCV en caché local'
       : 'Consulta BCV no disponible en línea';
@@ -64,7 +64,7 @@ export function BcvReferenceBar({
       <div className={styles.panel}>
         <div className={styles.statusColumn}>
           <div className={styles.statusHeader}>
-            <span className={styles.eyebrow}>Tipo de cambio BCV</span>
+            <span className={styles.label}>Tipo de cambio BCV</span>
             {status === 'loading' ? (
               <span className={styles.loadingPill}>
                 <cr-spinner size="sm" label="Consultando tasa BCV" />
@@ -72,7 +72,7 @@ export function BcvReferenceBar({
               </span>
             ) : null}
             {status === 'ready' && isOnline && latestRate ? (
-              <cr-badge variant="mint" size="sm" dot>
+              <cr-badge variant="outline" size="sm" dot>
                 BCV oficial · {formatDateEsVe(latestRate.date)}
               </cr-badge>
             ) : null}

@@ -1,3 +1,9 @@
+.strip {
+  padding: var(--cr-space-3) var(--cr-space-4);
+  border-bottom: var(--cr-border-width) solid var(--cr-border);
+  background-color: var(--cr-surface);
+}
+
 .toolbar {
   display: flex;
   flex-direction: column;
@@ -6,10 +12,10 @@
 
 .contextColumn {
   display: flex;
-  flex-direction: column;
-  gap: var(--cr-space-1);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cr-space-1) var(--cr-space-3);
   min-width: 0;
-  flex: 1 1 200px;
 }
 
 .identityRow {
@@ -18,15 +24,7 @@
   align-items: center;
   gap: var(--cr-space-2);
   min-width: 0;
-}
-
-.eyebrow {
-  font-family: var(--cr-font-label);
-  font-size: var(--cr-text-xs);
-  font-weight: var(--cr-font-bold);
-  letter-spacing: var(--cr-tracking-wider);
-  text-transform: uppercase;
-  color: var(--cr-text-muted);
+  max-width: 100%;
 }
 
 .statusError {
@@ -59,6 +57,10 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--cr-space-4);
+  }
+
+  .contextColumn {
+    flex: 1 1 200px;
   }
 
   .actionsColumn {

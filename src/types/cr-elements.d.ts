@@ -1,3 +1,4 @@
+import type { CrAccordion, CrAccordionItem } from '@carlosreyesdev/ui/accordion';
 import type { CrAlert } from '@carlosreyesdev/ui/alert';
 import type { CrBadge } from '@carlosreyesdev/ui/badge';
 import type { CrButton } from '@carlosreyesdev/ui/button';
@@ -44,6 +45,13 @@ type CrElementProps<T extends HTMLElement, Events extends object = object> = Det
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
+      'cr-accordion': CrElementProps<CrAccordion>;
+      'cr-accordion-item': CrElementProps<
+        CrAccordionItem,
+        {
+          'oncr-toggle'?: (event: CustomEvent<{ open: boolean }>) => void;
+        }
+      >;
       'cr-alert': CrElementProps<
         CrAlert,
         {

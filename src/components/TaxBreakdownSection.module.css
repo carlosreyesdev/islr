@@ -16,6 +16,22 @@
   min-width: 0;
 }
 
+.headingLine {
+  display: flex;
+  align-items: baseline;
+  gap: var(--cr-space-2);
+  min-width: 0;
+}
+
+.stepPrefix {
+  font-family: var(--cr-font-mono);
+  font-size: var(--cr-text-sm);
+  font-weight: var(--cr-font-bold);
+  color: var(--cr-accent-text);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
 .headerMeta {
   display: flex;
   flex-wrap: wrap;

@@ -18,6 +18,15 @@
   gap: var(--cr-space-2);
 }
 
+.stepPrefix {
+  font-family: var(--cr-font-mono);
+  font-size: var(--cr-text-sm);
+  font-weight: var(--cr-font-bold);
+  color: var(--cr-accent-text);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
 .regimeControlWrap {
   display: flex;
   flex-direction: column;
@@ -27,16 +36,15 @@
 
 .controlLabel {
   font-family: var(--cr-font-label);
-  font-size: 0.7rem;
-  letter-spacing: var(--cr-tracking-wide);
-  text-transform: uppercase;
+  font-size: var(--cr-text-xs);
+  font-weight: var(--cr-font-medium);
   color: var(--cr-text-muted);
 }
 
 .bodyStack {
   display: flex;
   flex-direction: column;
-  gap: var(--cr-space-5);
+  gap: var(--cr-space-4);
 }
 
 .subsection {
@@ -48,9 +56,15 @@
 .subsectionHeader {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--cr-space-2);
+}
+
+.legalRef {
+  font-family: var(--cr-font-mono);
+  font-size: var(--cr-text-xs);
+  color: var(--cr-text-muted);
 }
 
 .summaryStrip {
@@ -59,8 +73,9 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--cr-space-2);
-  padding: var(--cr-space-3) var(--cr-space-4);
-  border: var(--cr-border-width) solid var(--cr-border-strong);
+  padding: var(--cr-space-3);
+  border: var(--cr-border-width) solid var(--cr-border);
+  border-left: var(--cr-border-width-strong) solid var(--cr-accent);
   border-radius: var(--cr-radius-control);
   background-color: var(--cr-bg);
 }
@@ -69,6 +84,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .summaryStripLabel {
@@ -83,6 +99,7 @@
   font-weight: var(--cr-font-bold);
   color: var(--cr-accent-text);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .thresholdDelta {
@@ -90,6 +107,7 @@
   font-size: var(--cr-text-xs);
   color: var(--cr-text-muted);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .thresholdDeltaPositive {
@@ -100,23 +118,21 @@
 .fieldsList {
   display: flex;
   flex-direction: column;
-  gap: var(--cr-space-3);
+  border-top: var(--cr-border-width) solid var(--cr-border);
 }
 
-.housingCard {
+.housingBlock {
   display: flex;
   flex-direction: column;
   gap: var(--cr-space-3);
-  padding: var(--cr-space-4);
-  border: var(--cr-border-width) solid var(--cr-border);
-  border-radius: var(--cr-radius-control);
-  background-color: var(--cr-bg);
+  padding-block: var(--cr-space-4) var(--cr-space-1);
+  border-top: var(--cr-border-width) solid var(--cr-border);
 }
 
 .housingHeader {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--cr-space-2);
 }
@@ -131,6 +147,11 @@
 .housingRadio::part(base) {
   width: 100%;
   padding-block: 2px;
+}
+
+.nestedFieldWrap {
+  padding-top: var(--cr-space-2);
+  border-top: var(--cr-border-width) solid var(--cr-border);
 }
 
 @media (min-width: 768px) {

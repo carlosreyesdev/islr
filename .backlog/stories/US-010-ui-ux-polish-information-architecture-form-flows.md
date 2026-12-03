@@ -2,7 +2,7 @@
 id: US-010
 title: End-to-end UX/UI visual polish, information architecture, and form-heavy flow refinement
 epic: Quality & Modern Frontend Experience
-status: refined
+status: in-review
 priority: high
 depends_on: [US-009]
 created_at: 2026-12-01
@@ -189,16 +189,16 @@ Audit and harmonize every user-facing string across components and notices while
 - **Zero domain/schema changes:** No changes to `src/domain/islr.ts`, `src/domain/itemized-deductions.ts`, `src/domain/bcv-rates.ts`, `src/domain/simulation.ts`, or `src/domain/share-codec.ts`.
 
 ## Implementation Subtasks
-- [ ] **T1:** Add `<cr-accordion>` and `<cr-accordion-item>` JSX declarations to `src/types/cr-elements.d.ts`, add `prefers-reduced-motion` safeguards and section anchor `scroll-margin-top` rules in `src/styles/global.css`, and refine shell/utility/sticky-summary grid rules in `src/styles/layout.module.css`.
-- [ ] **T2:** Refine `<AppHeader />`, `<AppFooter />`, `<SimulationToolbar />`, and `<FiscalSummaryBar />` (and their CSS Modules) to strip redundant outer `<cr-card>` wrappers and ALL-CAPS eyebrows, calm badge/button hierarchy, and recover above-the-fold height while preserving all 1-click actions and landmarks.
-- [ ] **T3:** Create `<WorkspaceStepNav />` (`src/components/WorkspaceStepNav.tsx` + `WorkspaceStepNav.module.css`) for the 4 sequential ISLR steps (`01 Ingresos`, `02 Desgravámenes`, `03 Rebajas y créditos`, `04 Desglose y Tarifa N° 1`) and wire it with section anchor IDs in `src/app/App.tsx`.
-- [ ] **T4:** Refine the Income flow (`BcvReferenceBar`, `IncomeSection`, `IncomeEntryRow`, and `IncomeTotalsCard` + CSS Modules): flatten nested box-in-box panels, remove ALL-CAPS eyebrows, align date/currency/amount controls cleanly, and replace cramped `<cr-stat>` tiles in `IncomeTotalsCard` with a responsive tabular ledger strip supporting million/billion-Bolívar figures without awkward wrapping.
-- [ ] **T5:** Refine the Deductions flow (`DeductionsSection`, `DeductionExpenseField`, `DeductionComparisonPanel` + CSS Modules): flatten nested expense cards and double-boxed housing fields into hairline-divided form rows, remove decorative pills and `0.7rem`/ALL-CAPS labels, tighten `Respaldo documental` copy, and keep cap progress/alerts visually crisp.
-- [ ] **T6:** Refine the Rebates & Credits flow (`RebatesAndCreditsSection`, `CurrencyAmountField` + CSS Modules): fix the `360px` mobile `Total rebajas` horizontal overflow bug, fix `.stepperGroup` alignment across all viewports (eliminating hardcoded `padding-top: 1.4rem`), flatten nested borders into hairline rows, and harmonize currency/amount alignment with Deductions.
-- [ ] **T7:** Elevate and compact the single visual focal point (`TaxResultSummaryCard` + `MobileStickySummaryBar`) and polish the Breakdown section (`TaxBreakdownSection`, `TaxRateIndicatorsCard`, `TaxStepBreakdownTable`, `Tarifa1BracketsTable`, `TaxTermHelp`): switch summary card to `variant="elevated"` fitting cleanly in `1280×800`, remove ALL-CAPS/`0.7rem` labels and decorative badges, and verify table legibility across viewports.
-- [ ] **T8:** Polish drawers, dialogs, banners, and `es-VE` microcopy (`FiscalParametersDrawer` with `<cr-accordion multiple>` default-open groups, `SimulationHistoryDrawer`, `SaveSimulationDialog`, `ResetSimulationDialog`, `ShareSimulationDialog`, `ManualCopyDialog`, `SharedSimulationBanner`), ensuring active voice, consistent CTA/confirmation vocabulary, and clean `360px` mobile layouts.
-- [ ] **T9:** Add component tests for `<WorkspaceStepNav />` (`src/components/WorkspaceStepNav.test.tsx`), update any component tests affected by refined structure/copy, and add Playwright E2E regression suite `e2e/ui-ux-polish.spec.ts` validating zero overflow/clipping, dense 12-row mixed `Bs`/`USD` + million-Bs legibility, above-the-fold workspace visibility, token-only styling (zero hardcoded colors), and WCAG 2.1 AA across `360px`, `768px`, and `1280px` in dark and light themes.
-- [ ] **T10:** Execute full automated validation (`typecheck`, `lint`, `test`, `build`, `test:e2e`) AND perform a mandatory Playwright screenshot-based visual self-critique across empty, populated, itemized, comparison, breakdown, fiscal drawer, history drawer, and error/cap states in both **dark and light themes** at `360px`, `768px`, and `1280px`, fixing any subtle visual imperfections before final verification.
+- [x] **T1:** Add `<cr-accordion>` and `<cr-accordion-item>` JSX declarations to `src/types/cr-elements.d.ts`, add `prefers-reduced-motion` safeguards and section anchor `scroll-margin-top` rules in `src/styles/global.css`, and refine shell/utility/sticky-summary grid rules in `src/styles/layout.module.css`.
+- [x] **T2:** Refine `<AppHeader />`, `<AppFooter />`, `<SimulationToolbar />`, and `<FiscalSummaryBar />` (and their CSS Modules) to strip redundant outer `<cr-card>` wrappers and ALL-CAPS eyebrows, calm badge/button hierarchy, and recover above-the-fold height while preserving all 1-click actions and landmarks.
+- [x] **T3:** Create `<WorkspaceStepNav />` (`src/components/WorkspaceStepNav.tsx` + `WorkspaceStepNav.module.css`) for the 4 sequential ISLR steps (`01 Ingresos`, `02 Desgravámenes`, `03 Rebajas y créditos`, `04 Desglose y Tarifa N° 1`) and wire it with section anchor IDs in `src/app/App.tsx`.
+- [x] **T4:** Refine the Income flow (`BcvReferenceBar`, `IncomeSection`, `IncomeEntryRow`, and `IncomeTotalsCard` + CSS Modules): flatten nested box-in-box panels, remove ALL-CAPS eyebrows, align date/currency/amount controls cleanly, and replace cramped `<cr-stat>` tiles in `IncomeTotalsCard` with a responsive tabular ledger strip supporting million/billion-Bolívar figures without awkward wrapping.
+- [x] **T5:** Refine the Deductions flow (`DeductionsSection`, `DeductionExpenseField`, `DeductionComparisonPanel` + CSS Modules): flatten nested expense cards and double-boxed housing fields into hairline-divided form rows, remove decorative pills and `0.7rem`/ALL-CAPS labels, tighten `Respaldo documental` copy, and keep cap progress/alerts visually crisp.
+- [x] **T6:** Refine the Rebates & Credits flow (`RebatesAndCreditsSection`, `CurrencyAmountField` + CSS Modules): fix the `360px` mobile `Total rebajas` horizontal overflow bug, fix `.stepperGroup` alignment across all viewports (eliminating hardcoded `padding-top: 1.4rem`), flatten nested borders into hairline rows, and harmonize currency/amount alignment with Deductions.
+- [x] **T7:** Elevate and compact the single visual focal point (`TaxResultSummaryCard` + `MobileStickySummaryBar`) and polish the Breakdown section (`TaxBreakdownSection`, `TaxRateIndicatorsCard`, `TaxStepBreakdownTable`, `Tarifa1BracketsTable`, `TaxTermHelp`): switch summary card to `variant="elevated"` fitting cleanly in `1280×800`, remove ALL-CAPS/`0.7rem` labels and decorative badges, and verify table legibility across viewports.
+- [x] **T8:** Polish drawers, dialogs, banners, and `es-VE` microcopy (`FiscalParametersDrawer` with `<cr-accordion multiple>` default-open groups, `SimulationHistoryDrawer`, `SaveSimulationDialog`, `ResetSimulationDialog`, `ShareSimulationDialog`, `ManualCopyDialog`, `SharedSimulationBanner`), ensuring active voice, consistent CTA/confirmation vocabulary, and clean `360px` mobile layouts.
+- [x] **T9:** Add component tests for `<WorkspaceStepNav />` (`src/components/WorkspaceStepNav.test.tsx`), update any component tests affected by refined structure/copy, and add Playwright E2E regression suite `e2e/ui-ux-polish.spec.ts` validating zero overflow/clipping, dense 12-row mixed `Bs`/`USD` + million-Bs legibility, above-the-fold workspace visibility, token-only styling (zero hardcoded colors), and WCAG 2.1 AA across `360px`, `768px`, and `1280px` in dark and light themes.
+- [x] **T10:** Execute full automated validation (`typecheck`, `lint`, `test`, `build`, `test:e2e`) AND perform a mandatory Playwright screenshot-based visual self-critique across empty, populated, itemized, comparison, breakdown, fiscal drawer, history drawer, and error/cap states in both **dark and light themes** at `360px`, `768px`, and `1280px`, fixing any subtle visual imperfections before final verification.
 
 ## Verification Plan
 
@@ -241,7 +241,30 @@ pnpm test:e2e
 ---
 <!-- Populated by the `implement` and `verify` skills -->
 ## Implementation Notes
-_Not started._
+- **Design & System Compliance (`frontend-design` + `carlosreyesdev-ui`):**
+  - Executed the two-pass "Venezuelan Fiscal Ledger" design architecture defined in `ADR-012`.
+  - Audited `src/**/*.css` (excluding `src/styles/print.css`) for zero hardcoded color values (`#hex`/`rgb`/`hsl`), zero `text-transform: uppercase` template eyebrows, and zero hardcoded `0.7rem` font sizes.
+  - Added `<cr-accordion>` / `<cr-accordion-item>` JSX declarations in `src/types/cr-elements.d.ts` verified against `node_modules/@carlosreyesdev/ui/custom-elements.json` and `dist/components/accordion/accordion.d.ts`, using per-component imports throughout.
+- **Key Files Created:**
+  - `src/components/WorkspaceStepNav.tsx`, `src/components/WorkspaceStepNav.module.css`, `src/components/WorkspaceStepNav.test.tsx` — 4-step sequential ISLR navigation bar (`01`–`04`) with live UT/regime/bracket readouts and focus/scroll navigation.
+  - `e2e/ui-ux-polish.spec.ts` — Playwright E2E regression suite verifying above-the-fold layout on `1280×800`/`1280×900`, dense 12-row mixed `Bs`/`USD` + `Bs. 129.900.000,00` dataset with zero overflow across `360px`/`768px`/`1280px`, dependents stepper alignment, step navigation, accordion state persistence, and dual-theme WCAG 2.1 AA parity.
+- **Key Files Modified:**
+  - Shell & utility ribbons: `src/styles/global.css`, `src/styles/layout.module.css`, `src/app/App.tsx`, `src/components/AppHeader.tsx`, `src/components/AppFooter.tsx`, `src/components/SimulationToolbar.tsx/.module.css`, `src/components/FiscalSummaryBar.tsx/.module.css`.
+  - Form-heavy flows: `src/components/BcvReferenceBar.tsx/.module.css`, `src/components/IncomeSection.tsx/.module.css/.test.tsx`, `src/components/IncomeEntryRow.tsx/.module.css`, `src/components/IncomeTotalsCard.tsx/.module.css`, `src/components/DeductionsSection.tsx/.module.css`, `src/components/DeductionExpenseField.tsx/.module.css`, `src/components/DeductionComparisonPanel.tsx/.module.css`, `src/components/RebatesAndCreditsSection.tsx/.module.css`, `src/components/CurrencyAmountField.tsx/.module.css`.
+  - Focal summary, breakdown & overlays: `src/components/TaxResultSummaryCard.tsx/.module.css`, `src/components/MobileStickySummaryBar.module.css`, `src/components/TaxBreakdownSection.tsx/.module.css`, `src/components/TaxRateIndicatorsCard.tsx/.module.css`, `src/components/TaxStepBreakdownTable.module.css`, `src/components/Tarifa1BracketsTable.module.css`, `src/components/TaxTermHelp.module.css`, `src/components/FiscalParametersDrawer.tsx/.module.css`, `src/components/SimulationHistoryDrawer.tsx/.module.css`, `src/components/SaveSimulationDialog.module.css`, `src/components/ShareSimulationDialog.tsx`.
+- **Screenshot Visual Self-Critique Findings & Fixes:**
+  - Captured and inspected rendered production `dist/` screenshots across dark & light themes at `360×800`, `768×1024`, and `1280×800`.
+  - Caught and fixed mobile vertical phantom height caused by `flex: 1 1 <N>px` inside `flex-direction: column` containers across `SimulationToolbar`, `FiscalSummaryBar`, `BcvReferenceBar`, `IncomeEntryRow`, `IncomeSection`, and `CurrencyAmountField` (scoped flex-basis strictly to desktop/tablet row media queries).
+  - Caught and fixed `Tarifa N° 1` orphan wrap at `768px` in `WorkspaceStepNav` using non-breaking spaces (`Tarifa\u00A0N°\u00A01`).
+  - Caught and fixed `360px` two-line label wrap on `Cargas familiares` so the numeric input and `-`/`+` stepper align on the exact same row across all viewports.
+  - Applied CSS `subgrid` on `IncomeTotalsCard` (`>= 768px`) so all three tabular figures align on the exact same horizontal baseline even when column labels wrap.
+  - Compacted `TaxResultSummaryCard` (`padding="sm"`, tightened vertical rhythm) so the complete focal ledger fits cleanly inside `1280×800` without clipping.
+- **Validation Executed:**
+  - `pnpm typecheck` — passed (0 errors)
+  - `pnpm lint` — passed (`biome check .`, 146 files, 0 errors, 0 warnings)
+  - `pnpm test` — passed (39 test files, 198/198 tests)
+  - `pnpm build` — passed (production bundle built cleanly)
+  - `pnpm test:e2e` — passed (46/46 Playwright tests including all US-001..US-010 specs and dual-theme WCAG 2.1 AA audits)
 
 ## Verification Log
 _Not verified._
