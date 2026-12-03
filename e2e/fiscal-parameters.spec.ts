@@ -187,7 +187,7 @@ test.describe('US-002: Configurable fiscal year parameters', () => {
       // Re-open and close via Cerrar button
       await page.getByRole('button', { name: 'Configurar parámetros' }).click();
       await expect(page.getByRole('heading', { name: 'Parámetros fiscales' })).toBeVisible();
-      await page.getByRole('button', { name: 'Cerrar' }).click();
+      await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Parámetros fiscales' })).not.toBeVisible();
     }
   });

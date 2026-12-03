@@ -194,6 +194,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+@media (max-width: 640px) {
+  .nativeDateInput {
+    min-height: 2.75rem;
+  }
+}
+
 @media (min-width: 640px) {
   .inputGrid {
     grid-template-columns: 136px minmax(0, 1fr);

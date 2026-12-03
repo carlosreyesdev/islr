@@ -139,7 +139,7 @@ test.describe('US-003: Income entry in Bs and USD with BCV conversion', () => {
     // Integration with US-002: Change UT to 50 in FiscalParametersDrawer -> UT total updates live without clearing entries
     await page.getByRole('button', { name: 'Configurar parámetros' }).click();
     await page.locator('input[name="utValueBs"]').fill('50');
-    await page.getByRole('button', { name: 'Cerrar' }).click();
+    await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
 
     // 21,932.75 / 50 = 438.66 UT
     await expect(totals).toContainText('Bs. 21.932,75');

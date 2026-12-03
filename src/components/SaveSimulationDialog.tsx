@@ -128,6 +128,7 @@ export function SaveSimulationDialog({
     <cr-dialog
       open={open}
       heading="Guardar simulación"
+      closeLabel="Cerrar diálogo"
       oncr-close={onClose}
       data-testid="save-simulation-dialog"
     >
@@ -145,6 +146,7 @@ export function SaveSimulationDialog({
           hint={`Puedes editar el nombre sugerido (máx. ${MAX_SIMULATION_NAME_LENGTH} caracteres).`}
           error={error}
           clearable
+          clearLabel="Limpiar nombre"
           oncr-input={handleInput}
           oncr-clear={() => setNameDraft('')}
           onKeyDown={handleKeyDown}

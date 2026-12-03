@@ -527,4 +527,46 @@ describe('App shell', () => {
       printSpy.mockRestore();
     }
   });
+
+  it('provides focusable main landmark, live announcer, mobile sticky summary updates, and offline status indicator', () => {
+    const onlineSpy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+
+    try {
+      const { container } = render(<App />);
+
+      const main = screen.getByRole('main');
+      expect(main).toHaveAttribute('id', 'main-content');
+      expect(main).toHaveAttribute('tabindex', '-1');
+
+      const announcer = screen.getByTestId('live-announcer');
+      expect(announcer).toHaveTextContent('');
+
+      expect(screen.queryByTestId('offline-status-badge')).toBeNull();
+
+      // Mobile sticky summary updates reactively when income changes
+      const lumpSumInput = Array.from(
+        container.querySelectorAll<HTMLElement & { name?: string }>('cr-input'),
+      ).find((el) => el.name === 'lumpSumAmount');
+
+      act(() => {
+        lumpSumInput?.dispatchEvent(
+          new CustomEvent('cr-input', { detail: { value: '119.282,00' }, bubbles: true }),
+        );
+      });
+
+      const mobileBar = screen.getByTestId('mobile-sticky-summary-bar');
+      expect(mobileBar).toHaveTextContent('Bs. 6.665,00');
+
+      // Browser transitions offline -> header badge and live announcer update without blocking
+      act(() => {
+        onlineSpy.mockReturnValue(false);
+        window.dispatchEvent(new Event('offline'));
+      });
+
+      expect(screen.getByTestId('offline-status-badge')).toHaveTextContent('Sin conexión');
+      expect(announcer.textContent).toMatch(/Sin conexión a internet/i);
+    } finally {
+      onlineSpy.mockRestore();
+    }
+  });
 });

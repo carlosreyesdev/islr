@@ -31,6 +31,7 @@ export function TaxBreakdownSection({ result, fiscalParameters }: TaxBreakdownSe
   return (
     <section
       id="desglose-calculo"
+      tabIndex={-1}
       className={styles.section}
       aria-labelledby="tax-breakdown-heading"
       data-testid="tax-breakdown-section"

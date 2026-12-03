@@ -79,7 +79,7 @@ test.describe('US-008: Share simulation via URL, copy summary, and print/export 
     // Customize UT to 50 Bs
     await page.getByRole('button', { name: 'Configurar parámetros' }).click();
     await page.locator('input[name="utValueBs"]').fill('50');
-    await page.getByRole('button', { name: 'Cerrar' }).click();
+    await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
     await expect(page.locator('input[name="utValueBs"]')).not.toBeVisible();
 
     // Switch to itemized income mode with 2 entries (USD + Bs)

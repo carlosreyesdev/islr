@@ -30,12 +30,12 @@
 
 .savingsCallout {
   border-left-color: var(--cr-accent);
-  background-color: var(--cr-accent-surface);
+  background-color: var(--cr-bg);
 }
 
 .suboptimalCallout {
   border-left-color: var(--cr-warning);
-  background-color: var(--cr-warning-surface);
+  background-color: var(--cr-bg);
 }
 
 .calloutLabel {

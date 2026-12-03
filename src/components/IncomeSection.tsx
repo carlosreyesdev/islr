@@ -42,6 +42,7 @@ export interface IncomeSectionProps {
   bcvStatus: BcvSyncStatus;
   latestBcvRate: BcvRatePoint | null;
   bcvNoticeMessage: string | null;
+  isOnline?: boolean;
   onRefreshBcv: () => void;
   incomeState: IncomeStateDraft;
   incomeSummary: ConsolidatedIncomeSummary;
@@ -62,6 +63,7 @@ export function IncomeSection({
   bcvStatus,
   latestBcvRate,
   bcvNoticeMessage,
+  isOnline = true,
   onRefreshBcv,
   incomeState,
   incomeSummary,
@@ -133,6 +135,7 @@ export function IncomeSection({
             status={bcvStatus}
             latestRate={latestBcvRate}
             noticeMessage={bcvNoticeMessage}
+            isOnline={isOnline}
             globalReferenceRate={incomeState.globalReferenceRate}
             summary={incomeSummary}
             onChangeGlobalRate={onChangeGlobalRate}
@@ -161,6 +164,8 @@ export function IncomeSection({
                     label={`Ingreso anual total (${incomeState.lumpSum.currency})`}
                     type="text"
                     inputMode="decimal"
+                    enterKeyHint="done"
+                    autocomplete="off"
                     placeholder="Ej. 120.000,00"
                     value={incomeState.lumpSum.amountDraft}
                     error={resolvedLumpSum?.errors.amount ?? ''}
@@ -206,6 +211,8 @@ export function IncomeSection({
                       label="Tasa Bs/USD aplicada"
                       type="text"
                       inputMode="decimal"
+                      enterKeyHint="done"
+                      autocomplete="off"
                       size="sm"
                       placeholder="Ej. 45,2500"
                       value={lumpSumRateValue}

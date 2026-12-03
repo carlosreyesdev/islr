@@ -121,7 +121,7 @@ export function DeductionsSection({
 
         <div className={styles.bodyStack}>
           {/* Documentation Reminder (Art. 59 vs. Art. 60) */}
-          <cr-alert variant="info" heading="Respaldo documental">
+          <cr-alert variant="info" live="off" heading="Respaldo documental">
             El <strong>desgravamen detallado (Art. 59)</strong> exige conservar las facturas
             fiscales y comprobantes de pago emitidos en Venezuela. El{' '}
             <strong>

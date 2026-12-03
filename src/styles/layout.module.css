@@ -108,6 +108,12 @@
   gap: var(--cr-space-2) var(--cr-space-4);
 }
 
+@media (max-width: 1023px) {
+  .footer {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 @media (min-width: 768px) {
   .container {
     padding-inline: var(--cr-space-6);

@@ -144,6 +144,12 @@
   gap: var(--cr-space-3);
 }
 
+@media (max-width: 640px) {
+  .nativeDateInput {
+    min-height: 2.75rem;
+  }
+}
+
 @media (min-width: 640px) {
   .lumpSumGrid {
     grid-template-columns: 148px minmax(0, 1.4fr) minmax(160px, 1fr);

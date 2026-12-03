@@ -8,12 +8,18 @@ import {
   normalizeDolarApiPayload,
 } from '../domain/bcv-rates';
 import { roundRate } from '../domain/numeric';
+import { getNavigatorOnlineStatus } from './network';
 
 export const BCV_CACHE_STORAGE_KEY = 'islr:bcv-rates-v1';
 export const BCV_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 export const BCV_FETCH_TIMEOUT_MS = 8000;
 export const BCV_TODAY_HISTORY_URL = 'https://bcv.today/api/v1/history.json';
 export const DOLARAPI_HISTORY_URL = 'https://ve.dolarapi.com/v1/historicos/dolares/oficial';
+
+export const BCV_OFFLINE_CACHED_NOTICE =
+  'Sin conexión a internet. La calculadora sigue funcionando con las tasas BCV guardadas en caché local; también puedes editar la tasa manualmente.';
+export const BCV_OFFLINE_UNAVAILABLE_NOTICE =
+  'Sin conexión a internet y sin tasas BCV guardadas en caché local. Puedes ingresar la tasa de cambio manualmente sin interrumpir el cálculo.';
 
 const BCV_CACHE_SCHEMA_VERSION = 1;
 
@@ -43,6 +49,7 @@ export interface LoadBcvRateSeriesOptions extends FetchBcvRateSeriesOptions {
   storage?: Storage;
   nowMs?: number;
   ttlMs?: number;
+  isOnline?: boolean;
 }
 
 function getDefaultStorage(): Storage | null {
@@ -269,7 +276,24 @@ export async function loadBcvRateSeries(
 ): Promise<LoadBcvRateSeriesResult> {
   const nowMs = options.nowMs ?? Date.now();
   const ttlMs = options.ttlMs ?? BCV_CACHE_TTL_MS;
+  const isOnline = options.isOnline ?? getNavigatorOnlineStatus();
   const cached = readCachedBcvSeries(options.storage);
+
+  if (!isOnline) {
+    if (cached) {
+      return {
+        series: cached,
+        origin: 'cache-stale',
+        errorMessage: BCV_OFFLINE_CACHED_NOTICE,
+      };
+    }
+
+    return {
+      series: null,
+      origin: 'unavailable',
+      errorMessage: BCV_OFFLINE_UNAVAILABLE_NOTICE,
+    };
+  }
 
   if (!options.forceRefresh && isBcvSeriesFresh(cached, nowMs, ttlMs)) {
     return {

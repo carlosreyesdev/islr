@@ -220,7 +220,7 @@ export function DeductionComparisonPanel({
       </div>
 
       {/* Recommendation & Savings Banner */}
-      <div className={bannerClassName} data-recommendation={recommendation} aria-live="polite">
+      <div className={bannerClassName} data-recommendation={recommendation}>
         <div className={styles.bannerTop}>
           <div className={styles.bannerCopy}>
             <span className={styles.bannerHeading}>{bannerTitle}</span>
@@ -265,6 +265,7 @@ export function DeductionComparisonPanel({
       {isSuboptimalManualSelection ? (
         <cr-alert
           variant="warning"
+          live="off"
           heading="Selección manual con mayor impuesto"
           data-testid="suboptimal-regime-warning"
         >

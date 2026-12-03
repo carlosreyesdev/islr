@@ -18,6 +18,7 @@ export function ResetSimulationDialog({
     <cr-dialog
       open={open}
       heading="Iniciar nueva simulación"
+      closeLabel="Cerrar diálogo"
       oncr-close={onClose}
       data-testid="reset-simulation-dialog"
     >

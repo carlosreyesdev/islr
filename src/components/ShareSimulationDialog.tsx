@@ -58,6 +58,7 @@ export function ShareSimulationDialog({
     <cr-dialog
       open={open}
       heading="Compartir simulación por enlace"
+      closeLabel="Cerrar diálogo"
       oncr-close={onClose}
       data-testid="share-simulation-dialog"
     >

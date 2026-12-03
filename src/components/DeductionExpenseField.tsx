@@ -126,6 +126,8 @@ export function DeductionExpenseField({
             label={`Monto anual (${draft.currency})`}
             type="text"
             inputMode="decimal"
+            enterKeyHint="done"
+            autocomplete="off"
             placeholder={placeholder}
             value={draft.amountDraft}
             error={resolved.errors.amount ?? ''}
@@ -166,6 +168,8 @@ export function DeductionExpenseField({
                 label="Tasa Bs/USD"
                 type="text"
                 inputMode="decimal"
+                enterKeyHint="done"
+                autocomplete="off"
                 size="sm"
                 placeholder="Ej. 65,00"
                 value={rateInputValue}
@@ -224,6 +228,7 @@ export function DeductionExpenseField({
       {capInfo?.isCapped ? (
         <cr-alert
           variant="warning"
+          live="off"
           heading={`Tope legal aplicado (${formatUt(capInfo.capUt, { maxDecimals: 2 })})`}
         >
           <div className={styles.capAlertBody}>

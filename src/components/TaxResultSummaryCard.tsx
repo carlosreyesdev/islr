@@ -192,7 +192,7 @@ export function TaxResultSummaryCard({ result, comparison }: TaxResultSummaryCar
 
         <div className={styles.bodyStack}>
           {/* Art. 77 Mandatory Filing Status */}
-          <cr-alert variant={filingAlert.variant} heading={filingAlert.heading}>
+          <cr-alert variant={filingAlert.variant} live="off" heading={filingAlert.heading}>
             {filingAlert.body}
           </cr-alert>
 
@@ -218,7 +218,7 @@ export function TaxResultSummaryCard({ result, comparison }: TaxResultSummaryCar
           ) : null}
 
           {/* Hero Final Outcome */}
-          <div className={heroClassName} data-outcome={result.outcome} aria-live="polite">
+          <div className={heroClassName} data-outcome={result.outcome}>
             <div className={styles.heroTopRow}>
               <span className={styles.heroLabel}>{heroLabel}</span>
               {result.outcome === 'tax-payable' ? (

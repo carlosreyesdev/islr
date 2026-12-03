@@ -6,9 +6,9 @@
 ## Status Summary
 
 - **draft:** 1
-- **refined:** 1
+- **refined:** 0
 - **in-progress:** 0
-- **in-review:** 0
+- **in-review:** 1
 - **done:** 8
 - **blocked:** 0
 
@@ -21,16 +21,16 @@
 | US-010 | End-to-end UX/UI visual polish, information architecture, and form-heavy flow refinement | Quality & Modern Frontend Experience | high | US-009 | `.backlog/stories/US-010-ui-ux-polish-information-architecture-form-flows.md` |
 
 ### Refined
-
-| ID | Title | Epic | Priority | Dependencies | File |
-| --- | --- | --- | --- | --- | --- |
-| US-009 | Mobile ergonomics, WCAG AA accessibility, metadata, and offline resilience | Quality & Modern Frontend Experience | medium | US-006, US-007, US-008 | `.backlog/stories/US-009-mobile-ergonomics-a11y-offline-resilience.md` |
+_None._
 
 ### In Progress
 _None._
 
 ### In Review
-_None._
+
+| ID | Title | Epic | Priority | Dependencies | File |
+| --- | --- | --- | --- | --- | --- |
+| US-009 | Mobile ergonomics, WCAG AA accessibility, metadata, and offline resilience | Quality & Modern Frontend Experience | medium | US-006, US-007, US-008 | `.backlog/stories/US-009-mobile-ergonomics-a11y-offline-resilience.md` |
 
 ### Done
 

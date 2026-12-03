@@ -65,7 +65,13 @@ export function ManualCopyDialog({
   }, []);
 
   return (
-    <cr-dialog open={open} heading={heading} oncr-close={onClose} data-testid="manual-copy-dialog">
+    <cr-dialog
+      open={open}
+      heading={heading}
+      closeLabel="Cerrar diálogo"
+      oncr-close={onClose}
+      data-testid="manual-copy-dialog"
+    >
       <div className={styles.body}>
         <cr-alert variant="warning">
           {getFailureMessage(failureReason)} Selecciona el contenido a continuación y presiona{' '}

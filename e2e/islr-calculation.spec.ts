@@ -146,7 +146,7 @@ test.describe('US-004: Reactive ISLR calculation (Tarifa N° 1)', () => {
     // Payable = 4,419.84 - 3,000.00 = Bs. 1.419,84
     await page.getByRole('button', { name: 'Configurar parámetros' }).click();
     await page.locator('input[name="utValueBs"]').fill('50');
-    await page.getByRole('button', { name: 'Cerrar' }).click();
+    await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
 
     await expect(resultCard).toContainText('UT activa: Bs. 50,00');
     await expect(resultCard).toContainText('Bs. 4.419,84');

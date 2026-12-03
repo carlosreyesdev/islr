@@ -192,6 +192,8 @@ export function IncomeEntryRow({
             name={`entry-${index}-description`}
             label="Descripción (opcional)"
             type="text"
+            enterKeyHint="next"
+            autocomplete="off"
             placeholder="Ej. Salario marzo, honorarios"
             value={draft.description}
             oncr-input={(event) => onUpdate(draft.id, { description: readCrEventValue(event) })}
@@ -239,6 +241,8 @@ export function IncomeEntryRow({
             label={`Monto (${draft.currency})`}
             type="text"
             inputMode="decimal"
+            enterKeyHint="done"
+            autocomplete="off"
             placeholder="Ej. 1.250,00"
             value={draft.amountDraft}
             error={resolved.errors.amount ?? ''}
@@ -255,6 +259,8 @@ export function IncomeEntryRow({
               label="Tasa Bs/USD"
               type="text"
               inputMode="decimal"
+              enterKeyHint="done"
+              autocomplete="off"
               size="sm"
               placeholder="Ej. 45,2500"
               value={rateInputValue}

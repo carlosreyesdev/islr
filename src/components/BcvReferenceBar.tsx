@@ -15,6 +15,7 @@ export interface BcvReferenceBarProps {
   status: BcvSyncStatus;
   latestRate: BcvRatePoint | null;
   noticeMessage: string | null;
+  isOnline?: boolean;
   globalReferenceRate: GlobalReferenceRateState;
   summary: ConsolidatedIncomeSummary;
   onChangeGlobalRate: (rawValue: string) => void;
@@ -34,6 +35,7 @@ export function BcvReferenceBar({
   status,
   latestRate,
   noticeMessage,
+  isOnline = true,
   globalReferenceRate,
   summary,
   onChangeGlobalRate,
@@ -47,7 +49,15 @@ export function BcvReferenceBar({
       : '';
 
   const showOfflineOrStaleAlert =
-    (status === 'offline' || status === 'stale') && Boolean(noticeMessage);
+    (!isOnline || status === 'offline' || status === 'stale') && Boolean(noticeMessage);
+
+  const alertHeading = !isOnline
+    ? latestRate
+      ? 'Modo sin conexión · usando caché local BCV'
+      : 'Modo sin conexión · tasa BCV en línea no disponible'
+    : status === 'stale'
+      ? 'Usando tasas BCV en caché local'
+      : 'Consulta BCV no disponible en línea';
 
   return (
     <section className={styles.wrapper} aria-label="Tasa de referencia BCV">
@@ -61,17 +71,21 @@ export function BcvReferenceBar({
                 <span>Consultando BCV...</span>
               </span>
             ) : null}
-            {status === 'ready' && latestRate ? (
+            {status === 'ready' && isOnline && latestRate ? (
               <cr-badge variant="mint" size="sm" dot>
                 BCV oficial · {formatDateEsVe(latestRate.date)}
               </cr-badge>
             ) : null}
-            {status === 'stale' && latestRate ? (
+            {!isOnline && latestRate ? (
+              <cr-badge variant="warning" size="sm" dot>
+                Sin conexión · caché local
+              </cr-badge>
+            ) : status === 'stale' && latestRate ? (
               <cr-badge variant="warning" size="sm" dot>
                 Caché local · {formatDateEsVe(latestRate.date)}
               </cr-badge>
             ) : null}
-            {status === 'offline' ? (
+            {status === 'offline' || (!isOnline && !latestRate) ? (
               <cr-badge variant="warning" size="sm" dot>
                 Sin conexión BCV
               </cr-badge>
@@ -97,6 +111,8 @@ export function BcvReferenceBar({
               label="Tasa BCV de referencia (Bs/USD)"
               type="text"
               inputMode="decimal"
+              enterKeyHint="done"
+              autocomplete="off"
               size="sm"
               placeholder="Ej. 45,2500"
               value={inputValue}
@@ -113,10 +129,12 @@ export function BcvReferenceBar({
             ) : null}
 
             <cr-icon-button
-              label="Actualizar tasa BCV"
+              label={
+                !isOnline ? 'Sin conexión — actualización BCV no disponible' : 'Actualizar tasa BCV'
+              }
               variant="outline"
               size="sm"
-              disabled={status === 'loading'}
+              disabled={status === 'loading' || !isOnline}
               oncr-click={onRefresh}
             >
               <svg
@@ -141,14 +159,7 @@ export function BcvReferenceBar({
       </div>
 
       {showOfflineOrStaleAlert ? (
-        <cr-alert
-          variant="warning"
-          heading={
-            status === 'stale'
-              ? 'Usando tasas BCV en caché local'
-              : 'Consulta BCV no disponible en línea'
-          }
-        >
+        <cr-alert variant="warning" heading={alertHeading}>
           {noticeMessage}
         </cr-alert>
       ) : null}

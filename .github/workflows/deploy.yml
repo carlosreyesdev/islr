@@ -53,11 +53,14 @@ jobs:
       - name: Run unit tests
         run: pnpm test
 
-      - name: Build production bundle
-        run: pnpm build
-
       - name: Configure GitHub Pages
+        id: pages
         uses: actions/configure-pages@v5
+
+      - name: Build production bundle
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+        run: pnpm build
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

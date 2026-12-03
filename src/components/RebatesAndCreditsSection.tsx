@@ -126,6 +126,8 @@ export function RebatesAndCreditsSection({
                     label="Cargas familiares elegibles"
                     type="text"
                     inputMode="numeric"
+                    enterKeyHint="done"
+                    autocomplete="off"
                     placeholder="0"
                     hint="Cónyuge no separado de bienes, ascendientes o descendientes directos (0 a 50)."
                     value={draft.dependentCountDraft}
@@ -296,7 +298,7 @@ export function RebatesAndCreditsSection({
                 />
 
                 {showGrossLessThanNetWarning ? (
-                  <cr-alert variant="warning" heading="Ingresos brutos menores al neto">
+                  <cr-alert variant="warning" live="off" heading="Ingresos brutos menores al neto">
                     El monto ingresado ({formatBs(grossResolved.amountBs)}) es inferior al
                     enriquecimiento neto anual ({formatBs(annualNetEnrichmentBs)}). Verifica si los
                     ingresos brutos corresponden a tus ingresos totales antes de costos y gastos.

@@ -85,6 +85,10 @@ declare module 'react' {
       'cr-input': CrElementProps<
         CrInput,
         {
+          inputMode?: CrInput['inputMode'];
+          enterKeyHint?: CrInput['enterKeyHint'];
+          autocomplete?: CrInput['autocomplete'];
+          autoComplete?: string;
           'oncr-input'?: (event: CustomEvent<{ value: string }>) => void;
           'oncr-change'?: (event: CustomEvent<{ value: string }>) => void;
           'oncr-clear'?: (event: CustomEvent<void>) => void;

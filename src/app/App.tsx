@@ -1,12 +1,14 @@
 import '@carlosreyesdev/ui/alert';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppFooter } from '../components/AppFooter';
 import { AppHeader } from '../components/AppHeader';
 import { DeductionsSection } from '../components/DeductionsSection';
 import { FiscalParametersDrawer } from '../components/FiscalParametersDrawer';
 import { FiscalSummaryBar } from '../components/FiscalSummaryBar';
 import { IncomeSection } from '../components/IncomeSection';
+import { LiveAnnouncer } from '../components/LiveAnnouncer';
 import { ManualCopyDialog } from '../components/ManualCopyDialog';
+import { MobileStickySummaryBar } from '../components/MobileStickySummaryBar';
 import { PrintableTaxReport } from '../components/PrintableTaxReport';
 import { RebatesAndCreditsSection } from '../components/RebatesAndCreditsSection';
 import { ResetSimulationDialog } from '../components/ResetSimulationDialog';
@@ -30,9 +32,11 @@ import {
 } from '../domain/simulation';
 import { buildTaxBreakdownModel } from '../domain/tax-breakdown';
 import { useBcvRates } from '../hooks/useBcvRates';
+import { useCalculationAnnouncements } from '../hooks/useCalculationAnnouncements';
 import { useDeductions } from '../hooks/useDeductions';
 import { useFiscalParameters } from '../hooks/useFiscalParameters';
 import { useIncomeEntries } from '../hooks/useIncomeEntries';
+import { useMobileStickyBarVisibility } from '../hooks/useMobileStickyBarVisibility';
 import {
   type InitialSimulationBootState,
   readInitialSimulationBootState,
@@ -196,6 +200,8 @@ export function App() {
   });
 
   const [printedAt, setPrintedAt] = useState<Date>(() => new Date());
+  const summaryCardRef = useRef<HTMLDivElement | null>(null);
+  const mobileStickyBar = useMobileStickyBarVisibility({ summaryCardRef });
 
   const comparison = useMemo(() => {
     const grossOverrideResolved = adjustments.resolved.grossIncomeOverride.resolved;
@@ -239,6 +245,29 @@ export function App() {
     () => buildTaxBreakdownModel(comparison.activeResult, parameters),
     [comparison.activeResult, parameters],
   );
+
+  const liveAnnouncement = useCalculationAnnouncements({
+    comparison,
+    isOnline: bcv.isOnline,
+  });
+
+  const handleNavigateToBreakdown = useCallback(() => {
+    const target = document.getElementById('desglose-calculo');
+    if (!target) {
+      return;
+    }
+    if (typeof target.scrollIntoView === 'function') {
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }
+    target.focus({ preventScroll: true });
+  }, []);
 
   const currentSnapshot = useMemo(
     () =>
@@ -560,10 +589,12 @@ export function App() {
       <AppHeader
         fiscalYear={parameters.fiscalYear}
         isCustomized={isCustomized}
+        isOnline={bcv.isOnline}
         theme={theme}
         onToggleTheme={toggleTheme}
       />
-      <main id="main-content" className={`${styles.main} no-print`}>
+      <LiveAnnouncer message={liveAnnouncement} />
+      <main id="main-content" tabIndex={-1} className={`${styles.main} no-print`}>
         <div className={`${styles.container} ${styles.workspaceStack}`}>
           <SimulationToolbar
             activeSimulationName={persistence.activeSimulationName}
@@ -596,6 +627,7 @@ export function App() {
               variant="warning"
               heading={shareErrorNotice.heading}
               dismissible
+              dismissLabel="Cerrar aviso"
               oncr-dismiss={() => setShareErrorNotice(null)}
               data-testid="share-error-notice"
             >
@@ -608,6 +640,7 @@ export function App() {
               variant={persistence.storageNotice.variant}
               heading={persistence.storageNotice.heading}
               dismissible
+              dismissLabel="Cerrar aviso"
               oncr-dismiss={persistence.dismissStorageNotice}
               data-testid="storage-recovery-notice"
             >
@@ -620,6 +653,7 @@ export function App() {
               <cr-alert
                 variant={persistence.feedbackNotice.variant}
                 dismissible
+                dismissLabel="Cerrar aviso"
                 oncr-dismiss={persistence.dismissFeedbackNotice}
                 data-testid="simulation-feedback-notice"
               >
@@ -643,6 +677,7 @@ export function App() {
                 bcvStatus={bcv.status}
                 latestBcvRate={bcv.latestRate}
                 bcvNoticeMessage={bcv.noticeMessage}
+                isOnline={bcv.isOnline}
                 onRefreshBcv={bcv.refresh}
                 incomeState={income.state}
                 incomeSummary={income.summary}
@@ -684,7 +719,7 @@ export function App() {
               />
             </div>
 
-            <div className={styles.resultsColumn}>
+            <div ref={summaryCardRef} className={styles.resultsColumn}>
               <TaxResultSummaryCard result={comparison.activeResult} comparison={comparison} />
             </div>
           </div>
@@ -767,6 +802,12 @@ export function App() {
         onDelete={persistence.deleteSimulation}
       />
       <AppFooter />
+      <MobileStickySummaryBar
+        result={comparison.activeResult}
+        comparison={comparison}
+        visible={mobileStickyBar.shouldShowBar}
+        onNavigateToBreakdown={handleNavigateToBreakdown}
+      />
     </div>
   );
 }

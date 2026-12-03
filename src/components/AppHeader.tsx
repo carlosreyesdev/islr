@@ -8,11 +8,18 @@ import { ThemeToggle } from './ThemeToggle';
 export interface AppHeaderProps {
   fiscalYear: number;
   isCustomized: boolean;
+  isOnline?: boolean;
   theme: Theme;
   onToggleTheme: () => void;
 }
 
-export function AppHeader({ fiscalYear, isCustomized, theme, onToggleTheme }: AppHeaderProps) {
+export function AppHeader({
+  fiscalYear,
+  isCustomized,
+  isOnline = true,
+  theme,
+  onToggleTheme,
+}: AppHeaderProps) {
   return (
     <header className={styles.header}>
       <div className={`${styles.container} ${styles.headerInner}`}>
@@ -32,6 +39,11 @@ export function AppHeader({ fiscalYear, isCustomized, theme, onToggleTheme }: Ap
           {isCustomized ? (
             <cr-badge variant="warning" size="sm" dot>
               Parámetros personalizados
+            </cr-badge>
+          ) : null}
+          {!isOnline ? (
+            <cr-badge variant="warning" size="sm" dot data-testid="offline-status-badge">
+              Sin conexión
             </cr-badge>
           ) : null}
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />

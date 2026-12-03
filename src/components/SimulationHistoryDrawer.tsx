@@ -155,11 +155,17 @@ export function SimulationHistoryDrawer({
       open={open}
       placement="right"
       heading="Historial de simulaciones"
+      closeLabel="Cerrar panel"
       oncr-close={onClose}
       data-testid="simulation-history-drawer"
     >
       <div className={styles.content}>
-        <cr-alert variant="info" heading="Privacidad local" data-testid="history-privacy-notice">
+        <cr-alert
+          variant="info"
+          live="off"
+          heading="Privacidad local"
+          data-testid="history-privacy-notice"
+        >
           Tus simulaciones y borrador se guardan únicamente en este navegador (localStorage). Ningún
           dato fiscal se envía a servidores externos.
         </cr-alert>

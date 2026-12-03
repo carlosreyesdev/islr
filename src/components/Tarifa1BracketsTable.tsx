@@ -66,6 +66,7 @@ export function Tarifa1BracketsTable({
       {rates.isExemptOrNoTaxableIncome ? (
         <cr-alert
           variant="info"
+          live="off"
           heading="Exento / Sin enriquecimiento neto gravable (0 UT)"
           data-testid="tarifa1-exempt-alert"
         >

@@ -83,7 +83,7 @@ test.describe('US-007: Local simulation history and browser draft persistence', 
     // Customize UT to 50 Bs
     await page.getByRole('button', { name: 'Configurar parámetros' }).click();
     await page.locator('input[name="utValueBs"]').fill('50');
-    await page.getByRole('button', { name: 'Cerrar' }).click();
+    await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
     await expect(page.locator('input[name="utValueBs"]')).not.toBeVisible();
 
     // Enter income (150.000 Bs), itemized education deduction (45.000 Bs), 2 dependents, withholdings (1.000 Bs)
@@ -128,7 +128,7 @@ test.describe('US-007: Local simulation history and browser draft persistence', 
     // Build Scenario 1: custom UT 50, USD lump sum on 2026-03-13 (64.50 Bs/USD), mortgage deduction, 1 dependent
     await page.getByRole('button', { name: 'Configurar parámetros' }).click();
     await page.locator('input[name="utValueBs"]').fill('50');
-    await page.getByRole('button', { name: 'Cerrar' }).click();
+    await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
     await expect(page.locator('input[name="utValueBs"]')).not.toBeVisible();
 
     const incomeSection = page.locator('section[aria-labelledby="income-section-heading"]');
@@ -254,7 +254,7 @@ test.describe('US-007: Local simulation history and browser draft persistence', 
         .filter({ hasText: 'Escenario Profesional 2026' }),
     ).toHaveCount(0);
 
-    await historyDrawer.getByRole('button', { name: 'Cerrar' }).click();
+    await historyDrawer.getByRole('button', { name: 'Cerrar', exact: true }).click();
 
     // Reload and confirm Rename + Duplicate + Delete persisted
     await page.reload({ waitUntil: 'networkidle' });

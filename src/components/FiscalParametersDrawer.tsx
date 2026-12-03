@@ -72,11 +72,12 @@ export function FiscalParametersDrawer({
       open={open}
       placement="right"
       heading="Parámetros fiscales"
+      closeLabel="Cerrar panel"
       oncr-close={onClose}
     >
       <div className={styles.content}>
         <div className={styles.alertsStack}>
-          <cr-alert variant="info" heading="Referencia oficial precargada">
+          <cr-alert variant="info" live="off" heading="Referencia oficial precargada">
             Unidad Tributaria oficial: {formatBs(OFFICIAL_FISCAL_PARAMETERS.utValueBs)} (
             {parameters.utReference.gazetteReference}, vigente desde {formattedEffectiveDate}).
             Verifica si el SENIAT ha publicado una Gaceta Oficial más reciente y ajusta el valor si
@@ -114,6 +115,8 @@ export function FiscalParametersDrawer({
               label="Ejercicio fiscal"
               type="text"
               inputMode="numeric"
+              enterKeyHint="next"
+              autocomplete="off"
               value={draft.fiscalYear}
               hint="Año entero entre 1995 y 2100"
               error={errors.fields.fiscalYear ?? ''}
@@ -125,6 +128,8 @@ export function FiscalParametersDrawer({
               label="Valor de la Unidad Tributaria (UT)"
               type="text"
               inputMode="decimal"
+              enterKeyHint="next"
+              autocomplete="off"
               value={draft.utValueBs}
               hint={`Valor oficial vigente: ${formatBs(OFFICIAL_FISCAL_PARAMETERS.utValueBs)}`}
               error={errors.fields.utValueBs ?? ''}
@@ -140,6 +145,8 @@ export function FiscalParametersDrawer({
               label="Umbral enriquecimiento neto obligatorio (UT)"
               type="text"
               inputMode="decimal"
+              enterKeyHint="next"
+              autocomplete="off"
               value={draft.filingThresholdNetUt}
               hint={formatUtBsHint(parameters.filingThresholdNetUt)}
               error={errors.fields.filingThresholdNetUt ?? ''}
@@ -155,6 +162,8 @@ export function FiscalParametersDrawer({
               label="Umbral ingresos brutos obligatorio (UT)"
               type="text"
               inputMode="decimal"
+              enterKeyHint="next"
+              autocomplete="off"
               value={draft.filingThresholdGrossUt}
               hint={formatUtBsHint(parameters.filingThresholdGrossUt)}
               error={errors.fields.filingThresholdGrossUt ?? ''}
@@ -186,6 +195,8 @@ export function FiscalParametersDrawer({
               label="Desgravamen único (UT)"
               type="text"
               inputMode="decimal"
+              enterKeyHint="next"
+              autocomplete="off"
               value={draft.singleDeductionUt}
               hint={formatUtBsHint(parameters.singleDeductionUt)}
               error={errors.fields.singleDeductionUt ?? ''}
@@ -201,6 +212,8 @@ export function FiscalParametersDrawer({
               label="Tope intereses vivienda principal (UT)"
               type="text"
               inputMode="decimal"
+              enterKeyHint="next"
+              autocomplete="off"
               value={draft.mortgageInterestCapUt}
               hint={formatUtBsHint(parameters.mortgageInterestCapUt)}
               error={errors.fields.mortgageInterestCapUt ?? ''}
@@ -216,6 +229,8 @@ export function FiscalParametersDrawer({
               label="Tope alquiler vivienda principal (UT)"
               type="text"
               inputMode="decimal"
+              enterKeyHint="next"
+              autocomplete="off"
               value={draft.rentCapUt}
               hint={formatUtBsHint(parameters.rentCapUt)}
               error={errors.fields.rentCapUt ?? ''}
@@ -231,6 +246,8 @@ export function FiscalParametersDrawer({
               label="Rebaja personal (UT)"
               type="text"
               inputMode="decimal"
+              enterKeyHint="next"
+              autocomplete="off"
               value={draft.personalRebateUt}
               hint={formatUtBsHint(parameters.personalRebateUt)}
               error={errors.fields.personalRebateUt ?? ''}
@@ -246,6 +263,8 @@ export function FiscalParametersDrawer({
               label="Rebaja por carga familiar (UT)"
               type="text"
               inputMode="decimal"
+              enterKeyHint="next"
+              autocomplete="off"
               value={draft.dependentRebateUt}
               hint={formatUtBsHint(parameters.dependentRebateUt)}
               error={errors.fields.dependentRebateUt ?? ''}
@@ -308,6 +327,8 @@ export function FiscalParametersDrawer({
                         label="Hasta (UT)"
                         type="text"
                         inputMode="decimal"
+                        enterKeyHint="next"
+                        autocomplete="off"
                         value={bracket.upperBoundUt}
                         error={bracketError?.upperBoundUt ?? ''}
                         oncr-input={handleBracketInput(index, 'upperBoundUt')}
@@ -320,6 +341,8 @@ export function FiscalParametersDrawer({
                       label="Tasa (%)"
                       type="text"
                       inputMode="decimal"
+                      enterKeyHint="next"
+                      autocomplete="off"
                       value={bracket.ratePercent}
                       error={bracketError?.ratePercent ?? ''}
                       oncr-input={handleBracketInput(index, 'ratePercent')}
@@ -331,6 +354,8 @@ export function FiscalParametersDrawer({
                       label="Sustraendo (UT)"
                       type="text"
                       inputMode="decimal"
+                      enterKeyHint="done"
+                      autocomplete="off"
                       value={bracket.subtrahendUt}
                       error={bracketError?.subtrahendUt ?? ''}
                       oncr-input={handleBracketInput(index, 'subtrahendUt')}

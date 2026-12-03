@@ -118,6 +118,8 @@ export function CurrencyAmountField({
             label={`Monto (${draft.currency})`}
             type="text"
             inputMode="decimal"
+            enterKeyHint="done"
+            autocomplete="off"
             placeholder={placeholder}
             value={draft.amountDraft}
             error={resolved.errors.amount ?? ''}
@@ -134,6 +136,8 @@ export function CurrencyAmountField({
               label="Tasa Bs/USD"
               type="text"
               inputMode="decimal"
+              enterKeyHint="done"
+              autocomplete="off"
               size="sm"
               placeholder="Ej. 65,00"
               value={rateInputValue}

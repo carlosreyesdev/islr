@@ -8,7 +8,7 @@ export function AppFooter() {
     <footer className={styles.footer}>
       <div className={`${styles.container} ${styles.footerStack}`}>
         <cr-divider />
-        <cr-alert variant="info" heading="Aviso informativo y de referencia">
+        <cr-alert variant="info" live="off" heading="Aviso informativo y de referencia">
           Esta herramienta ofrece un cálculo estrictamente referencial para la Declaración
           Definitiva Anual de ISLR de Personas Naturales Residentes en Venezuela (Tarifa N° 1). No
           constituye asesoría fiscal ni contable profesional, ni sustituye la declaración oficial a

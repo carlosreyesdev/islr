@@ -91,7 +91,7 @@ test.describe('US-005: Itemized deductions (Desgravamen Detallado) and Single vs
     // Custom cap reactivity via Fiscal Parameters Drawer: lower rent cap from 800 UT to 500 UT
     await page.getByRole('button', { name: 'Configurar parámetros' }).click();
     await page.locator('input[name="rentCapUt"]').fill('500');
-    await page.getByRole('button', { name: 'Cerrar' }).click();
+    await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
 
     await expect(rentField).toContainText('Tope legal aplicado (500 UT)');
     await expect(rentField).toContainText('Bs. 21.500,00');

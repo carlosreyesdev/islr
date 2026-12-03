@@ -202,4 +202,40 @@ describe('bcv-rates service', () => {
     expect(result.series).toBeNull();
     expect(result.errorMessage).toMatch(/manualmente/i);
   });
+
+  it('short-circuits without invoking fetch when offline and cache exists', async () => {
+    const cached: BcvRateSeries = {
+      provider: 'bcv-today',
+      fetchedAt: '2026-03-16T12:00:00.000Z',
+      points: [{ date: '2026-03-16', rateBs: 65.0012 }],
+    };
+    writeCachedBcvSeries(cached, window.localStorage);
+
+    const fetchFn = vi.fn();
+    const result = await loadBcvRateSeries({
+      storage: window.localStorage,
+      fetchFn: fetchFn as unknown as typeof fetch,
+      forceRefresh: true,
+      isOnline: false,
+    });
+
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(result.origin).toBe('cache-stale');
+    expect(result.series).toEqual(cached);
+    expect(result.errorMessage).toMatch(/Sin conexión a internet/i);
+  });
+
+  it('short-circuits without invoking fetch when offline and cache is empty', async () => {
+    const fetchFn = vi.fn();
+    const result = await loadBcvRateSeries({
+      storage: window.localStorage,
+      fetchFn: fetchFn as unknown as typeof fetch,
+      isOnline: false,
+    });
+
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(result.origin).toBe('unavailable');
+    expect(result.series).toBeNull();
+    expect(result.errorMessage).toMatch(/Sin conexión a internet/i);
+  });
 });
