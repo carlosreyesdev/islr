@@ -9,10 +9,6 @@ dist/
 
 # Test & coverage artifacts
 coverage/
-playwright-report/
-test-results/
-blob-report/
-playwright/.cache/
 
 # TypeScript build info
 *.tsbuildinfo

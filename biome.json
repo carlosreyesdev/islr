@@ -7,16 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": [
-      "src/**",
-      "e2e/**",
-      "vite.config.ts",
-      "playwright.config.ts",
-      "!dist",
-      "!coverage",
-      "!playwright-report",
-      "!test-results"
-    ]
+    "includes": ["src/**", "vite.config.ts", "!dist", "!coverage"]
   },
   "formatter": {
     "enabled": true,
