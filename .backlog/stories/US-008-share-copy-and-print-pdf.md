@@ -2,11 +2,11 @@
 id: US-008
 title: Share simulation via URL, copy summary, and print/export PDF
 epic: Productivity, Persistence & Portability
-status: in-review
+status: done
 priority: medium
 depends_on: [US-006]
 created_at: 2026-12-01
-updated_at: 2026-12-01
+updated_at: 2026-12-03
 ---
 
 # US-008: Share simulation via URL, copy summary, and print/export PDF
@@ -24,11 +24,11 @@ As a taxpayer who needs to review my tax calculation with an accountant or keep 
   - Generating official SENIAT tax return forms (Forma DPN-R-25) with legal filing validity.
 
 ## Acceptance Criteria
-- [ ] Given a complete simulation (including `Bs`/`USD` entries, rates, deductions, rebates, withholdings, and custom fiscal parameters), when the user generates a shareable link and opens it in a fresh browser tab/session, then the calculator reconstructs the exact same state and final tax result.
-- [ ] Given a shared URL with malformed, truncated, or incompatible parameters, when opened, then the app does not crash, displays a clear notice, and falls back safely to a clean state or existing draft.
-- [ ] Given the "Copy summary" action, when activated, then the formatted summary is copied to the clipboard and accessible confirmation feedback is shown.
-- [ ] Given the "Print / Save PDF" action, when the browser print preview opens, then interactive chrome and unneeded controls are hidden, amounts and step-by-step breakdown render cleanly without awkward page-break splits, and fiscal parameters plus the legal disclaimer are included.
-- [ ] Given a simulation with many entries that could exceed safe browser URL length limits, when generating a shareable link, then the payload is compactly encoded or the user is clearly warned if it exceeds supported length.
+- [x] Given a complete simulation (including `Bs`/`USD` entries, rates, deductions, rebates, withholdings, and custom fiscal parameters), when the user generates a shareable link and opens it in a fresh browser tab/session, then the calculator reconstructs the exact same state and final tax result.
+- [x] Given a shared URL with malformed, truncated, or incompatible parameters, when opened, then the app does not crash, displays a clear notice, and falls back safely to a clean state or existing draft.
+- [x] Given the "Copy summary" action, when activated, then the formatted summary is copied to the clipboard and accessible confirmation feedback is shown.
+- [x] Given the "Print / Save PDF" action, when the browser print preview opens, then interactive chrome and unneeded controls are hidden, amounts and step-by-step breakdown render cleanly without awkward page-break splits, and fiscal parameters plus the legal disclaimer are included.
+- [x] Given a simulation with many entries that could exceed safe browser URL length limits, when generating a shareable link, then the payload is compactly encoded or the user is clearly warned if it exceeds supported length.
 
 ## Edge Cases & Constraints
 - If `navigator.clipboard` is unavailable or denied by browser permissions, provide a fallback mechanism allowing manual copy of the link or summary text.
@@ -448,4 +448,15 @@ pnpm test:e2e
   - `pnpm test:e2e` (`playwright test`) — passed (36/36 Chromium E2E tests)
 
 ## Verification Log
-_Not verified._
+- **Date:** 2026-12-03
+- **Verdict:** PASS (`done`)
+- **Automated checks executed:**
+  - `pnpm typecheck` (`tsc -b --noEmit`) — passed (0 errors)
+  - `pnpm lint` (`biome check .`) — passed (128 files checked, 0 errors, 0 warnings)
+  - `pnpm test` (`vitest run`) — passed (32 test files, 179 tests)
+  - `pnpm build` (`tsc -b && vite build`) — passed (`dist/` built cleanly)
+  - `pnpm test:e2e` (`playwright test`) — passed (36/36 Chromium E2E tests including `e2e/share-copy-print.spec.ts` and all US-001..US-007 suites)
+- **Summary of evidence:**
+  - Verified all 5 acceptance criteria, edge-case constraints (clipboard fallback & shared-preview draft protection), and ADR-010 architectural alignment across pure domain modules (`src/domain/share-codec.ts`, `src/domain/share-summary.ts`), guarded browser services (`src/services/share-url.ts`, `src/services/clipboard.ts`), persistence suspension (`src/hooks/useSimulationPersistence.ts`), UI dialogs/banner/toolbar, and dedicated `@media print` report (`src/components/PrintableTaxReport.tsx`, `src/styles/print.css`).
+  - Confirmed bounded streaming `fflate` inflation (`MAX_DECOMPRESSED_BYTES = 256_000`) mitigates decompression bombs, offline round-trip reconstruction works identically across `/` and `/islr/`, `@carlosreyesdev/ui` `cr-textarea` matches `custom-elements.json`, and dark-to-light print output renders cleanly with zero interactive chrome.
+  - Zero `Blocker` or `Major` findings; 2 non-blocking `Minor` observations noted in the QA review report.

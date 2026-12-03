@@ -1,15 +1,15 @@
 # Product Backlog Board — Venezuela ISLR Calculator
 
 > Tracker: Local Markdown (`.backlog/TRACKER.md`)  
-> Last updated: 2026-12-01
+> Last updated: 2026-12-03
 
 ## Status Summary
 
 - **draft:** 2
 - **refined:** 0
 - **in-progress:** 0
-- **in-review:** 1
-- **done:** 7
+- **in-review:** 0
+- **done:** 8
 - **blocked:** 0
 
 ## Story Board
@@ -28,10 +28,7 @@ _None._
 _None._
 
 ### In Review
-
-| ID | Title | Epic | Priority | Dependencies | File |
-| --- | --- | --- | --- | --- | --- |
-| US-008 | Share simulation via URL, copy summary, and print/export PDF | Productivity, Persistence & Portability | medium | US-006 | `.backlog/stories/US-008-share-copy-and-print-pdf.md` |
+_None._
 
 ### Done
 
@@ -44,6 +41,7 @@ _None._
 | US-005 | Itemized deductions (Desgravamen Detallado) and automatic Single vs. Itemized comparison | Reactive Annual Tax Calculation | high | US-004 | `.backlog/stories/US-005-itemized-deductions-and-comparison.md` |
 | US-006 | Step-by-step calculation breakdown, Tarifa N° 1 bracket view, and effective tax rate | Reactive Annual Tax Calculation | medium | US-004 | `.backlog/stories/US-006-step-by-step-breakdown-and-brackets.md` |
 | US-007 | Local simulation history and browser draft persistence | Productivity, Persistence & Portability | medium | US-005 | `.backlog/stories/US-007-local-simulation-history.md` |
+| US-008 | Share simulation via URL, copy summary, and print/export PDF | Productivity, Persistence & Portability | medium | US-006 | `.backlog/stories/US-008-share-copy-and-print-pdf.md` |
 
 ### Blocked
 _None._
