@@ -73,7 +73,7 @@
    - Editable domain configuration (e.g., fiscal parameters) uses a dual-layer state model (`draft` raw strings + always-valid `effectiveParameters`) rendered in a `<cr-drawer>` so active simulation inputs remain mounted and downstream calculations never receive `NaN` or `Infinity`.
    - Local simulation and portability controls live in `<SimulationToolbar />` at the top of `<main>` above `<FiscalSummaryBar />`, paired with `<SimulationHistoryDrawer />` (`<cr-drawer placement="right">` with inline rename & inline two-step delete confirmation), `<SaveSimulationDialog />`, `<ResetSimulationDialog />`, `<ShareSimulationDialog />`, `<ManualCopyDialog />` (`<cr-dialog>`), and `<SharedSimulationBanner />` (`<cr-alert>`) when viewing a shared URL (`US-007`, `US-008`).
    - Print / Save as PDF uses a dedicated print-only semantic light-DOM `<PrintableTaxReport />` styled via `src/styles/print.css` (high-contrast black-on-white `@media print` token overrides, `@page` margins, and `break-inside: avoid` pagination) so exports stay crisp across dark/light themes without Shadow DOM print quirks (`US-008`).
-   - Desktop workspace layout (`>= 1024px`) uses an asymmetric 2-column grid (inputs left, sticky live `<TaxResultSummaryCard />` right), stacking cleanly into 1 column on `< 1024px` viewports paired with a compact bottom `<MobileStickySummaryBar />` (`IntersectionObserver` + `visualViewport` virtual-keyboard aware) and a centralized restrained `<LiveAnnouncer />` for discrete screen-reader state transitions (`US-006`, `US-009`), followed by a full-width `<TaxBreakdownSection />` (`US-006`) housing rate KPIs, the 8-step breakdown table, and the 8-bracket Tarifa N° 1 table inside accessible horizontal scroll containers.
+   - Desktop workspace layout (`>= 1024px`) follows a **Venezuelan Fiscal Ledger** hierarchy (`US-010`, `ADR-012`): compact hairline utility ribbons (`<SimulationToolbar />` + `<FiscalSummaryBar />`), a 4-step sequential anchor bar (`<WorkspaceStepNav />`), and an asymmetric 2-column grid pairing flat hairline-divided form sheets (left) with a single elevated sticky focal point (`<TaxResultSummaryCard variant="elevated" />` right, bounded to viewport height), stacking cleanly into 1 column on `< 1024px` viewports paired with `<MobileStickySummaryBar />` (`IntersectionObserver` + `visualViewport` virtual-keyboard aware) and `<LiveAnnouncer />` (`US-006`, `US-009`), followed by the full-width `<TaxBreakdownSection />` (`US-006`). `<FiscalParametersDrawer />` organizes its three parameter groups inside collapsible `<cr-accordion multiple>` panels (open by default).
 
 ## 4. Design System & Theming Conventions
 - **Import order in `src/main.tsx`:**
@@ -88,9 +88,9 @@
   - Anti-FOUC: Synchronous inline script in `index.html` `<head>` resolves stored preference (inside `try/catch`) or falls back to `window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'` and writes `document.documentElement.dataset.theme` before first paint.
   - Runtime updates: `useTheme` manages the active theme, syncs with `prefers-color-scheme` changes only while no explicit user override is saved, and degrades to in-memory state when `localStorage` throws.
 - **Visual language:**
-  - Use only semantic `--cr-*` tokens (`--cr-bg`, `--cr-surface`, `--cr-text`, `--cr-border`, `--cr-accent`, etc.).
-  - Sharp `0px` geometry (`--cr-radius-control`), hairline `1px` borders (`--cr-border`), `Roboto Mono` for headings/KPIs/numeric values, `Roboto` for body and form copy.
-  - Mint (`--cr-accent`) for primary interactive accents; Violet (`--cr-secondary`) strictly for secondary highlights.
+  - Use only semantic `--cr-*` tokens (`--cr-bg`, `--cr-surface`, `--cr-text`, `--cr-border`, `--cr-accent`, etc.) and `--cr-text-*` type scale (zero hardcoded hex colors or magic sizes).
+  - Sharp `0px` geometry (`--cr-radius-control`), hairline `1px` borders (`--cr-border`), sentence-case `Roboto Mono` (`tabular-nums`) for headings/KPIs/numeric values/labels (no template ALL-CAPS eyebrows), `Roboto` for body and form copy.
+  - Mint (`--cr-accent`) reserved strictly for primary interactive accents, optimal recommendations, active tariff bracket, and positive tax outcomes; Violet (`--cr-secondary`) strictly for secondary manual overrides and highlights.
 
 ## 5. Build, Registry & Deployment
 - **Registry:** `@carlosreyesdev/ui` is resolved from `https://npm.pkg.github.com`. Local development uses either user-level `~/.npmrc` or a gitignored repo `.npmrc` (documented in `.npmrc.example`).
@@ -109,3 +109,4 @@
 - [ADR-009: Local Simulation Persistence, Snapshot BCV Rate Anchoring, and History Drawer UX](decisions/ADR-009-local-simulation-persistence-bcv-anchoring-and-history-ux.md)
 - [ADR-010: Hash-Based URL Sharing (`fflate`), Structured Clipboard Summary, and Dedicated Print/PDF Report](decisions/ADR-010-url-sharing-clipboard-summary-and-print-pdf.md)
 - [ADR-011: Mobile Sticky Summary, Upstream Design-System WCAG AA Fixes, Restrained Live Regions, Open Graph Metadata, and Runtime Offline Resilience](decisions/ADR-011-mobile-ergonomics-wcag-aa-metadata-and-offline-resilience.md)
+- [ADR-012: End-to-End Visual Architecture, Form-Heavy Hierarchy, and Design-System Restraint](decisions/ADR-012-ui-ux-visual-architecture-form-hierarchy-and-design-system-restraint.md)

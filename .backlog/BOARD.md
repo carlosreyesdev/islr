@@ -5,8 +5,8 @@
 
 ## Status Summary
 
-- **draft:** 1
-- **refined:** 0
+- **draft:** 0
+- **refined:** 1
 - **in-progress:** 0
 - **in-review:** 0
 - **done:** 9
@@ -15,13 +15,13 @@
 ## Story Board
 
 ### Draft
+_None._
+
+### Refined
 
 | ID | Title | Epic | Priority | Dependencies | File |
 | --- | --- | --- | --- | --- | --- |
 | US-010 | End-to-end UX/UI visual polish, information architecture, and form-heavy flow refinement | Quality & Modern Frontend Experience | high | US-009 | `.backlog/stories/US-010-ui-ux-polish-information-architecture-form-flows.md` |
-
-### Refined
-_None._
 
 ### In Progress
 _None._
