@@ -1,4 +1,0 @@
-# Copy to .npmrc (gitignored) or configure in ~/.npmrc for GitHub Packages access.
-# Never commit real personal access tokens to the repository.
-@carlosreyesdev:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}

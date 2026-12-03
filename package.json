@@ -5,18 +5,14 @@
   "description": "Interactive Individual Annual Definitive ISLR Calculator for Venezuela (Tarifa N° 1)",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "pnpm --filter @carlosreyesdev/islr-engine build && tsc -b && vite build",
+    "build": "pnpm --filter @carlosreyesdev/islr-engine build",
     "build:engine": "pnpm --filter @carlosreyesdev/islr-engine build",
-    "preview": "vite preview",
-    "typecheck": "pnpm --filter @carlosreyesdev/islr-engine typecheck && tsc -b --noEmit",
+    "typecheck": "pnpm --filter @carlosreyesdev/islr-engine typecheck",
     "typecheck:engine": "pnpm --filter @carlosreyesdev/islr-engine typecheck",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "test": "pnpm --filter @carlosreyesdev/islr-engine test && vitest run",
-    "test:engine": "pnpm --filter @carlosreyesdev/islr-engine test",
-    "test:app": "vitest run",
-    "test:watch": "vitest"
+    "test": "pnpm --filter @carlosreyesdev/islr-engine test",
+    "test:engine": "pnpm --filter @carlosreyesdev/islr-engine test"
   },
   "devEngines": {
     "packageManager": {
@@ -26,26 +22,7 @@
     }
   },
   "packageManager": "pnpm@12.23.0",
-  "dependencies": {
-    "@carlosreyesdev/islr-engine": "workspace:*",
-    "@carlosreyesdev/ui": "^1.6.0",
-    "fflate": "^0.8.3",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
-  },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
-    "@fontsource/roboto": "^5.3.0",
-    "@fontsource/roboto-mono": "^5.3.0",
-    "@testing-library/jest-dom": "^8.0.0",
-    "@testing-library/react": "^16.3.3",
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
-    "jsdom": "^31.0.1",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.0",
-    "vitest": "^5.1.2"
+    "@biomejs/biome": "^2.6.9"
   }
 }
