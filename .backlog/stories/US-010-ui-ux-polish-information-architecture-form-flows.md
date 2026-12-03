@@ -2,7 +2,7 @@
 id: US-010
 title: End-to-end UX/UI visual polish, information architecture, and form-heavy flow refinement
 epic: Quality & Modern Frontend Experience
-status: in-review
+status: done
 priority: high
 depends_on: [US-009]
 created_at: 2026-12-01
@@ -36,12 +36,12 @@ As a Venezuelan taxpayer navigating a form-heavy annual ISLR calculator with mul
   - Introducing external UI component libraries or custom hardcoded color palettes outside `@carlosreyesdev/ui` `--cr-*` tokens.
 
 ## Acceptance Criteria
-- [ ] Given the refinement and implementation phases of this story, when design decisions are documented and applied, then both the `frontend-design` skill (explicit design plan reviewed against generic defaults + screenshot self-critique) and the `carlosreyesdev-ui` skill (canonical `<cr-*>` components verified against `custom-elements.json`, `--cr-*` tokens only, per-component imports) are explicitly followed and recorded.
-- [ ] Given a user progressing through the complete calculator flow (income -> deductions -> rebates & withholdings -> live result, comparison, and breakdown), when viewing desktop (`≥ 1280px`), tablet (`768px`), and mobile (`360px`) viewports, then the information architecture presents a clear primary focal point, progressive disclosure for advanced/secondary panels, consistent visual rhythm, and zero horizontal overflow.
-- [ ] Given form-heavy sections (multi-row income entries, itemized deductions with housing caps, rebates/withholdings, and fiscal parameter editing), when users scan, add, edit, or trigger validation errors, then field alignment, action hierarchy, tabular numeric alignment (`Bs`/`USD`/`UT`), and inline feedback are visually consistent with zero unexpected layout shifts or ambiguous CTAs.
-- [ ] Given any interactive control, surface, or feedback state across the application, when inspected in both dark and light themes, then all styling derives from `@carlosreyesdev/ui` components and `--cr-*` tokens with balanced visual contrast and no mismatched or ad-hoc styling.
-- [ ] Given all user-facing copy in Venezuelan Spanish (`es-VE`), when audited across forms, empty states, notices, dialogs, and errors, then labels and CTAs use consistent active-voice terminology (e.g., matching button labels and confirmation feedback) and errors explain what happened and how to fix it clearly.
-- [ ] Given the visual and structural refinements applied in this story, when the full automated verification suite (`typecheck`, `lint`, unit/component tests, production build, E2E tests, and WCAG 2.1 AA accessibility checks from US-009) is executed, then 100% of existing functionality and accessibility guarantees continue to pass with zero regressions.
+- [x] Given the refinement and implementation phases of this story, when design decisions are documented and applied, then both the `frontend-design` skill (explicit design plan reviewed against generic defaults + screenshot self-critique) and the `carlosreyesdev-ui` skill (canonical `<cr-*>` components verified against `custom-elements.json`, `--cr-*` tokens only, per-component imports) are explicitly followed and recorded.
+- [x] Given a user progressing through the complete calculator flow (income -> deductions -> rebates & withholdings -> live result, comparison, and breakdown), when viewing desktop (`≥ 1280px`), tablet (`768px`), and mobile (`360px`) viewports, then the information architecture presents a clear primary focal point, progressive disclosure for advanced/secondary panels, consistent visual rhythm, and zero horizontal overflow.
+- [x] Given form-heavy sections (multi-row income entries, itemized deductions with housing caps, rebates/withholdings, and fiscal parameter editing), when users scan, add, edit, or trigger validation errors, then field alignment, action hierarchy, tabular numeric alignment (`Bs`/`USD`/`UT`), and inline feedback are visually consistent with zero unexpected layout shifts or ambiguous CTAs.
+- [x] Given any interactive control, surface, or feedback state across the application, when inspected in both dark and light themes, then all styling derives from `@carlosreyesdev/ui` components and `--cr-*` tokens with balanced visual contrast and no mismatched or ad-hoc styling.
+- [x] Given all user-facing copy in Venezuelan Spanish (`es-VE`), when audited across forms, empty states, notices, dialogs, and errors, then labels and CTAs use consistent active-voice terminology (e.g., matching button labels and confirmation feedback) and errors explain what happened and how to fix it clearly.
+- [x] Given the visual and structural refinements applied in this story, when the full automated verification suite (`typecheck`, `lint`, unit/component tests, production build, E2E tests, and WCAG 2.1 AA accessibility checks from US-009) is executed, then 100% of existing functionality and accessibility guarantees continue to pass with zero regressions.
 
 ## Edge Cases & Constraints
 - Respect `@carlosreyesdev/ui` visual identity (sharp geometry, `Roboto Mono` / `Roboto` pairing, `--cr-*` tokens) while applying `frontend-design` principles — where the two intersect, `@carlosreyesdev/ui` tokens and component semantics act as the explicit brand brief and must not be broken with ad-hoc overrides.
@@ -267,4 +267,15 @@ pnpm test:e2e
   - `pnpm test:e2e` — passed (46/46 Playwright tests including all US-001..US-010 specs and dual-theme WCAG 2.1 AA audits)
 
 ## Verification Log
-_Not verified._
+- **Date:** 2026-12-03
+- **Verdict:** PASS (`done`)
+- **Automated Checks Executed:**
+  - `pnpm typecheck` (`tsc -b --noEmit`) — PASS (0 errors)
+  - `pnpm lint` (`biome check .`) — PASS (146 files checked, 0 errors, 0 warnings)
+  - `pnpm test` (`vitest run`) — PASS (39 test files, 198/198 tests)
+  - `pnpm build` (`tsc -b && vite build`) — PASS (production bundle built cleanly)
+  - `pnpm test:e2e` (`playwright test`) — PASS (46/46 tests across all US-001..US-010 specs, including `e2e/ui-ux-polish.spec.ts` dense-dataset overflow checks and dual-theme WCAG 2.1 AA `@axe-core/playwright` audits with 0 violations)
+- **Static & Visual QA Evidence:**
+  - Confirmed zero hardcoded colors (`#hex`/`rgb`/`hsl`), zero `text-transform: uppercase` rules, and zero `0.7rem` magic font sizes across `src/**/*.css` (excluding `src/styles/print.css`).
+  - Confirmed zero changes to `src/domain/` or `src/services/` in commit `ffcf934`, per-component `@carlosreyesdev/ui/<component>` imports throughout, and `<cr-accordion>` / `<cr-accordion-item>` JSX definitions in `src/types/cr-elements.d.ts` matching `node_modules/@carlosreyesdev/ui/custom-elements.json`.
+  - Visually inspected production `dist/` screenshots across dark & light themes at `1280×800`, `768×1024`, and `360×800` (populated calculation, `FiscalParametersDrawer`, mobile rebates & sticky bar), verifying clear single focal point, aligned subgrid tabular totals, calm ribbon/form hierarchy, and zero horizontal overflow.

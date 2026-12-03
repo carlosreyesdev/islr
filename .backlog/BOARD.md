@@ -8,8 +8,8 @@
 - **draft:** 0
 - **refined:** 0
 - **in-progress:** 0
-- **in-review:** 1
-- **done:** 9
+- **in-review:** 0
+- **done:** 10
 - **blocked:** 0
 
 ## Story Board
@@ -24,10 +24,7 @@ _None._
 _None._
 
 ### In Review
-
-| ID | Title | Epic | Priority | Dependencies | File |
-| --- | --- | --- | --- | --- | --- |
-| US-010 | End-to-end UX/UI visual polish, information architecture, and form-heavy flow refinement | Quality & Modern Frontend Experience | high | US-009 | `.backlog/stories/US-010-ui-ux-polish-information-architecture-form-flows.md` |
+_None._
 
 ### Done
 
@@ -42,6 +39,7 @@ _None._
 | US-007 | Local simulation history and browser draft persistence | Productivity, Persistence & Portability | medium | US-005 | `.backlog/stories/US-007-local-simulation-history.md` |
 | US-008 | Share simulation via URL, copy summary, and print/export PDF | Productivity, Persistence & Portability | medium | US-006 | `.backlog/stories/US-008-share-copy-and-print-pdf.md` |
 | US-009 | Mobile ergonomics, WCAG AA accessibility, metadata, and offline resilience | Quality & Modern Frontend Experience | medium | US-006, US-007, US-008 | `.backlog/stories/US-009-mobile-ergonomics-a11y-offline-resilience.md` |
+| US-010 | End-to-end UX/UI visual polish, information architecture, and form-heavy flow refinement | Quality & Modern Frontend Experience | high | US-009 | `.backlog/stories/US-010-ui-ux-polish-information-architecture-form-flows.md` |
 
 ### Blocked
 _None._
