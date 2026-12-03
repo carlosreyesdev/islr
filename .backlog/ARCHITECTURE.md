@@ -15,12 +15,12 @@
 | :--- | :--- | :--- |
 | Build & Dev Server | **Vite** + **pnpm** (`12.23.0`) | Fast HMR, tree-shaking, relative static bundling (`base: './'`) for GitHub Pages. |
 | UI Framework | **React 19** + **TypeScript** (strict) | Native Custom Elements event/property support (`oncr-*`, JS props) and ergonomic reactive form state. |
-| Design System | **`@carlosreyesdev/ui`** (`^1.5.1`) | Lit 3 Web Components (`<cr-*>`) and dark-first `--cr-*` CSS design tokens from GitHub Packages. |
+| Design System | **`@carlosreyesdev/ui`** (`^1.6.0` from US-009) | Lit 3 Web Components (`<cr-*>`) and dark-first `--cr-*` CSS design tokens from GitHub Packages (WCAG AA contrast, `delegatesFocus`, `inputmode`, `live="off"`, localized labels). |
 | Styling | **Native CSS & CSS Modules** | Built on `@carlosreyesdev/ui/tokens.css` + `@carlosreyesdev/ui/base.css` + dedicated `print.css`; semantic `--cr-*` tokens only. |
 | URL Compression | **`fflate`** (`^0.8.3`) | Native ESM + TypeScript synchronous raw-DEFLATE (`deflateSync`/`inflateSync`) for compact hash-fragment simulation sharing (`US-008`). |
 | Typography | **`@fontsource/roboto`** & **`@fontsource/roboto-mono`** | Self-hosted brand fonts; zero external CDN dependency, offline-ready. |
 | Unit / Component Tests | **Vitest** + **Testing Library** (`jsdom`) | Fast deterministic verification of domain math, storage/codecs, and React hooks/components. |
-| Browser E2E Tests | **Playwright** (Chromium headless) | Real browser verification of Shadow DOM, CSS/theming, FOUC, subpath loading, print, and WCAG AA (US-009). |
+| Browser E2E & A11y Tests | **Playwright** (Chromium headless) + **`@axe-core/playwright`** | Real browser verification of Shadow DOM, CSS/theming, FOUC, subpath loading, print, offline mode, and automated WCAG 2.1 AA audits (`US-009`). |
 | Linting & Formatting | **Biome** | Unified fast linter and formatter. |
 | Deployment | **GitHub Actions** -> **GitHub Pages** | Automated static build & deploy with GitHub Packages auth (`GITHUB_TOKEN`). |
 
@@ -68,11 +68,12 @@
    - `src/services/simulation-storage.ts`: Guarded `localStorage` persistence for active working drafts (`islr:draft-v1`) and saved simulation history (`islr:history-v1`) with explicit error classification (`unavailable`, `quota-exceeded`, `corrupted`, `unsupported-version`) and partial-history recovery (`US-007`).
    - `src/services/share-url.ts`: Guarded hash-fragment reader (`#s=...`), GitHub Pages subpath-safe URL builder, and `history.replaceState` cleanup (`US-008`).
    - `src/services/clipboard.ts`: Guarded `navigator.clipboard.writeText` wrapper classifying `unavailable`, `denied`, and `failed` states so UI falls back cleanly to manual-copy dialogs (`US-008`).
+   - `src/services/network.ts`: Guarded `navigator.onLine` reader and `online`/`offline` event subscription powering `useOnlineStatus` and `bcv-rates.ts` offline short-circuiting (`US-009`).
 3. **`src/components/` & `src/app/` own UI composition:** Consume `@carlosreyesdev/ui` components via per-component tree-shakeable entry points (`@carlosreyesdev/ui/<component>`). Never invent custom props/events/tokens — verify against `node_modules/@carlosreyesdev/ui/custom-elements.json` and `dist/tokens.css`.
    - Editable domain configuration (e.g., fiscal parameters) uses a dual-layer state model (`draft` raw strings + always-valid `effectiveParameters`) rendered in a `<cr-drawer>` so active simulation inputs remain mounted and downstream calculations never receive `NaN` or `Infinity`.
    - Local simulation and portability controls live in `<SimulationToolbar />` at the top of `<main>` above `<FiscalSummaryBar />`, paired with `<SimulationHistoryDrawer />` (`<cr-drawer placement="right">` with inline rename & inline two-step delete confirmation), `<SaveSimulationDialog />`, `<ResetSimulationDialog />`, `<ShareSimulationDialog />`, `<ManualCopyDialog />` (`<cr-dialog>`), and `<SharedSimulationBanner />` (`<cr-alert>`) when viewing a shared URL (`US-007`, `US-008`).
    - Print / Save as PDF uses a dedicated print-only semantic light-DOM `<PrintableTaxReport />` styled via `src/styles/print.css` (high-contrast black-on-white `@media print` token overrides, `@page` margins, and `break-inside: avoid` pagination) so exports stay crisp across dark/light themes without Shadow DOM print quirks (`US-008`).
-   - Desktop workspace layout (`>= 1024px`) uses an asymmetric 2-column grid (inputs left, sticky live `<TaxResultSummaryCard />` right), stacking cleanly into 1 column on `< 1024px` viewports, followed by a full-width `<TaxBreakdownSection />` (`US-006`) housing rate KPIs, the 8-step breakdown table, and the 8-bracket Tarifa N° 1 table inside accessible horizontal scroll containers.
+   - Desktop workspace layout (`>= 1024px`) uses an asymmetric 2-column grid (inputs left, sticky live `<TaxResultSummaryCard />` right), stacking cleanly into 1 column on `< 1024px` viewports paired with a compact bottom `<MobileStickySummaryBar />` (`IntersectionObserver` + `visualViewport` virtual-keyboard aware) and a centralized restrained `<LiveAnnouncer />` for discrete screen-reader state transitions (`US-006`, `US-009`), followed by a full-width `<TaxBreakdownSection />` (`US-006`) housing rate KPIs, the 8-step breakdown table, and the 8-bracket Tarifa N° 1 table inside accessible horizontal scroll containers.
 
 ## 4. Design System & Theming Conventions
 - **Import order in `src/main.tsx`:**
@@ -107,3 +108,4 @@
 - [ADR-008: Pure Tax Breakdown View-Model, Semantic Tarifa N° 1 Tables, and Popover Contextual Help](decisions/ADR-008-tax-breakdown-view-model-bracket-table-and-contextual-help.md)
 - [ADR-009: Local Simulation Persistence, Snapshot BCV Rate Anchoring, and History Drawer UX](decisions/ADR-009-local-simulation-persistence-bcv-anchoring-and-history-ux.md)
 - [ADR-010: Hash-Based URL Sharing (`fflate`), Structured Clipboard Summary, and Dedicated Print/PDF Report](decisions/ADR-010-url-sharing-clipboard-summary-and-print-pdf.md)
+- [ADR-011: Mobile Sticky Summary, Upstream Design-System WCAG AA Fixes, Restrained Live Regions, Open Graph Metadata, and Runtime Offline Resilience](decisions/ADR-011-mobile-ergonomics-wcag-aa-metadata-and-offline-resilience.md)
