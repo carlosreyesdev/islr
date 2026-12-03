@@ -1,5 +1,10 @@
-import { type BcvRateSeries, getLatestBcvRate, type IsoDateString } from './bcv-rates';
-import { buildEngineTaxBreakdown, type EngineTaxBreakdown } from './breakdown';
+import {
+  type BcvRatePoint,
+  getLatestBcvRate,
+  type IsoDateString,
+  normalizeBcvRatePoints,
+} from './bcv-rates.js';
+import { buildTaxBreakdown, type TaxBreakdown } from './breakdown.js';
 import {
   compareDeductionRegimes,
   type DeductionComparisonResult,
@@ -7,59 +12,59 @@ import {
   evaluateItemizedDeductionTotals,
   type HousingDeductionType,
   type ItemizedDeductionTotals,
-} from './deductions';
-import { type FiscalParameters, resolveFiscalParameters } from './fiscal-parameters';
-import type { IslrCalculationResult } from './islr';
+} from './deductions.js';
+import { type FiscalParameters, resolveFiscalParameters } from './fiscal-parameters.js';
+import type { IslrCalculationResult } from './islr.js';
 import {
+  type DatedMonetaryInput,
   type DatedMonetaryResolutionContext,
-  type NumericDatedMonetaryInput,
-  type NumericUndatedMonetaryInput,
-  type ResolvedDatedMonetaryCore,
-  type ResolvedUndatedMonetaryCore,
+  type ResolvedDatedMonetary,
+  type ResolvedUndatedMonetary,
   resolveDatedMonetaryAmount,
   resolveUndatedMonetaryAmount,
+  type UndatedMonetaryInput,
   type UndatedMonetaryResolutionContext,
-} from './monetary';
-import { bsToUsd, bsToUt, positiveRateOrNull, roundBs, roundUsd } from './numeric';
+} from './monetary.js';
+import { bsToUsd, bsToUt, positiveRateOrNull, roundBs, roundUsd } from './numeric.js';
 
-export interface SimulationIncomeEntryInput extends NumericDatedMonetaryInput {
+export interface SimulationIncomeEntryInput extends DatedMonetaryInput {
   id?: string;
   description?: string;
 }
 
 export type SimulationIncomeInput =
-  | NumericDatedMonetaryInput
+  | DatedMonetaryInput
   | { entries: readonly SimulationIncomeEntryInput[] };
 
 export type SimulationHousingDeductionInput =
   | { type: 'none' }
-  | ({ type: Exclude<HousingDeductionType, 'none'> } & NumericDatedMonetaryInput);
+  | ({ type: Exclude<HousingDeductionType, 'none'> } & DatedMonetaryInput);
 
 export interface SimulationDeductionsInput {
   regimeSelection?: DeductionRegimeSelection;
-  education?: NumericDatedMonetaryInput | null;
-  hcmInsurance?: NumericDatedMonetaryInput | null;
-  medicalServices?: NumericDatedMonetaryInput | null;
+  education?: DatedMonetaryInput | null;
+  hcmInsurance?: DatedMonetaryInput | null;
+  medicalServices?: DatedMonetaryInput | null;
   housing?: SimulationHousingDeductionInput | null;
 }
 
 export interface SimulationCreditsInput {
-  withholdings?: NumericUndatedMonetaryInput | null;
-  advances?: NumericUndatedMonetaryInput | null;
-  priorCredits?: NumericUndatedMonetaryInput | null;
+  withholdings?: UndatedMonetaryInput | null;
+  advances?: UndatedMonetaryInput | null;
+  priorCredits?: UndatedMonetaryInput | null;
 }
 
 export interface IslrSimulationInput {
   /** Optional partial or full fiscal parameter overrides; defaults to official SENIAT parameters */
   fiscalParameters?: Partial<FiscalParameters> | null;
-  /** Optional historical BCV USD/Bs series for automatic date-based USD conversion */
-  bcvSeries?: BcvRateSeries | null;
-  /** Optional explicit global reference USD/Bs rate (overrides latest BCV series point) */
+  /** Optional historical BCV USD/Bs rate list (any order; normalized internally) */
+  bcvRates?: readonly BcvRatePoint[] | null;
+  /** Optional explicit global reference USD/Bs rate (overrides latest point in bcvRates) */
   globalReferenceRateBs?: number | null;
   /** Annual income either as a single amount or a list of dated entries */
   income: SimulationIncomeInput;
   /** Optional Art. 77 annual gross income override */
-  annualGrossIncomeOverride?: NumericUndatedMonetaryInput | null;
+  annualGrossIncomeOverride?: UndatedMonetaryInput | null;
   /** Optional Art. 59 itemized deductions & regime selection (defaults to 'auto') */
   deductions?: SimulationDeductionsInput | null;
   /** Eligible dependents under Art. 61 (0..50, defaults to 0) */
@@ -79,7 +84,7 @@ export interface SimulationWarning {
   detail?: string;
 }
 
-export interface ResolvedSimulationIncomeEntry extends ResolvedDatedMonetaryCore {
+export interface ResolvedSimulationIncomeEntry extends ResolvedDatedMonetary {
   id: string;
   description: string;
 }
@@ -102,18 +107,18 @@ export interface ResolvedSimulationIncome {
 }
 
 export interface ResolvedSimulationDeductions {
-  education: ResolvedDatedMonetaryCore;
-  hcmInsurance: ResolvedDatedMonetaryCore;
-  medicalServices: ResolvedDatedMonetaryCore;
-  housingField: ResolvedDatedMonetaryCore | null;
+  education: ResolvedDatedMonetary;
+  hcmInsurance: ResolvedDatedMonetary;
+  medicalServices: ResolvedDatedMonetary;
+  housingField: ResolvedDatedMonetary | null;
   totals: ItemizedDeductionTotals;
   hasErrors: boolean;
 }
 
 export interface ResolvedSimulationCredits {
-  withholdings: ResolvedUndatedMonetaryCore;
-  advances: ResolvedUndatedMonetaryCore;
-  priorCredits: ResolvedUndatedMonetaryCore;
+  withholdings: ResolvedUndatedMonetary;
+  advances: ResolvedUndatedMonetary;
+  priorCredits: ResolvedUndatedMonetary;
   totalBs: number;
   totalUt: number;
   hasErrors: boolean;
@@ -129,7 +134,7 @@ export interface IslrSimulationOutput {
   /** Active ISLR calculation result (convenience alias for `comparison.activeResult`) */
   result: IslrCalculationResult;
   /** Pure 8-step ledger, Tarifa N° 1 bracket progress, rate indicators, and reconciliation */
-  breakdown: EngineTaxBreakdown;
+  breakdown: TaxBreakdown;
   /** Structured, locale-free warnings & validation notices */
   warnings: readonly SimulationWarning[];
 }
@@ -140,31 +145,31 @@ function isEntriesIncomeInput(
   return 'entries' in input && Array.isArray(input.entries);
 }
 
-const ZERO_DATED_BS: NumericDatedMonetaryInput = Object.freeze({
+const ZERO_DATED_BS: DatedMonetaryInput = Object.freeze({
   amount: 0,
   currency: 'Bs',
 });
 
-const ZERO_UNDATED_BS: NumericUndatedMonetaryInput = Object.freeze({
+const ZERO_UNDATED_BS: UndatedMonetaryInput = Object.freeze({
   amount: 0,
   currency: 'Bs',
 });
 
 /**
- * High-level, headless ISLR simulation entry point.
+ * High-level ISLR simulation entry point.
  *
- * Accepts clean numeric inputs (no UI form drafts, no DOM, no locale formatting) and
- * returns a deterministic, JSON-serializable simulation output suitable for Web UIs,
- * MCP servers, AI agent skills, CLIs, TUIs, and backend APIs.
+ * Accepts plain numeric inputs and an optional list of BCV rate points, returning a
+ * deterministic, JSON-serializable simulation output.
  */
 export function evaluateIslrSimulation(input: IslrSimulationInput): IslrSimulationOutput {
   const fiscalParameters = resolveFiscalParameters(input.fiscalParameters);
-  const bcvSeries = input.bcvSeries ?? null;
+  const normalizedRates = normalizeBcvRatePoints(input.bcvRates);
+  const bcvRates = normalizedRates.length > 0 ? normalizedRates : null;
   const warnings: SimulationWarning[] = [];
 
   // 1. Resolve global reference rate
   const explicitGlobalRate = positiveRateOrNull(input.globalReferenceRateBs);
-  const latestBcv = getLatestBcvRate(bcvSeries);
+  const latestBcv = getLatestBcvRate(bcvRates);
   const latestBcvRate = latestBcv ? positiveRateOrNull(latestBcv.rateBs) : null;
 
   const referenceRate: ResolvedSimulationReferenceRate =
@@ -187,7 +192,7 @@ export function evaluateIslrSimulation(input: IslrSimulationInput): IslrSimulati
           };
 
   const datedContext: DatedMonetaryResolutionContext = {
-    bcvSeries,
+    bcvRates,
     utValueBs: fiscalParameters.utValueBs,
     globalReferenceRateBs: referenceRate.rateBs,
     globalReferenceRateDate: referenceRate.effectiveDate,
@@ -404,7 +409,7 @@ export function evaluateIslrSimulation(input: IslrSimulationInput): IslrSimulati
     });
   }
 
-  const breakdown = buildEngineTaxBreakdown(comparison.activeResult, fiscalParameters);
+  const breakdown = buildTaxBreakdown(comparison.activeResult, fiscalParameters);
 
   return {
     fiscalParameters,

@@ -1,25 +1,20 @@
 import {
-  type BcvRateSeries,
-  getCaracasTodayIsoDate,
-  getLatestBcvRate,
-  type IsoDateString,
-  isValidIsoDate,
-} from '../engine/bcv-rates';
-import type { FiscalParameters } from '../engine/fiscal-parameters';
-import {
   type AppliedRateSource,
-  type CurrencyCode,
-  resolveDatedMonetaryDraft,
-} from '../engine/monetary';
-import {
   bsToUsd,
   bsToUt,
-  parsePositiveRate,
+  type CurrencyCode,
+  type FiscalParameters,
+  getCaracasTodayIsoDate,
+  type IsoDateString,
+  isValidIsoDate,
   positiveRateOrNull,
   roundBs,
   roundUsd,
-} from '../engine/numeric';
+} from '@carlosreyesdev/islr-engine';
+import { type BcvRateSeries, getLatestBcvRate } from './bcv-rates';
+import { resolveDatedMonetaryDraft } from './monetary-drafts';
 import { formatDatedMonetaryErrorsEsVe } from './monetary-messages';
+import { parsePositiveRate } from './numeric';
 
 export type { AppliedRateSource, CurrencyCode };
 export type IncomeEntryMode = 'lump-sum' | 'itemized';

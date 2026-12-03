@@ -1,10 +1,10 @@
-import type { FiscalParameters } from './fiscal-parameters';
+import type { FiscalParameters } from './fiscal-parameters.js';
 import {
   calculateIslr,
   type DeductionRegime,
   type IslrCalculationResult,
   type TaxCreditsBreakdown,
-} from './islr';
+} from './islr.js';
 import {
   bsToUsd,
   bsToUt,
@@ -13,7 +13,7 @@ import {
   roundUt,
   safeNonNegative,
   utToBs,
-} from './numeric';
+} from './numeric.js';
 
 export type DeductionRegimeSelection = 'auto' | 'single' | 'itemized';
 export type HousingDeductionType = 'none' | 'mortgage' | 'rent';
@@ -189,7 +189,7 @@ export function evaluateItemizedDeductionTotals(
 
 /**
  * Evaluates Single Deduction (Art. 60) vs. Itemized Deductions (Art. 59) through
- * the Tarifa N° 1 engine, classifying optimal regime, tie states, and exact savings.
+ * Tarifa N° 1, classifying optimal regime, tie states, and exact savings.
  */
 export function compareDeductionRegimes(
   input: DeductionComparisonInput,

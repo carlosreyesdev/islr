@@ -1,0 +1,44 @@
+{
+  "name": "@carlosreyesdev/islr-engine",
+  "version": "0.1.0",
+  "description": "Standalone, zero-dependency TypeScript calculation engine for Venezuelan Individual Annual Definitive ISLR (Tarifa N° 1 — Ley de ISLR).",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "keywords": [
+    "islr",
+    "venezuela",
+    "seniat",
+    "tax",
+    "tarifa-1",
+    "bcv",
+    "unidad-tributaria",
+    "calculator"
+  ],
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

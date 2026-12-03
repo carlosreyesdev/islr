@@ -1,4 +1,4 @@
-import type { FiscalParameters, TaxBracket } from './fiscal-parameters';
+import type { FiscalParameters, TaxBracket } from './fiscal-parameters.js';
 import {
   bsToUt,
   roundBs,
@@ -8,7 +8,7 @@ import {
   safePositiveOrNull,
   toReferenceUsd,
   utToBs,
-} from './numeric';
+} from './numeric.js';
 
 export const MIN_DEPENDENTS = 0;
 export const MAX_DEPENDENTS = 50;
@@ -150,7 +150,6 @@ export function clampDependentCount(value: number): number {
 
 /**
  * Computes Art. 61 personal + dependent tax rebates in UT and Bs.
- * Single source of truth shared between the ISLR engine and presentation consumers.
  */
 export function computeTaxRebates(
   fiscalParameters: Pick<FiscalParameters, 'utValueBs' | 'personalRebateUt' | 'dependentRebateUt'>,
@@ -270,7 +269,7 @@ export function calculateIslr(input: IslrCalculationInput): IslrCalculationResul
     fiscalParameters.filingThresholdGrossUt,
   );
 
-  // Step 2: Deduction (Single by default; itemized-ready)
+  // Step 2: Deduction (single by default; supports itemized)
   const deductionRegime: DeductionRegime = input.deduction?.regime ?? 'single';
   const configuredDeductionUt = roundUt(
     safeNonNegative(

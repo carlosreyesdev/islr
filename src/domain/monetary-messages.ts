@@ -1,16 +1,15 @@
+import type { MonetaryDateErrorCode, MonetaryRateErrorCode } from '@carlosreyesdev/islr-engine';
 import type {
-  DatedMonetaryErrorCodes,
-  MonetaryAmountErrorCode,
-  MonetaryDateErrorCode,
-  MonetaryRateErrorCode,
-  UndatedMonetaryErrorCodes,
-} from '../engine/monetary';
+  DraftDatedMonetaryErrorCodes,
+  DraftMonetaryAmountErrorCode,
+  DraftUndatedMonetaryErrorCodes,
+} from './monetary-drafts';
 
 const DATE_ERROR_MESSAGES: Record<MonetaryDateErrorCode, string> = {
   'invalid-date': 'Ingresa una fecha válida entre 1995 y 2100.',
 };
 
-const AMOUNT_ERROR_MESSAGES: Record<MonetaryAmountErrorCode, string> = {
+const AMOUNT_ERROR_MESSAGES: Record<DraftMonetaryAmountErrorCode, string> = {
   'missing-amount': 'Ingresa un monto.',
   'invalid-amount': 'Ingresa un monto numérico válido.',
   'negative-amount': 'El monto no puede ser negativo.',
@@ -34,7 +33,7 @@ export interface UndatedMonetaryMessages {
 }
 
 export function formatDatedMonetaryErrorsEsVe(
-  codes: DatedMonetaryErrorCodes,
+  codes: DraftDatedMonetaryErrorCodes,
 ): DatedMonetaryMessages {
   const errors: DatedMonetaryMessages = {};
   if (codes.date) {
@@ -50,7 +49,7 @@ export function formatDatedMonetaryErrorsEsVe(
 }
 
 export function formatUndatedMonetaryErrorsEsVe(
-  codes: UndatedMonetaryErrorCodes,
+  codes: DraftUndatedMonetaryErrorCodes,
 ): UndatedMonetaryMessages {
   const errors: UndatedMonetaryMessages = {};
   if (codes.amount) {

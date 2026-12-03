@@ -6,13 +6,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "pnpm --filter @carlosreyesdev/islr-engine build && tsc -b && vite build",
+    "build:engine": "pnpm --filter @carlosreyesdev/islr-engine build",
     "preview": "vite preview",
-    "typecheck": "tsc -b --noEmit && tsc -p tsconfig.engine.json --noEmit",
-    "typecheck:engine": "tsc -p tsconfig.engine.json --noEmit",
+    "typecheck": "pnpm --filter @carlosreyesdev/islr-engine typecheck && tsc -b --noEmit",
+    "typecheck:engine": "pnpm --filter @carlosreyesdev/islr-engine typecheck",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "test": "vitest run",
+    "test": "pnpm --filter @carlosreyesdev/islr-engine test && vitest run",
+    "test:engine": "pnpm --filter @carlosreyesdev/islr-engine test",
+    "test:app": "vitest run",
     "test:watch": "vitest"
   },
   "devEngines": {
@@ -24,6 +27,7 @@
   },
   "packageManager": "pnpm@12.23.0",
   "dependencies": {
+    "@carlosreyesdev/islr-engine": "workspace:*",
     "@carlosreyesdev/ui": "^1.6.0",
     "fflate": "^0.8.3",
     "react": "^19.3.1",

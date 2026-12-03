@@ -1,23 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type BcvRateSeries,
+  type BcvRatePoint,
   evaluateIslrSimulation,
   OFFICIAL_FISCAL_PARAMETERS,
   utToBs,
-} from './index';
+} from './index.js';
 
-const SAMPLE_BCV_SERIES: BcvRateSeries = {
-  provider: 'bcv-today',
-  fetchedAt: '2026-03-10T12:00:00.000Z',
-  points: [
-    { date: '2026-01-15', rateBs: 55.25 },
-    { date: '2026-02-20', rateBs: 60.5 },
-    { date: '2026-03-06', rateBs: 65.0 },
-  ],
-};
+const UNSORTED_BCV_RATES: readonly BcvRatePoint[] = Object.freeze([
+  Object.freeze({ date: '2026-03-06', rateBs: 65.0 }),
+  Object.freeze({ date: '2026-01-15', rateBs: 55.25 }),
+  Object.freeze({ date: '2026-02-20', rateBs: 60.5 }),
+]);
 
-describe('evaluateIslrSimulation (headless engine facade)', () => {
-  it('computes a complete Tarifa N° 1 simulation from plain numeric Bs inputs with zero UI drafts', () => {
+describe('evaluateIslrSimulation', () => {
+  it('computes a complete Tarifa N° 1 simulation from plain numeric Bs inputs', () => {
     // 2,524 UT (Bs. 108,532.00) -> 1,750 UT taxable (Bracket 3: 12%, sub 75) -> 135 UT tariff
     // 2 dependents -> 30 UT rebates -> 105 UT fiscal tax (Bs. 4,515.00)
     // Bs. 1,000.00 withholdings -> Bs. 3,515.00 payable
@@ -52,9 +48,9 @@ describe('evaluateIslrSimulation (headless engine facade)', () => {
     expect(output.warnings).toEqual([]);
   });
 
-  it('consolidates mixed Bs and dated USD entries using historical BCV lookup (exact + prior business day)', () => {
+  it('normalizes unsorted caller-provided BCV rate lists and consolidates mixed Bs/USD entries', () => {
     const output = evaluateIslrSimulation({
-      bcvSeries: SAMPLE_BCV_SERIES,
+      bcvRates: UNSORTED_BCV_RATES,
       income: {
         entries: [
           { id: 'salary', description: 'Sueldo', amount: 20000, currency: 'Bs' },
@@ -131,7 +127,7 @@ describe('evaluateIslrSimulation (headless engine facade)', () => {
     });
   });
 
-  it('supports Art. 77 gross income overrides, partial fiscal parameter overrides, and produces JSON-serializable output', () => {
+  it('supports Art. 77 gross income overrides, partial fiscal parameter overrides, and JSON round-trip', () => {
     const output = evaluateIslrSimulation({
       fiscalParameters: { utValueBs: 50, fiscalYear: 2027 },
       income: { amount: 40000, currency: 'Bs' }, // 800 UT (< 1,000 UT net threshold)
@@ -143,7 +139,6 @@ describe('evaluateIslrSimulation (headless engine facade)', () => {
     expect(output.result.filingObligation.isMandatory).toBe(true);
     expect(output.result.filingObligation.reason).toBe('mandatory-gross');
 
-    // Verify full output round-trips cleanly through JSON (MCP/API/CLI readiness)
     const serialized = JSON.stringify(output);
     const parsed = JSON.parse(serialized) as typeof output;
     expect(parsed.result.fiscalYear).toBe(2027);

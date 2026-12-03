@@ -1,20 +1,12 @@
-import { positiveRateOrNull, roundRate } from './numeric';
+import { positiveRateOrNull } from './numeric.js';
 
 export type IsoDateString = string;
-export type BcvProviderId = 'bcv-today' | 'dolarapi';
 
 export interface BcvRatePoint {
   /** Official BCV validity / value date (Fecha Valor), YYYY-MM-DD */
   date: IsoDateString;
   /** Official USD/Bs exchange rate rounded to 4 decimals (> 0) */
   rateBs: number;
-}
-
-export interface BcvRateSeries {
-  provider: BcvProviderId;
-  fetchedAt: string;
-  /** Strictly ascending unique effective dates */
-  points: readonly BcvRatePoint[];
 }
 
 export type BcvLookupStatus =
@@ -82,127 +74,90 @@ export function getCaracasTodayIsoDate(now: Date = new Date()): IsoDateString {
   return safeDate.toISOString().slice(0, 10);
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function toSortedUniquePoints(entries: Map<IsoDateString, number>): BcvRatePoint[] {
   return Array.from(entries.entries())
     .sort(([dateA], [dateB]) => dateA.localeCompare(dateB))
     .map(([date, rateBs]) => ({ date, rateBs }));
 }
 
-function normalizeRatePayload(
-  raw: unknown,
-  extractDate: (item: Record<string, unknown>) => string,
-  extractRate: (item: Record<string, unknown>) => unknown,
+/**
+ * Validates, rounds (4 decimals), deduplicates (last entry wins per date), and sorts
+ * a raw list of BCV rate points into strictly ascending chronological order.
+ */
+export function normalizeBcvRatePoints(
+  points: readonly BcvRatePoint[] | null | undefined,
 ): BcvRatePoint[] {
-  if (!Array.isArray(raw)) {
+  if (!points || points.length === 0) {
     return [];
   }
 
   const byDate = new Map<IsoDateString, number>();
-
-  for (const item of raw) {
-    if (!isRecord(item)) {
-      continue;
+  for (const point of points) {
+    const trimmedDate = typeof point.date === 'string' ? point.date.trim() : '';
+    const validRate = positiveRateOrNull(point.rateBs);
+    if (isValidIsoDate(trimmedDate) && validRate !== null) {
+      byDate.set(trimmedDate, validRate);
     }
-
-    const date = extractDate(item);
-    if (!isValidIsoDate(date)) {
-      continue;
-    }
-
-    const rawRate = extractRate(item);
-    if (typeof rawRate !== 'number' || !Number.isFinite(rawRate) || rawRate <= 0) {
-      continue;
-    }
-
-    const rounded = roundRate(rawRate);
-    if (rounded <= 0) {
-      continue;
-    }
-
-    byDate.set(date, rounded);
   }
 
   return toSortedUniquePoints(byDate);
 }
 
-export function normalizeBcvTodayPayload(raw: unknown): BcvRatePoint[] {
-  return normalizeRatePayload(
-    raw,
-    (item) => {
-      const effectiveRaw =
-        typeof item.effective_date === 'string' ? item.effective_date.trim() : '';
-      const dateRaw = typeof item.date === 'string' ? item.date.trim() : '';
-      return effectiveRaw.length > 0 ? effectiveRaw : dateRaw;
-    },
-    (item) => item.USD,
-  );
-}
-
-export function normalizeDolarApiPayload(raw: unknown): BcvRatePoint[] {
-  return normalizeRatePayload(
-    raw,
-    (item) => (typeof item.fecha === 'string' ? item.fecha.trim() : ''),
-    (item) => item.promedio,
-  );
-}
-
-export function getLatestBcvRate(series: BcvRateSeries | null): BcvRatePoint | null {
-  if (!series || series.points.length === 0) {
-    return null;
-  }
-
-  return series.points[series.points.length - 1] ?? null;
-}
-
 /**
- * Merges a live BCV rate series with supplemental historical points.
- * Live points always take precedence for overlapping dates.
+ * Merges a primary BCV rate list with supplemental historical points.
+ * Primary points always take precedence for overlapping dates.
  */
-export function mergeBcvSeriesPoints(
-  liveSeries: BcvRateSeries | null,
-  supplementalPoints: readonly BcvRatePoint[],
-): BcvRateSeries | null {
-  if (supplementalPoints.length === 0) {
-    return liveSeries;
-  }
-
+export function mergeBcvRatePoints(
+  primaryPoints: readonly BcvRatePoint[] | null | undefined,
+  supplementalPoints: readonly BcvRatePoint[] | null | undefined,
+): BcvRatePoint[] {
   const byDate = new Map<IsoDateString, number>();
-  for (const point of supplementalPoints) {
-    const validRate = positiveRateOrNull(point.rateBs);
-    if (isValidIsoDate(point.date) && validRate !== null) {
-      byDate.set(point.date, validRate);
-    }
-  }
 
-  if (liveSeries) {
-    for (const point of liveSeries.points) {
+  if (supplementalPoints) {
+    for (const point of supplementalPoints) {
+      const trimmedDate = typeof point.date === 'string' ? point.date.trim() : '';
       const validRate = positiveRateOrNull(point.rateBs);
-      if (isValidIsoDate(point.date) && validRate !== null) {
-        byDate.set(point.date, validRate);
+      if (isValidIsoDate(trimmedDate) && validRate !== null) {
+        byDate.set(trimmedDate, validRate);
       }
     }
   }
 
-  if (byDate.size === 0) {
-    return liveSeries;
+  if (primaryPoints) {
+    for (const point of primaryPoints) {
+      const trimmedDate = typeof point.date === 'string' ? point.date.trim() : '';
+      const validRate = positiveRateOrNull(point.rateBs);
+      if (isValidIsoDate(trimmedDate) && validRate !== null) {
+        byDate.set(trimmedDate, validRate);
+      }
+    }
   }
 
-  return {
-    provider: liveSeries?.provider ?? 'bcv-today',
-    fetchedAt: liveSeries?.fetchedAt ?? '',
-    points: toSortedUniquePoints(byDate),
-  };
+  return toSortedUniquePoints(byDate);
 }
 
+/**
+ * Returns the latest rate point from a sorted ascending BCV rate list.
+ */
+export function getLatestBcvRate(
+  points: readonly BcvRatePoint[] | null | undefined,
+): BcvRatePoint | null {
+  if (!points || points.length === 0) {
+    return null;
+  }
+
+  return points[points.length - 1] ?? null;
+}
+
+/**
+ * Looks up the effective BCV rate for `requestedDate` using binary search over
+ * a strictly ascending unique list of `BcvRatePoint`s.
+ */
 export function lookupBcvRateForDate(
-  series: BcvRateSeries | null,
+  points: readonly BcvRatePoint[] | null | undefined,
   requestedDate: IsoDateString,
 ): BcvDateLookupResult {
-  if (!series || series.points.length === 0 || !isValidIsoDate(requestedDate)) {
+  if (!points || points.length === 0 || !isValidIsoDate(requestedDate)) {
     return {
       status: 'unavailable',
       requestedDate,
@@ -211,7 +166,6 @@ export function lookupBcvRateForDate(
     };
   }
 
-  const { points } = series;
   const first = points[0];
   const last = points[points.length - 1];
 

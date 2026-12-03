@@ -1,11 +1,15 @@
-import { clampDependentCount, MAX_DEPENDENTS, MIN_DEPENDENTS } from '../engine/islr';
 import {
+  bsToUt,
   type CreditRateSource,
   type CurrencyCode,
-  resolveUndatedMonetaryDraft,
-} from '../engine/monetary';
-import { bsToUt, parseInteger, roundBs } from '../engine/numeric';
+  clampDependentCount,
+  MAX_DEPENDENTS,
+  MIN_DEPENDENTS,
+  roundBs,
+} from '@carlosreyesdev/islr-engine';
+import { resolveUndatedMonetaryDraft } from './monetary-drafts';
 import { formatUndatedMonetaryErrorsEsVe } from './monetary-messages';
+import { parseInteger } from './numeric';
 
 export type { CreditRateSource };
 export { MAX_DEPENDENTS, MIN_DEPENDENTS };

@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["src/**", "vite.config.ts", "!dist", "!coverage"]
+    "includes": ["src/**", "packages/**", "vite.config.ts", "!**/dist", "!**/coverage"]
   },
   "formatter": {
     "enabled": true,

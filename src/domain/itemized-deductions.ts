@@ -1,21 +1,17 @@
 import {
-  type BcvRateSeries,
-  getCaracasTodayIsoDate,
-  type IsoDateString,
-  isValidIsoDate,
-} from '../engine/bcv-rates';
-import {
-  type DeductionRegimeSelection,
-  evaluateItemizedDeductionTotals,
-  type HousingDeductionType,
-  type ResolvedHousingTotals,
-} from '../engine/deductions';
-import type { FiscalParameters } from '../engine/fiscal-parameters';
-import {
   type AppliedRateSource,
   type CurrencyCode,
-  resolveDatedMonetaryDraft,
-} from '../engine/monetary';
+  type DeductionRegimeSelection,
+  evaluateItemizedDeductionTotals,
+  type FiscalParameters,
+  getCaracasTodayIsoDate,
+  type HousingDeductionType,
+  type IsoDateString,
+  isValidIsoDate,
+  type ResolvedHousingTotals,
+} from '@carlosreyesdev/islr-engine';
+import type { BcvRateSeries } from './bcv-rates';
+import { resolveDatedMonetaryDraft } from './monetary-drafts';
 import { formatDatedMonetaryErrorsEsVe } from './monetary-messages';
 
 export {
@@ -33,7 +29,7 @@ export {
   type ItemizedDeductionTotals,
   type ResolvedHousingTotals,
   type UncappedDeductionCategoryKey,
-} from '../engine/deductions';
+} from '@carlosreyesdev/islr-engine';
 
 export interface DatedMonetaryDraft {
   currency: CurrencyCode;

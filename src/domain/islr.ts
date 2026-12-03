@@ -15,4 +15,4 @@ export {
   type TaxCreditsBreakdown,
   type TaxOutcomeStatus,
   type TaxRebatesSummary,
-} from '../engine/islr';
+} from '@carlosreyesdev/islr-engine';

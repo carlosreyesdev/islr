@@ -1,17 +1,10 @@
 import {
-  type BcvRateSeries,
+  type BcvRatePoint,
   type IsoDateString,
   isValidIsoDate,
   lookupBcvRateForDate,
-} from './bcv-rates';
-import {
-  bsToUt,
-  parseLocaleNumber,
-  positiveRateOrNull,
-  roundBs,
-  roundUsd,
-  usdToBs,
-} from './numeric';
+} from './bcv-rates.js';
+import { bsToUt, positiveRateOrNull, roundBs, roundUsd, usdToBs } from './numeric.js';
 
 export type CurrencyCode = 'Bs' | 'USD';
 
@@ -27,7 +20,7 @@ export type AppliedRateSource =
 export type CreditRateSource = 'not-applicable' | 'reference' | 'manual' | 'missing';
 
 export type MonetaryDateErrorCode = 'invalid-date';
-export type MonetaryAmountErrorCode = 'missing-amount' | 'invalid-amount' | 'negative-amount';
+export type MonetaryAmountErrorCode = 'invalid-amount' | 'negative-amount';
 export type MonetaryRateErrorCode = 'invalid-rate' | 'missing-bcv-rate' | 'missing-reference-rate';
 
 export interface DatedMonetaryErrorCodes {
@@ -41,29 +34,12 @@ export interface UndatedMonetaryErrorCodes {
   rate?: MonetaryRateErrorCode;
 }
 
-export interface DatedMonetaryDraftInput {
-  currency: CurrencyCode;
-  date: IsoDateString;
-  amountDraft: string;
-  rateDraft: string;
-  isManualRate: boolean;
-  lastValidManualRateBs: number | null;
-}
-
-export interface UndatedMonetaryDraftInput {
-  currency: CurrencyCode;
-  amountDraft: string;
-  rateDraft: string;
-  isManualRate: boolean;
-  lastValidManualRateBs: number | null;
-}
-
 export interface DatedMonetaryResolutionContext {
-  bcvSeries: BcvRateSeries | null;
+  /** Sorted ascending unique BCV rate points */
+  bcvRates: readonly BcvRatePoint[] | null;
   utValueBs: number;
   globalReferenceRateBs: number | null;
   globalReferenceRateDate: IsoDateString | null;
-  allowEmptyAmount?: boolean;
   validateDateForBs?: boolean;
   requireRateWhenZero?: boolean;
 }
@@ -74,7 +50,7 @@ export interface UndatedMonetaryResolutionContext {
   requireRateWhenZero?: boolean;
 }
 
-export interface ResolvedDatedMonetaryCore {
+export interface ResolvedDatedMonetary {
   currency: CurrencyCode;
   date: IsoDateString;
   originalAmount: number;
@@ -89,7 +65,7 @@ export interface ResolvedDatedMonetaryCore {
   isValid: boolean;
 }
 
-export interface ResolvedUndatedMonetaryCore {
+export interface ResolvedUndatedMonetary {
   currency: CurrencyCode;
   originalAmount: number;
   effectiveRateBs: number | null;
@@ -100,36 +76,17 @@ export interface ResolvedUndatedMonetaryCore {
   isValid: boolean;
 }
 
-export interface NumericDatedMonetaryInput {
+export interface DatedMonetaryInput {
   amount: number;
   currency: CurrencyCode;
   date?: IsoDateString;
   manualRateBs?: number | null;
 }
 
-export interface NumericUndatedMonetaryInput {
+export interface UndatedMonetaryInput {
   amount: number;
   currency: CurrencyCode;
   manualRateBs?: number | null;
-}
-
-function parseAmountDraft(
-  amountDraft: string,
-  allowEmpty: boolean,
-): { amount: number; error?: MonetaryAmountErrorCode } {
-  const trimmed = amountDraft.trim();
-  if (trimmed.length === 0) {
-    return allowEmpty ? { amount: 0 } : { amount: 0, error: 'missing-amount' };
-  }
-
-  const parsed = parseLocaleNumber(trimmed);
-  if (parsed === null) {
-    return { amount: 0, error: 'invalid-amount' };
-  }
-  if (parsed < 0) {
-    return { amount: 0, error: 'negative-amount' };
-  }
-  return { amount: parsed };
 }
 
 function parseNumericAmount(amount: number): { amount: number; error?: MonetaryAmountErrorCode } {
@@ -156,7 +113,6 @@ function resolveDatedUsdRate(params: {
   hasDateError: boolean;
   isManualRate: boolean;
   manualRateBs: number | null;
-  fallbackManualRateBs: number | null;
   validAmount: number;
   requireRateWhenZero: boolean;
   context: DatedMonetaryResolutionContext;
@@ -166,7 +122,6 @@ function resolveDatedUsdRate(params: {
     hasDateError,
     isManualRate,
     manualRateBs,
-    fallbackManualRateBs,
     validAmount,
     requireRateWhenZero,
     context,
@@ -174,7 +129,7 @@ function resolveDatedUsdRate(params: {
 
   const lookup =
     !hasDateError && isValidIsoDate(trimmedDate)
-      ? lookupBcvRateForDate(context.bcvSeries, trimmedDate)
+      ? lookupBcvRateForDate(context.bcvRates, trimmedDate)
       : null;
   const suggestedBcvRateBs =
     lookup && lookup.rateBs !== null ? positiveRateOrNull(lookup.rateBs) : null;
@@ -195,11 +150,7 @@ function resolveDatedUsdRate(params: {
     }
 
     return {
-      effectiveRateBs:
-        positiveRateOrNull(fallbackManualRateBs) ??
-        suggestedBcvRateBs ??
-        safeGlobalReferenceRate ??
-        null,
+      effectiveRateBs: suggestedBcvRateBs ?? safeGlobalReferenceRate ?? null,
       rateEffectiveDate: null,
       suggestedBcvRateBs,
       suggestedBcvEffectiveDate,
@@ -251,26 +202,17 @@ function resolveDatedUsdRate(params: {
   };
 }
 
-function finalizeDatedMonetary(params: {
-  currency: CurrencyCode;
-  trimmedDate: IsoDateString;
-  validAmount: number;
-  amountError?: MonetaryAmountErrorCode;
-  isManualRate: boolean;
-  manualRateBs: number | null;
-  fallbackManualRateBs: number | null;
-  context: DatedMonetaryResolutionContext;
-}): ResolvedDatedMonetaryCore {
-  const {
-    currency,
-    trimmedDate,
-    validAmount,
-    amountError,
-    isManualRate,
-    manualRateBs,
-    fallbackManualRateBs,
-    context,
-  } = params;
+/**
+ * Pure numeric resolver for dated Bs/USD amounts (income entries & Art. 59 deductions).
+ */
+export function resolveDatedMonetaryAmount(
+  input: DatedMonetaryInput,
+  context: DatedMonetaryResolutionContext,
+): ResolvedDatedMonetary {
+  const { amount: validAmount, error: amountError } = parseNumericAmount(input.amount);
+  const trimmedDate = (input.date ?? '').trim();
+  const hasExplicitManualRate = input.manualRateBs !== undefined && input.manualRateBs !== null;
+  const validManualRate = hasExplicitManualRate ? positiveRateOrNull(input.manualRateBs) : null;
 
   const errorCodes: DatedMonetaryErrorCodes = {};
   if (amountError) {
@@ -278,12 +220,12 @@ function finalizeDatedMonetary(params: {
   }
 
   const shouldValidateDate =
-    currency === 'USD' || (Boolean(context.validateDateForBs) && trimmedDate.length > 0);
+    input.currency === 'USD' || (Boolean(context.validateDateForBs) && trimmedDate.length > 0);
   if (shouldValidateDate && !isValidIsoDate(trimmedDate)) {
     errorCodes.date = 'invalid-date';
   }
 
-  if (currency === 'Bs') {
+  if (input.currency === 'Bs') {
     const amountBs = roundBs(validAmount);
     const amountUt = bsToUt(amountBs, context.utValueBs);
     const isValid = !errorCodes.date && !errorCodes.amount && !errorCodes.rate;
@@ -308,9 +250,8 @@ function finalizeDatedMonetary(params: {
   const usdRate = resolveDatedUsdRate({
     trimmedDate,
     hasDateError: Boolean(errorCodes.date),
-    isManualRate,
-    manualRateBs,
-    fallbackManualRateBs,
+    isManualRate: hasExplicitManualRate,
+    manualRateBs: validManualRate,
     validAmount,
     requireRateWhenZero: Boolean(context.requireRateWhenZero),
     context,
@@ -342,80 +283,22 @@ function finalizeDatedMonetary(params: {
 }
 
 /**
- * Single source of truth for resolving dated Bs/USD form drafts (income & Art. 59 deductions).
+ * Pure numeric resolver for undated Bs/USD amounts (tax credits & Art. 77 gross income override).
  */
-export function resolveDatedMonetaryDraft(
-  draft: DatedMonetaryDraftInput,
-  context: DatedMonetaryResolutionContext,
-): ResolvedDatedMonetaryCore {
-  const { amount, error } = parseAmountDraft(draft.amountDraft, context.allowEmptyAmount ?? true);
-  const parsedRate = draft.isManualRate ? parseLocaleNumber(draft.rateDraft) : null;
-  const validManualRate = parsedRate !== null ? positiveRateOrNull(parsedRate) : null;
-
-  return finalizeDatedMonetary({
-    currency: draft.currency,
-    trimmedDate: draft.date.trim(),
-    validAmount: amount,
-    amountError: error,
-    isManualRate: draft.isManualRate,
-    manualRateBs: validManualRate,
-    fallbackManualRateBs: draft.lastValidManualRateBs,
-    context,
-  });
-}
-
-/**
- * Headless numeric resolver for dated Bs/USD inputs (MCP, CLI, TUI, Agent skills).
- */
-export function resolveDatedMonetaryAmount(
-  input: NumericDatedMonetaryInput,
-  context: DatedMonetaryResolutionContext,
-): ResolvedDatedMonetaryCore {
-  const { amount, error } = parseNumericAmount(input.amount);
+export function resolveUndatedMonetaryAmount(
+  input: UndatedMonetaryInput,
+  context: UndatedMonetaryResolutionContext,
+): ResolvedUndatedMonetary {
+  const { amount: validAmount, error: amountError } = parseNumericAmount(input.amount);
   const hasExplicitManualRate = input.manualRateBs !== undefined && input.manualRateBs !== null;
   const validManualRate = hasExplicitManualRate ? positiveRateOrNull(input.manualRateBs) : null;
-
-  return finalizeDatedMonetary({
-    currency: input.currency,
-    trimmedDate: (input.date ?? '').trim(),
-    validAmount: amount,
-    amountError: error,
-    isManualRate: hasExplicitManualRate,
-    manualRateBs: validManualRate,
-    fallbackManualRateBs: null,
-    context: {
-      ...context,
-      validateDateForBs: false,
-      requireRateWhenZero: context.requireRateWhenZero ?? false,
-    },
-  });
-}
-
-function finalizeUndatedMonetary(params: {
-  currency: CurrencyCode;
-  validAmount: number;
-  amountError?: MonetaryAmountErrorCode;
-  isManualRate: boolean;
-  manualRateBs: number | null;
-  fallbackManualRateBs: number | null;
-  context: UndatedMonetaryResolutionContext;
-}): ResolvedUndatedMonetaryCore {
-  const {
-    currency,
-    validAmount,
-    amountError,
-    isManualRate,
-    manualRateBs,
-    fallbackManualRateBs,
-    context,
-  } = params;
 
   const errorCodes: UndatedMonetaryErrorCodes = {};
   if (amountError) {
     errorCodes.amount = amountError;
   }
 
-  if (currency === 'Bs') {
+  if (input.currency === 'Bs') {
     const amountBs = roundBs(validAmount);
     const amountUt = bsToUt(amountBs, context.utValueBs);
 
@@ -437,13 +320,13 @@ function finalizeUndatedMonetary(params: {
   let effectiveRateBs: number | null = null;
   let rateSource: CreditRateSource = 'missing';
 
-  if (isManualRate) {
+  if (hasExplicitManualRate) {
     rateSource = 'manual';
-    if (manualRateBs !== null) {
-      effectiveRateBs = manualRateBs;
+    if (validManualRate !== null) {
+      effectiveRateBs = validManualRate;
     } else {
       errorCodes.rate = 'invalid-rate';
-      effectiveRateBs = positiveRateOrNull(fallbackManualRateBs) ?? safeGlobalRate ?? null;
+      effectiveRateBs = safeGlobalRate ?? null;
     }
   } else if (safeGlobalRate !== null) {
     effectiveRateBs = safeGlobalRate;
@@ -469,48 +352,4 @@ function finalizeUndatedMonetary(params: {
     errorCodes,
     isValid: !errorCodes.amount && !errorCodes.rate,
   };
-}
-
-/**
- * Single source of truth for resolving undated Bs/USD form drafts (credits & Art. 77 gross override).
- */
-export function resolveUndatedMonetaryDraft(
-  draft: UndatedMonetaryDraftInput,
-  context: UndatedMonetaryResolutionContext,
-): ResolvedUndatedMonetaryCore {
-  const { amount, error } = parseAmountDraft(draft.amountDraft, true);
-  const parsedRate = draft.isManualRate ? parseLocaleNumber(draft.rateDraft) : null;
-  const validManualRate = parsedRate !== null ? positiveRateOrNull(parsedRate) : null;
-
-  return finalizeUndatedMonetary({
-    currency: draft.currency,
-    validAmount: amount,
-    amountError: error,
-    isManualRate: draft.isManualRate,
-    manualRateBs: validManualRate,
-    fallbackManualRateBs: draft.lastValidManualRateBs,
-    context,
-  });
-}
-
-/**
- * Headless numeric resolver for undated Bs/USD inputs (MCP, CLI, TUI, Agent skills).
- */
-export function resolveUndatedMonetaryAmount(
-  input: NumericUndatedMonetaryInput,
-  context: UndatedMonetaryResolutionContext,
-): ResolvedUndatedMonetaryCore {
-  const { amount, error } = parseNumericAmount(input.amount);
-  const hasExplicitManualRate = input.manualRateBs !== undefined && input.manualRateBs !== null;
-  const validManualRate = hasExplicitManualRate ? positiveRateOrNull(input.manualRateBs) : null;
-
-  return finalizeUndatedMonetary({
-    currency: input.currency,
-    validAmount: amount,
-    amountError: error,
-    isManualRate: hasExplicitManualRate,
-    manualRateBs: validManualRate,
-    fallbackManualRateBs: null,
-    context,
-  });
 }

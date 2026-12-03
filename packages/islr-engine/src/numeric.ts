@@ -1,7 +1,3 @@
-const SINGLE_DECIMAL_PATTERN = /^[+-]?\d+([.,]\d+)?$/;
-const ES_VE_THOUSANDS_PATTERN = /^[+-]?\d{1,3}(\.\d{3})+(,\d+)?$/;
-const STRICT_INTEGER_PATTERN = /^[+-]?\d+$/;
-
 export function normalizeZero(value: number): number {
   return Object.is(value, -0) ? 0 : value;
 }
@@ -112,51 +108,4 @@ export function toReferenceUsd(amountBs: number, referenceRateBs: number | null)
     return null;
   }
   return bsToUsd(amountBs, safeRate);
-}
-
-/**
- * Parses Venezuelan (`es-VE`) and plain decimal numeric strings without ambiguity.
- * Accepts `"43"`, `"43,50"`, `"43.50"`, `"1.500,25"`, `"1.000.000"`.
- * Rejects empty strings, scientific notation, `"NaN"`, `"Infinity"`, and malformed separators.
- */
-export function parseLocaleNumber(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (trimmed.length === 0) {
-    return null;
-  }
-
-  let normalized: string;
-  if (SINGLE_DECIMAL_PATTERN.test(trimmed)) {
-    normalized = trimmed.replace(',', '.');
-  } else if (ES_VE_THOUSANDS_PATTERN.test(trimmed)) {
-    normalized = trimmed.replaceAll('.', '').replace(',', '.');
-  } else {
-    return null;
-  }
-
-  const parsed = Number(normalized);
-  if (!Number.isFinite(parsed)) {
-    return null;
-  }
-
-  return normalizeZero(parsed);
-}
-
-export function parseInteger(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (!STRICT_INTEGER_PATTERN.test(trimmed)) {
-    return null;
-  }
-
-  const parsed = Number(trimmed);
-  if (!Number.isSafeInteger(parsed)) {
-    return null;
-  }
-
-  return normalizeZero(parsed);
-}
-
-export function parsePositiveRate(raw: string): number | null {
-  const parsed = parseLocaleNumber(raw);
-  return parsed !== null ? positiveRateOrNull(parsed) : null;
 }

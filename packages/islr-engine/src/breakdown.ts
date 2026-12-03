@@ -1,6 +1,6 @@
-import type { FiscalParameters, TaxBracket } from './fiscal-parameters';
-import type { IslrCalculationResult } from './islr';
-import { roundBs, roundTo, roundUt, toReferenceUsd, utToBs } from './numeric';
+import type { FiscalParameters, TaxBracket } from './fiscal-parameters.js';
+import type { IslrCalculationResult } from './islr.js';
+import { roundBs, roundTo, roundUt, toReferenceUsd, utToBs } from './numeric.js';
 
 export type BreakdownStepId =
   | 'annual-net-enrichment'
@@ -13,9 +13,9 @@ export type BreakdownStepId =
   | 'final-balance';
 
 export type BreakdownOperator = 'base' | 'subtract' | 'equals' | 'tariff';
-export type BracketVisualStatus = 'inactive-exempt' | 'passed' | 'active' | 'upcoming';
+export type BracketStatus = 'inactive-exempt' | 'passed' | 'active' | 'upcoming';
 
-export interface EngineBreakdownStep {
+export interface BreakdownStep {
   stepNumber: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
   id: BreakdownStepId;
   operator: BreakdownOperator;
@@ -25,7 +25,7 @@ export interface EngineBreakdownStep {
   isSubtraction: boolean;
 }
 
-export interface EngineBracketRow {
+export interface BracketBreakdownRow {
   id: number;
   lowerBoundUt: number;
   upperBoundUt: number | null;
@@ -34,7 +34,7 @@ export interface EngineBracketRow {
   ratePercent: number;
   subtrahendUt: number;
   subtrahendBs: number;
-  status: BracketVisualStatus;
+  status: BracketStatus;
   isActive: boolean;
   fillPercent: number;
 }
@@ -67,30 +67,30 @@ export interface TaxBreakdownReconciliation {
   finalBalanceDiffBs: number;
 }
 
-export interface EngineTaxBreakdown {
-  steps: readonly EngineBreakdownStep[];
-  brackets: readonly EngineBracketRow[];
+export interface TaxBreakdown {
+  steps: readonly BreakdownStep[];
+  brackets: readonly BracketBreakdownRow[];
   rates: TaxRateIndicators;
   reconciliation: TaxBreakdownReconciliation;
 }
 
-function buildEngineBracketRows(
+function buildBracketRows(
   brackets: readonly TaxBracket[],
   result: IslrCalculationResult,
-): { rows: readonly EngineBracketRow[]; activeIndex: number } {
+): { rows: readonly BracketBreakdownRow[]; activeIndex: number } {
   const { taxableEnrichmentUt, utValueBs } = result;
   const activeBracketId =
     taxableEnrichmentUt > 0 && result.matchedBracket ? result.matchedBracket.id : null;
   const activeIndex =
     activeBracketId !== null ? brackets.findIndex((bracket) => bracket.id === activeBracketId) : -1;
 
-  const rows: EngineBracketRow[] = brackets.map((bracket, index) => {
+  const rows: BracketBreakdownRow[] = brackets.map((bracket, index) => {
     const lowerBoundBs = utToBs(bracket.lowerBoundUt, utValueBs);
     const upperBoundBs =
       bracket.upperBoundUt !== null ? utToBs(bracket.upperBoundUt, utValueBs) : null;
     const subtrahendBs = utToBs(bracket.subtrahendUt, utValueBs);
 
-    let status: BracketVisualStatus;
+    let status: BracketStatus;
     let fillPercent = 0;
     const isActive = activeIndex === index;
 
@@ -134,13 +134,13 @@ function buildEngineBracketRows(
 }
 
 /**
- * Pure, locale-free analytical breakdown model derived from `IslrCalculationResult`
- * and active `FiscalParameters`. Suitable for Web UIs, TUIs, CLIs, MCP servers, and APIs.
+ * Pure, locale-free analytical breakdown derived from `IslrCalculationResult`
+ * and active `FiscalParameters`.
  */
-export function buildEngineTaxBreakdown(
+export function buildTaxBreakdown(
   result: IslrCalculationResult,
   fiscalParameters: FiscalParameters,
-): EngineTaxBreakdown {
+): TaxBreakdown {
   const referenceRateBs = result.globalReferenceRateBs;
   const effectiveRatePercent =
     result.annualNetEnrichmentUt > 0 && Number.isFinite(result.effectiveRatePercent)
@@ -169,7 +169,7 @@ export function buildEngineTaxBreakdown(
         ? result.taxCreditUsd
         : toReferenceUsd(0, referenceRateBs);
 
-  const step1: EngineBreakdownStep = {
+  const step1: BreakdownStep = {
     stepNumber: 1,
     id: 'annual-net-enrichment',
     operator: 'base',
@@ -179,7 +179,7 @@ export function buildEngineTaxBreakdown(
     isSubtraction: false,
   };
 
-  const step2: EngineBreakdownStep = {
+  const step2: BreakdownStep = {
     stepNumber: 2,
     id: 'applied-deduction',
     operator: 'subtract',
@@ -189,7 +189,7 @@ export function buildEngineTaxBreakdown(
     isSubtraction: true,
   };
 
-  const step3: EngineBreakdownStep = {
+  const step3: BreakdownStep = {
     stepNumber: 3,
     id: 'taxable-enrichment',
     operator: 'equals',
@@ -199,7 +199,7 @@ export function buildEngineTaxBreakdown(
     isSubtraction: false,
   };
 
-  const step4: EngineBreakdownStep = {
+  const step4: BreakdownStep = {
     stepNumber: 4,
     id: 'tax-per-tariff',
     operator: 'tariff',
@@ -209,7 +209,7 @@ export function buildEngineTaxBreakdown(
     isSubtraction: false,
   };
 
-  const step5: EngineBreakdownStep = {
+  const step5: BreakdownStep = {
     stepNumber: 5,
     id: 'applied-rebates',
     operator: 'subtract',
@@ -219,7 +219,7 @@ export function buildEngineTaxBreakdown(
     isSubtraction: true,
   };
 
-  const step6: EngineBreakdownStep = {
+  const step6: BreakdownStep = {
     stepNumber: 6,
     id: 'fiscal-year-tax',
     operator: 'equals',
@@ -229,7 +229,7 @@ export function buildEngineTaxBreakdown(
     isSubtraction: false,
   };
 
-  const step7: EngineBreakdownStep = {
+  const step7: BreakdownStep = {
     stepNumber: 7,
     id: 'tax-credits',
     operator: 'subtract',
@@ -239,7 +239,7 @@ export function buildEngineTaxBreakdown(
     isSubtraction: true,
   };
 
-  const step8: EngineBreakdownStep = {
+  const step8: BreakdownStep = {
     stepNumber: 8,
     id: 'final-balance',
     operator: 'equals',
@@ -249,18 +249,9 @@ export function buildEngineTaxBreakdown(
     isSubtraction: false,
   };
 
-  const steps: readonly EngineBreakdownStep[] = [
-    step1,
-    step2,
-    step3,
-    step4,
-    step5,
-    step6,
-    step7,
-    step8,
-  ];
+  const steps: readonly BreakdownStep[] = [step1, step2, step3, step4, step5, step6, step7, step8];
 
-  const { rows: brackets, activeIndex } = buildEngineBracketRows(fiscalParameters.brackets, result);
+  const { rows: brackets, activeIndex } = buildBracketRows(fiscalParameters.brackets, result);
   const matchedBracket = result.taxableEnrichmentUt > 0 ? result.matchedBracket : null;
 
   const isExemptOrNoTaxableIncome = matchedBracket === null || activeIndex < 0;

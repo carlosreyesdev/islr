@@ -1,21 +1,22 @@
 import {
-  type BracketVisualStatus,
+  type BracketBreakdownRow,
+  type BracketStatus,
   type BreakdownOperator,
+  type BreakdownStep,
   type BreakdownStepId,
-  buildEngineTaxBreakdown,
-  type EngineBracketRow,
-  type EngineBreakdownStep,
+  buildTaxBreakdown,
+  type FiscalParameters,
+  type IslrCalculationResult,
   type NextBracketMargin,
   type TaxBreakdownReconciliation,
   type TaxRateIndicators,
-} from '../engine/breakdown';
-import type { FiscalParameters } from '../engine/fiscal-parameters';
-import type { IslrCalculationResult } from '../engine/islr';
+} from '@carlosreyesdev/islr-engine';
 import { formatBs, formatNumberEsVe, formatPercent, formatUt } from './numeric';
 import type { TaxTermId } from './tax-glossary';
 
 export type {
-  BracketVisualStatus,
+  BracketStatus as BracketVisualStatus,
+  BracketStatus,
   BreakdownOperator,
   BreakdownStepId,
   NextBracketMargin,
@@ -25,7 +26,7 @@ export type {
 
 export type BreakdownTone = 'default' | 'muted' | 'highlight' | 'payable' | 'credit' | 'zero';
 
-export interface TaxBreakdownStep extends EngineBreakdownStep {
+export interface TaxBreakdownStep extends BreakdownStep {
   operatorSymbol: '' | '−' | '=' | '×';
   label: string;
   detail: string | null;
@@ -34,7 +35,7 @@ export interface TaxBreakdownStep extends EngineBreakdownStep {
   tone: BreakdownTone;
 }
 
-export interface Tarifa1BracketRow extends EngineBracketRow {
+export interface Tarifa1BracketRow extends BracketBreakdownRow {
   rangeLabelUt: string;
   rangeLabelBs: string;
 }
@@ -129,7 +130,7 @@ function buildCreditsDetail(result: IslrCalculationResult): string {
 }
 
 function decorateStepEsVe(
-  step: EngineBreakdownStep,
+  step: BreakdownStep,
   result: IslrCalculationResult,
   effectiveRatePercent: number,
 ): TaxBreakdownStep {
@@ -277,7 +278,7 @@ export function buildTaxBreakdownModel(
   result: IslrCalculationResult,
   fiscalParameters: FiscalParameters,
 ): TaxBreakdownModel {
-  const engineModel = buildEngineTaxBreakdown(result, fiscalParameters);
+  const engineModel = buildTaxBreakdown(result, fiscalParameters);
 
   const steps: readonly TaxBreakdownStep[] = engineModel.steps.map((step) =>
     decorateStepEsVe(step, result, engineModel.rates.effectiveRatePercent),

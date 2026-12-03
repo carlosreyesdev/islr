@@ -8,7 +8,7 @@ import {
   OFFICIAL_FISCAL_PARAMETERS,
   TARIFA_1_BRACKET_COUNT,
   type TaxBracket,
-} from '../engine/fiscal-parameters';
+} from '@carlosreyesdev/islr-engine';
 import { formatDateEsVe } from './bcv-rates';
 import { formatDraftNumber, parseInteger, parseLocaleNumber } from './numeric';
 
@@ -25,7 +25,7 @@ export {
   TARIFA_1_BRACKET_COUNT,
   type TaxBracket,
   type UtReferenceMetadata,
-} from '../engine/fiscal-parameters';
+} from '@carlosreyesdev/islr-engine';
 
 export type FiscalScalarField =
   | 'fiscalYear'
