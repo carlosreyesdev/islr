@@ -1,6 +1,6 @@
 # @carlosreyesdev/islr-engine
 
-Standalone, zero-dependency TypeScript calculation engine for **Venezuelan Resident Individual Annual Definitive ISLR** (_Tarifa N° 1 — Decreto con Rango, Valor y Fuerza de Ley de ISLR_).
+Standalone, zero-dependency TypeScript calculation engine for **Venezuelan Resident Individual Annual Definitive ISLR** (Tarifa N° 1 — Venezuelan Income Tax Law / _Ley de ISLR_).
 
 ## Design Guarantees
 

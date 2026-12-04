@@ -1,0 +1,153 @@
+# Venezuela ISLR Calculator (Tarifa N° 1)
+
+An interactive, local-first calculator and standalone TypeScript engine for **Venezuelan Resident Individual Annual Definitive ISLR** (*Impuesto Sobre la Renta* — Tarifa N° 1).
+
+All tax calculations, Central Bank of Venezuela (BCV) exchange-rate conversions, scenario persistence, and shareable URL encoding run **100% client-side** in the browser with no backend required.
+
+## Highlights
+
+- **Standalone Zero-Dependency Engine (`@carlosreyesdev/islr-engine`)**: Pure deterministic ES2022 TypeScript calculation engine with no runtime dependencies, usable in Node.js (≥ 20), Bun, Deno, Web Workers, browsers, CLIs, and APIs.
+- **Interactive Web Application (`@islr/web`)**: Local-first React 19 + Tailwind CSS v4 calculator with a Spanish (`es-VE`) user interface tailored for Venezuelan salaried workers, freelancers, and tax advisors.
+- **Flexible Income Entry**: Supports lump-sum income (annual or monthly ×12) and multi-date payment ledgers in Bolívares (`Bs.`) or US Dollars (`USD`) with historical BCV rate resolution.
+- **Automatic Deduction Optimization**: Compares the **Single Deduction** (Art. 60 — 774 UT) against **Itemized Deductions** (Art. 59 — education, HCM insurance, medical services, and capped mortgage interest or rent) and selects the most favorable regime automatically (or lets you override it).
+- **Full 8-Step SENIAT Liquidation**: Reconciled step-by-step tax breakdown, Art. 77 filing obligation checks, Art. 61 personal and family rebates, AR-C withholdings/advances/prior credits, effective & marginal tax rates, and Tarifa N° 1 bracket progress.
+- **Offline-Resilient BCV Rates**: Fetches live and historical official BCV USD/Bs. exchange rates from `ve.dolarapi.com` and automatically merges/falls back to a bundled local snapshot (`apps/web/public/bcv-rates-snapshot.json`), with optional manual overrides.
+- **Scenarios, Sharing & Print**: Save multiple scenarios locally in `localStorage` with live delta comparison and undoable deletion, generate compressed shareable links (`#s=`), and print clean PDF summaries.
+
+## Workspace Structure
+
+This repository is a `pnpm` workspace monorepo:
+
+```text
+.
+├── packages/
+│   └── islr-engine/        # @carlosreyesdev/islr-engine — pure TypeScript calculation engine
+├── apps/
+│   └── web/                # @islr/web — React + Vite client-side web application
+├── .github/workflows/
+│   └── deploy.yml          # CI checks + GitHub Pages deployment
+├── biome.json              # Linting and formatting configuration
+└── pnpm-workspace.yaml     # Workspace definition
+```
+
+## Fiscal & Legal Reference (Defaults)
+
+Default parameters are sourced from Venezuelan statutory provisions and can be customized at runtime from the web app or passed as overrides to the engine:
+
+- **Legal Basis**: *Decreto con Rango, Valor y Fuerza de Ley de Impuesto Sobre la Renta* (G.O. Ext. N° 6.210, Dec 30, 2015).
+- **Tax Unit (*Unidad Tributaria*, UT)**: `Bs. 43.00` (G.O. N° 43.140 · Providencia SNAT/2025/000048, effective June 2, 2025).
+- **Default Fiscal Year**: `2026`.
+- **Filing Obligation Thresholds (Art. 77)**: Net annual income > `1,000 UT` or gross annual income > `1,500 UT`.
+- **Deductions**:
+  - **Single Deduction (Art. 60)**: `774 UT`.
+  - **Itemized Deductions (Art. 59)**: Education, HCM insurance, medical/dental/hospitalization services, plus housing capped at `1,000 UT` (mortgage interest) or `800 UT` (primary residence rent).
+- **Tax Rebates (Art. 61)**: `10 UT` personal rebate + `10 UT` per qualifying dependent.
+
+### Tarifa N° 1 Progressive Brackets
+
+| Bracket | Taxable Net Income (UT) | Rate | Subtrahend (UT) |
+| :-----: | :---------------------- | :--: | :-------------: |
+|    1    | Up to 1,000             |  6%  |        0        |
+|    2    | > 1,000 to 1,500        |  9%  |       30        |
+|    3    | > 1,500 to 2,000        | 12%  |       75        |
+|    4    | > 2,000 to 2,500        | 16%  |       155       |
+|    5    | > 2,500 to 3,000        | 20%  |       255       |
+|    6    | > 3,000 to 4,000        | 24%  |       375       |
+|    7    | > 4,000 to 6,000        | 29%  |       575       |
+|    8    | Over 6,000              | 34%  |       875       |
+
+## Tech Stack
+
+- **Language & Build**: TypeScript, Vite 8, pnpm workspaces
+- **Web UI**: React 19, Tailwind CSS v4, `@ui-sdk/react`, Lucide icons
+- **State & Data**: Zustand, TanStack Query, Zod, `lz-string`
+- **Quality & Testing**: Vitest, Testing Library, Biome
+
+## Getting Started
+
+### Prerequisites
+
+- **Node.js** `>= 20` (CI uses Node 22)
+- **pnpm** `12.23.0` (managed via `packageManager` / Corepack)
+
+### Installation
+
+```bash
+pnpm install
+```
+
+### Development
+
+Start the web app development server (Vite resolves `@carlosreyesdev/islr-engine` directly from TypeScript source in dev mode):
+
+```bash
+pnpm dev
+```
+
+### Common Scripts
+
+| Command                | Description                                                   |
+| :--------------------- | :------------------------------------------------------------ |
+| `pnpm dev`             | Run the web app locally with Vite HMR                         |
+| `pnpm preview`         | Preview the production web build locally                      |
+| `pnpm build`           | Build both `@carlosreyesdev/islr-engine` and `@islr/web`      |
+| `pnpm build:engine`    | Compile `@carlosreyesdev/islr-engine` ESM + `.d.ts` output    |
+| `pnpm build:web`       | Build the static web bundle into `apps/web/dist`              |
+| `pnpm typecheck`       | Run strict TypeScript checks across engine and web packages   |
+| `pnpm test`            | Run all Vitest unit and UI test suites                        |
+| `pnpm test:engine`     | Run calculation engine tests only                             |
+| `pnpm test:web`        | Run web application tests only                                |
+| `pnpm lint`            | Check formatting and lint rules with Biome                    |
+| `pnpm format`          | Format the codebase with Biome                                |
+
+## Using the Calculation Engine Standalone
+
+`@carlosreyesdev/islr-engine` can be consumed independently from the web UI:
+
+```ts
+import { evaluateIslrSimulation, type BcvRatePoint } from '@carlosreyesdev/islr-engine';
+
+const bcvRates: BcvRatePoint[] = [
+  { date: '2026-01-15', rateBs: 55.25 },
+  { date: '2026-03-06', rateBs: 65.0 },
+];
+
+const output = evaluateIslrSimulation({
+  bcvRates,
+  income: { amount: 2000, currency: 'USD', date: '2026-03-06' },
+  dependentCount: 2,
+  deductions: {
+    regimeSelection: 'auto',
+    education: { amount: 25000, currency: 'Bs' },
+    housing: { type: 'rent', amount: 40000, currency: 'Bs' },
+  },
+  credits: {
+    withholdings: { amount: 1000, currency: 'Bs' },
+  },
+});
+
+console.log(output.result.outcome);      // 'tax-payable' | 'tax-credit' | 'zero'
+console.log(output.result.taxPayableBs); // Exact Bolívares payable
+console.log(output.comparison.activeRegime); // 'single' | 'itemized'
+```
+
+See [`packages/islr-engine/README.md`](packages/islr-engine/README.md) for full module documentation and design guarantees.
+
+## Deployment
+
+Pushes to `main` automatically trigger `.github/workflows/deploy.yml`, which:
+
+1. Installs dependencies with `pnpm install --frozen-lockfile`.
+2. Builds the calculation engine and runs `lint`, `typecheck`, and `test`.
+3. Builds `apps/web` with `VITE_BASE_PATH` configured for GitHub Pages.
+4. Publishes `apps/web/dist` to GitHub Pages.
+
+## Documentation
+
+- [`packages/islr-engine/README.md`](packages/islr-engine/README.md) — Engine API, module map, and design guarantees
+- [`apps/web/PRODUCT.md`](apps/web/PRODUCT.md) — Product purpose, target users, and core capabilities
+- [`apps/web/DESIGN.md`](apps/web/DESIGN.md) — Visual design system, typography, color tokens, layout, and UI primitives
+
+## Disclaimer
+
+This project is an **informational tax simulator** provided for estimation and educational purposes. It is not affiliated with SENIAT and does not replace official tax filings or advice from a licensed Venezuelan public accountant or tax attorney.

@@ -1,4 +1,4 @@
-# Design System — Folio Fiscal Moderno
+# Design System — Modern Fiscal Ledger (_Folio Fiscal Moderno_)
 
 ## Visual Direction
 

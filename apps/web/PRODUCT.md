@@ -1,4 +1,4 @@
-# Calculadora ISLR Venezuela — Tarifa N° 1
+# Venezuela ISLR Calculator — Tarifa N° 1
 
 ## Product Purpose
 
@@ -16,7 +16,7 @@ Local-first interactive Individual Annual Definitive ISLR (Impuesto Sobre la Ren
 ## Core Capabilities
 
 - Lump-sum (annual or monthly ×12) and multi-date perception income entry with historical BCV rate resolution.
-- Automatic comparison between Desgravamen Único (Art. 60) and Desgravamen Detallado (Art. 59) with housing legal caps.
+- Automatic comparison between the Single Deduction (_Desgravamen Único_, Art. 60) and Itemized Deductions (_Desgravamen Detallado_, Art. 59) with legal housing caps.
 - Family rebates (Art. 61), AR-C withholdings, advances, prior credits, and Art. 77 gross income override.
 - Local scenario saving with live delta comparison against the current draft and Undo deletion.
 - Print-ready PDF breakdown and compressed URL sharing (`#s=`).
