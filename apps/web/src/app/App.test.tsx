@@ -95,7 +95,13 @@ describe('ISLR Calculator App (focused progressive disclosure)', () => {
     expect(within(screen.getByRole('tabpanel')).getAllByRole('meter').length).toBeGreaterThan(0);
 
     await user.click(screen.getByRole('button', { name: /Personalizar y reducir impuesto/i }));
-    await user.click(screen.getByRole('tab', { name: 'Avanzado' }));
+    expect(screen.getByRole('tab', { name: 'Cargas y créditos' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Desgravámenes' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Avanzado' })).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: /Ajustar tasa BCV o ingresos brutos \(Art\. 77\)/i }),
+    );
 
     const grossSwitch = screen.getByRole('switch', {
       name: 'Especificar ingresos brutos anuales distintos (Art. 77)',
@@ -106,7 +112,7 @@ describe('ISLR Calculator App (focused progressive disclosure)', () => {
     expect(screen.getByLabelText('Monto: Ingresos brutos anuales (Art. 77)')).toBeInTheDocument();
   });
 
-  it('supports monthly quick presets, avoids duplicate income entry editors, and undoes scenario deletion', async () => {
+  it('supports monthly quick presets, avoids duplicate income controls, and undoes scenario deletion', async () => {
     const user = userEvent.setup();
     renderApp();
 
@@ -120,8 +126,11 @@ describe('ISLR Calculator App (focused progressive disclosure)', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Por pagos' }));
     await user.click(screen.getByRole('button', { name: /Personalizar y reducir impuesto/i }));
-    await user.click(screen.getByRole('tab', { name: 'Avanzado' }));
+    expect(screen.queryByRole('tab', { name: 'Avanzado' })).not.toBeInTheDocument();
     expect(screen.getAllByLabelText('Monto del pago')).toHaveLength(1);
+    expect(
+      screen.getByRole('button', { name: /Ingresos brutos distintos \(Art\. 77\)/i }),
+    ).toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Monto del pago'), '500');
     await user.type(screen.getByLabelText('Concepto del pago'), 'Salario enero');

@@ -16,6 +16,7 @@ import {
 import { useCalculatorStore } from '../../core/store';
 import { AppButton } from '../../ui/button';
 import { Segmented } from '../../ui/segmented';
+import { GrossOverrideEditor } from '../adjustments/AdjustmentsEditor';
 import { IncomeEntriesEditor, isPlaceholderOnlyIncomeEntries } from './IncomeEntriesEditor';
 
 type IncomePeriod = 'annual' | 'monthly';
@@ -85,6 +86,9 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
   const incomeMode = useCalculatorStore((state) => state.draft.incomeMode);
   const lumpSum = useCalculatorStore((state) => state.draft.lumpSumIncome);
   const incomeEntries = useCalculatorStore((state) => state.draft.incomeEntries);
+  const grossOverrideEnabled = useCalculatorStore(
+    (state) => state.draft.annualGrossIncomeOverride.enabled,
+  );
   const setIncomeMode = useCalculatorStore((state) => state.setIncomeMode);
   const updateLumpSum = useCalculatorStore((state) => state.updateLumpSumIncome);
 
@@ -105,6 +109,9 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
   const resolved = simulation.income.entries[0];
   const isUsd = lumpSum.currency === 'USD';
   const hasIncome = simulation.income.totalBs > 0;
+  const showLumpSumUsdRateControls = incomeMode === 'lump-sum' && isUsd;
+  const hasAdvancedOverride =
+    (showLumpSumUsdRateControls && lumpSum.manualRate.trim().length > 0) || grossOverrideEnabled;
 
   const errorMessages: string[] = [];
   if (resolved) {
@@ -304,70 +311,78 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
               </div>
             </div>
           )}
-
-          {isUsd ? (
-            <div className="border-t border-border pt-3 print:hidden">
-              <Collapsible defaultOpen={lumpSum.manualRate.trim().length > 0}>
-                <CollapsibleTrigger className="group inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1 text-xs font-medium text-ink-muted transition-colors hover:text-ink cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring">
-                  <ChevronDown
-                    className="h-3.5 w-3.5 transition-transform duration-200 group-data-open:rotate-180"
-                    aria-hidden="true"
-                  />
-                  {lumpSum.manualRate.trim().length > 0
-                    ? 'Tasa manual personalizada'
-                    : 'Ajustar fecha o tasa BCV'}
-                </CollapsibleTrigger>
-                <CollapsiblePanel>
-                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                    <Field className="flex flex-col gap-1">
-                      <FieldLabel className="text-xs font-medium text-ink-muted">
-                        Fecha de referencia BCV
-                      </FieldLabel>
-                      <Input
-                        name="income-bcv-date"
-                        autoComplete="off"
-                        type="date"
-                        value={lumpSum.date}
-                        onValueChange={(date) => updateLumpSum({ date })}
-                        className="h-10 rounded-xl border border-border-strong bg-surface px-3 font-mono text-xs text-ink tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-                      />
-                    </Field>
-                    <Field className="flex flex-col gap-1">
-                      <FieldLabel className="text-xs font-medium text-ink-muted">
-                        Tasa manual Bs./USD (opcional)
-                      </FieldLabel>
-                      <Input
-                        name="income-manual-rate"
-                        autoComplete="off"
-                        spellCheck={false}
-                        inputMode="decimal"
-                        placeholder={
-                          resolved?.suggestedBcvRateBs
-                            ? `BCV: ${resolved.suggestedBcvRateBs}`
-                            : 'Vacío = tasa BCV…'
-                        }
-                        value={lumpSum.manualRate}
-                        onValueChange={(manualRate) => updateLumpSum({ manualRate })}
-                        className="h-10 rounded-xl border border-border-strong bg-surface px-3 font-mono text-xs text-ink tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-                      />
-                    </Field>
-                    {resolved?.rateEffectiveDate ? (
-                      <p className="text-xs text-ink-muted sm:col-span-2">
-                        Tasa aplicada correspondiente al {formatIsoDate(resolved.rateEffectiveDate)}
-                        .
-                      </p>
-                    ) : null}
-                  </div>
-                </CollapsiblePanel>
-              </Collapsible>
-            </div>
-          ) : null}
         </div>
       ) : (
         <div className="mt-4">
           <IncomeEntriesEditor simulation={simulation} />
         </div>
       )}
+
+      <div className="mt-4 border-t border-border pt-3 print:hidden">
+        <Collapsible defaultOpen={hasAdvancedOverride}>
+          <CollapsibleTrigger className="group inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1 text-xs font-medium text-ink-muted transition-colors hover:text-ink cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring">
+            <ChevronDown
+              className="h-3.5 w-3.5 transition-transform duration-200 group-data-open:rotate-180"
+              aria-hidden="true"
+            />
+            {showLumpSumUsdRateControls
+              ? 'Ajustar tasa BCV o ingresos brutos (Art. 77)'
+              : 'Ingresos brutos distintos (Art. 77)'}
+            {hasAdvancedOverride ? (
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+            ) : null}
+          </CollapsibleTrigger>
+          <CollapsiblePanel>
+            <div className="mt-3 flex flex-col gap-4">
+              {showLumpSumUsdRateControls ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field className="flex flex-col gap-1">
+                    <FieldLabel className="text-xs font-medium text-ink-muted">
+                      Fecha de referencia BCV
+                    </FieldLabel>
+                    <Input
+                      name="income-bcv-date"
+                      autoComplete="off"
+                      type="date"
+                      value={lumpSum.date}
+                      onValueChange={(date) => updateLumpSum({ date })}
+                      className="h-10 rounded-xl border border-border-strong bg-surface px-3 font-mono text-xs text-ink tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                    />
+                  </Field>
+                  <Field className="flex flex-col gap-1">
+                    <FieldLabel className="text-xs font-medium text-ink-muted">
+                      Tasa manual Bs./USD (opcional)
+                    </FieldLabel>
+                    <Input
+                      name="income-manual-rate"
+                      autoComplete="off"
+                      spellCheck={false}
+                      inputMode="decimal"
+                      placeholder={
+                        resolved?.suggestedBcvRateBs
+                          ? `BCV: ${resolved.suggestedBcvRateBs}`
+                          : 'Vacío = tasa BCV…'
+                      }
+                      value={lumpSum.manualRate}
+                      onValueChange={(manualRate) => updateLumpSum({ manualRate })}
+                      className="h-10 rounded-xl border border-border-strong bg-surface px-3 font-mono text-xs text-ink tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                    />
+                  </Field>
+                  {resolved?.rateEffectiveDate ? (
+                    <p className="text-xs text-ink-muted sm:col-span-2">
+                      Tasa aplicada correspondiente al {formatIsoDate(resolved.rateEffectiveDate)}.
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <div className={showLumpSumUsdRateControls ? 'border-t border-border pt-3.5' : ''}>
+                <GrossOverrideEditor simulation={simulation} />
+              </div>
+            </div>
+          </CollapsiblePanel>
+        </Collapsible>
+      </div>
     </section>
   );
 }
