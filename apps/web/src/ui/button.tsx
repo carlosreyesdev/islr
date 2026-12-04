@@ -1,5 +1,6 @@
 import { Button as SdkButton } from '@ui-sdk/react/button';
 import type { ComponentProps } from 'react';
+import { cn } from './cn';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'chip' | 'danger';
 type ButtonSize = 'sm' | 'md' | 'icon';
@@ -29,13 +30,18 @@ export interface AppButtonProps extends ComponentProps<typeof SdkButton> {
 export function AppButton({
   variant = 'secondary',
   size = 'md',
-  className = '',
+  className,
   ...props
 }: AppButtonProps) {
   return (
     <SdkButton
       {...props}
-      className={`inline-flex items-center justify-center rounded-xl font-medium transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-disabled:opacity-45 data-disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={cn(
+        'inline-flex items-center justify-center rounded-xl font-medium transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-disabled:opacity-45 data-disabled:cursor-not-allowed',
+        VARIANT_CLASSES[variant],
+        SIZE_CLASSES[size],
+        className,
+      )}
     />
   );
 }

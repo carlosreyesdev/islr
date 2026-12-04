@@ -149,20 +149,25 @@ export function App() {
             <AppButton
               variant="secondary"
               size="sm"
+              className="shrink-0 whitespace-nowrap"
               onClick={() => {
                 document
                   .getElementById('result-summary')
                   ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}
             >
-              <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               Ver resumen
             </AppButton>
           </div>
         </div>
       ) : null}
 
-      <footer className="mx-auto w-full max-w-6xl px-4 py-6 text-center text-xs text-ink-muted sm:px-6">
+      <footer
+        className={`mx-auto w-full max-w-6xl px-4 py-6 text-center text-xs text-ink-muted sm:px-6 ${
+          hasResult && showMobileDock ? 'pb-24 lg:pb-6' : ''
+        }`}
+      >
         <p>
           Simulador informativo · Ley de ISLR Venezuela (Tarifa N°&nbsp;1, ejercicio{' '}
           {simulation.fiscalParameters.fiscalYear}). Todo el cálculo ocurre en tu navegador.

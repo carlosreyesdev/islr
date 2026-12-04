@@ -2,8 +2,8 @@ import type { CurrencyCode, IslrSimulationOutput } from '@carlosreyesdev/islr-en
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/react/field';
 import { Input, InputGroup } from '@ui-sdk/react/input';
-import { ChevronDown, Sparkles } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ChevronDown, Sparkles, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { getMonetaryErrorMessage, getRateSourceLabel } from '../../core/engine';
 import {
   formatBs,
@@ -94,11 +94,24 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
 
   const [period, setPeriod] = useState<IncomePeriod>('annual');
   const [monthlyDraft, setMonthlyDraft] = useState('');
+  const lastWrittenAnnualRef = useRef<string>(lumpSum.amount);
+  const amountInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    if (lumpSum.amount === lastWrittenAnnualRef.current) {
+      return;
+    }
+    lastWrittenAnnualRef.current = lumpSum.amount;
     if (lumpSum.amount.trim().length === 0) {
       setMonthlyDraft('');
+      return;
     }
+    const parsedAnnual = parseDraftNumber(lumpSum.amount);
+    setMonthlyDraft(
+      !parsedAnnual.isEmpty && !parsedAnnual.isInvalid && parsedAnnual.value > 0
+        ? formatCleanNumeric(parsedAnnual.value / 12)
+        : '',
+    );
   }, [lumpSum.amount]);
 
   const activeView: IncomeView = incomeMode === 'entries' ? 'entries' : period;
@@ -147,30 +160,43 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
 
   const handleAmountChange = (raw: string) => {
     if (period === 'annual') {
+      lastWrittenAnnualRef.current = raw;
       updateLumpSum({ amount: raw });
       return;
     }
     setMonthlyDraft(raw);
     const trimmed = raw.trim();
     if (trimmed.length === 0) {
+      lastWrittenAnnualRef.current = '';
       updateLumpSum({ amount: '' });
       return;
     }
     const parsed = parseDraftNumber(trimmed);
     if (parsed.isInvalid) {
+      lastWrittenAnnualRef.current = raw;
       updateLumpSum({ amount: raw });
       return;
     }
-    updateLumpSum({ amount: formatCleanNumeric(parsed.value * 12) });
+    const nextAnnual = formatCleanNumeric(parsed.value * 12);
+    lastWrittenAnnualRef.current = nextAnnual;
+    updateLumpSum({ amount: nextAnnual });
   };
 
   const handleApplyPreset = (preset: QuickPreset) => {
     setPeriod(preset.period);
     setMonthlyDraft(preset.period === 'monthly' ? preset.rawInput : '');
+    lastWrittenAnnualRef.current = preset.annualAmount;
     updateLumpSum({
       currency: preset.currency,
       amount: preset.annualAmount,
     });
+  };
+
+  const handleClearAmount = () => {
+    setMonthlyDraft('');
+    lastWrittenAnnualRef.current = '';
+    updateLumpSum({ amount: '' });
+    amountInputRef.current?.focus();
   };
 
   const displayedInputValue = period === 'annual' ? lumpSum.amount : monthlyDraft;
@@ -181,7 +207,7 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
       aria-labelledby="hero-income-heading"
       className="rounded-2xl border border-border bg-surface-elevated p-5 sm:p-6"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-col gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h2
             id="hero-income-heading"
@@ -193,7 +219,7 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
                 ? '¿Cuánto ganas al mes?'
                 : '¿Cuánto ganaste en el año?'}
           </h2>
-          <p className="text-xs leading-relaxed text-ink-muted">
+          <p className="text-xs leading-relaxed text-ink-muted text-pretty">
             {activeView === 'entries'
               ? registeredEntriesCount > 0
                 ? `Sumando ${registeredEntriesCount} ${registeredEntriesCount === 1 ? 'pago' : 'pagos'} con su tasa BCV por fecha.`
@@ -236,6 +262,7 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
                 {isUsd ? 'USD' : 'Bs.'}
               </span>
               <Input
+                ref={amountInputRef}
                 name="annual-income"
                 autoComplete="off"
                 spellCheck={false}
@@ -243,12 +270,25 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
                 placeholder="0,00"
                 value={displayedInputValue}
                 onValueChange={handleAmountChange}
-                className="w-full bg-transparent font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums outline-none placeholder:text-ink-muted/50 sm:text-3xl"
+                className="w-full bg-transparent font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums outline-none placeholder:text-ink-muted sm:text-3xl"
               />
               {period === 'monthly' ? (
                 <span className="ml-2 shrink-0 font-mono text-xs font-medium text-ink-muted select-none">
                   / mes
                 </span>
+              ) : null}
+              {displayedInputValue.trim().length > 0 ? (
+                <AppButton
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="ml-1.5 h-9 w-9 shrink-0 text-ink-muted hover:text-ink print:hidden"
+                  aria-label="Limpiar monto de ingreso"
+                  title="Limpiar monto"
+                  onClick={handleClearAmount}
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </AppButton>
               ) : null}
             </InputGroup>
             {errorMessages.length > 0 ? (

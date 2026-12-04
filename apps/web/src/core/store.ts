@@ -43,6 +43,7 @@ export interface CalculatorStoreState {
   addIncomeEntry: (initial?: Partial<Omit<IncomeEntryDraft, 'id'>>) => string;
   updateIncomeEntry: (id: string, patch: Partial<Omit<IncomeEntryDraft, 'id'>>) => void;
   removeIncomeEntry: (id: string) => void;
+  restoreIncomeEntry: (entry: IncomeEntryDraft, index: number) => void;
   updateGrossOverride: (patch: Partial<GrossOverrideDraft>) => void;
 
   setRegimeSelection: (selection: DeductionRegimeSelection) => void;
@@ -54,7 +55,7 @@ export interface CalculatorStoreState {
   updateCredit: (field: CreditField, patch: Partial<UndatedMoneyDraft>) => void;
 
   setGlobalManualRate: (rate: string) => void;
-  setFiscalParameters: (params: FiscalParameters) => void;
+  setFiscalParameters: (params: FiscalParameters) => boolean;
   resetFiscalParameters: () => void;
 
   saveScenario: (name: string) => SavedScenario;
@@ -76,6 +77,40 @@ function createId(prefix: string): string {
 }
 
 export const STORAGE_KEY = 'islr-calculator-state';
+
+export function isDraftPristine(draft: SimulationDraft): boolean {
+  const hasLumpSum =
+    draft.lumpSumIncome.amount.trim().length > 0 ||
+    draft.lumpSumIncome.manualRate.trim().length > 0;
+  const hasEntries = draft.incomeEntries.some(
+    (entry) => entry.amount.trim().length > 0 || entry.manualRate.trim().length > 0,
+  );
+  const hasGrossOverride =
+    draft.annualGrossIncomeOverride.enabled ||
+    draft.annualGrossIncomeOverride.amount.trim().length > 0;
+  const hasDeductions =
+    draft.deductions.regimeSelection !== 'auto' ||
+    draft.deductions.housingType !== 'none' ||
+    draft.deductions.education.amount.trim().length > 0 ||
+    draft.deductions.hcmInsurance.amount.trim().length > 0 ||
+    draft.deductions.medicalServices.amount.trim().length > 0 ||
+    draft.deductions.housing.amount.trim().length > 0;
+  const hasCredits =
+    draft.credits.withholdings.amount.trim().length > 0 ||
+    draft.credits.advances.amount.trim().length > 0 ||
+    draft.credits.priorCredits.amount.trim().length > 0;
+
+  return !(
+    hasLumpSum ||
+    hasEntries ||
+    hasGrossOverride ||
+    hasDeductions ||
+    draft.dependentCount > 0 ||
+    hasCredits ||
+    draft.globalManualRate.trim().length > 0 ||
+    draft.fiscalParameters !== null
+  );
+}
 
 export const useCalculatorStore = create<CalculatorStoreState>()(
   persist(
@@ -143,6 +178,36 @@ export const useCalculatorStore = create<CalculatorStoreState>()(
                 remaining.length > 0
                   ? remaining
                   : [createIncomeEntryDraft(createId('income'), getCaracasTodayIsoDate(), 'USD')],
+            },
+          };
+        }),
+
+      restoreIncomeEntry: (entry, index) =>
+        set((state) => {
+          const current = state.draft.incomeEntries;
+          if (current.some((item) => item.id === entry.id)) {
+            return state;
+          }
+          const isSingleEmptyPlaceholder =
+            current.length === 1 &&
+            current[0] !== undefined &&
+            current[0].amount.trim().length === 0 &&
+            current[0].manualRate.trim().length === 0;
+          if (isSingleEmptyPlaceholder) {
+            return {
+              draft: {
+                ...state.draft,
+                incomeEntries: [entry],
+              },
+            };
+          }
+          const clampedIndex = Math.max(0, Math.min(index, current.length));
+          const next = [...current];
+          next.splice(clampedIndex, 0, entry);
+          return {
+            draft: {
+              ...state.draft,
+              incomeEntries: next,
             },
           };
         }),
@@ -228,7 +293,7 @@ export const useCalculatorStore = create<CalculatorStoreState>()(
 
       setFiscalParameters: (params) => {
         if (!isValidFiscalParameters(params)) {
-          return;
+          return false;
         }
         set((state) => ({
           draft: {
@@ -236,6 +301,7 @@ export const useCalculatorStore = create<CalculatorStoreState>()(
             fiscalParameters: params,
           },
         }));
+        return true;
       },
 
       resetFiscalParameters: () =>

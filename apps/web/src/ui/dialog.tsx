@@ -18,10 +18,12 @@ import {
 } from '@ui-sdk/react/dialog';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { cn } from './cn';
 
 export interface AppDialogProps {
   trigger: ReactNode;
   triggerLabel?: string;
+  triggerTitle?: string;
   triggerClassName?: string;
   title: string;
   description: string;
@@ -33,7 +35,8 @@ export interface AppDialogProps {
 export function AppDialog({
   trigger,
   triggerLabel,
-  triggerClassName = '',
+  triggerTitle,
+  triggerClassName,
   title,
   description,
   open,
@@ -44,7 +47,11 @@ export function AppDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger
         aria-label={triggerLabel}
-        className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface-elevated px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer ${triggerClassName}`}
+        title={triggerTitle}
+        className={cn(
+          'inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface-elevated px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer',
+          triggerClassName,
+        )}
       >
         {trigger}
       </DialogTrigger>
@@ -75,6 +82,8 @@ export function AppDialog({
 export interface ConfirmDialogProps {
   trigger: ReactNode;
   triggerLabel?: string;
+  triggerTitle?: string;
+  triggerDisabled?: boolean;
   triggerClassName?: string;
   title: string;
   description: string;
@@ -87,7 +96,9 @@ export interface ConfirmDialogProps {
 export function ConfirmDialog({
   trigger,
   triggerLabel,
-  triggerClassName = '',
+  triggerTitle,
+  triggerDisabled = false,
+  triggerClassName,
   title,
   description,
   confirmLabel,
@@ -99,7 +110,12 @@ export function ConfirmDialog({
     <AlertDialog>
       <AlertDialogTrigger
         aria-label={triggerLabel}
-        className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface-elevated px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer ${triggerClassName}`}
+        title={triggerTitle}
+        disabled={triggerDisabled}
+        className={cn(
+          'inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface-elevated px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-surface-elevated',
+          triggerClassName,
+        )}
       >
         {trigger}
       </AlertDialogTrigger>

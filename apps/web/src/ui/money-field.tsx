@@ -110,7 +110,7 @@ export function MoneyField(props: MoneyFieldProps) {
               placeholder={placeholder}
               value={draft.amount}
               onValueChange={(amount) => updatePatch({ amount })}
-              className="w-full bg-transparent font-mono text-sm text-ink tabular-nums outline-none placeholder:text-ink-muted/65"
+              className="w-full bg-transparent font-mono text-sm text-ink tabular-nums outline-none placeholder:text-ink-muted"
             />
           </InputGroup>
           {hint && errorMessages.length === 0 ? (

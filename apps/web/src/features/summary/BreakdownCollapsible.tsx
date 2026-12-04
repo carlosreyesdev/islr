@@ -213,7 +213,7 @@ function StepsReceipt({ simulation }: { simulation: IslrSimulationOutput }) {
         />
       </div>
 
-      <dl className="overflow-hidden rounded-xl border border-border bg-surface-elevated text-xs tabular-nums">
+      <dl className="border-y border-border text-xs tabular-nums">
         {rows.map((row, index) => {
           const isFinal = row.kind === 'final';
           const isSubtotal = row.kind === 'subtotal';
@@ -247,7 +247,7 @@ function StepsReceipt({ simulation }: { simulation: IslrSimulationOutput }) {
           return (
             <div
               key={row.id}
-              className={`flex items-baseline justify-between gap-3 px-3.5 ${topBorderClass} ${rowSurfaceClass}`}
+              className={`flex items-baseline justify-between gap-3 px-2.5 ${topBorderClass} ${rowSurfaceClass}`}
             >
               <dt className={`min-w-0 text-pretty ${isDeduction ? 'text-ink-muted' : ''}`}>
                 {row.label}
@@ -316,7 +316,7 @@ function StepsPrintTable({ simulation }: { simulation: IslrSimulationOutput }) {
 
 function BracketsTable({ simulation }: { simulation: IslrSimulationOutput }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
+    <div className="overflow-x-auto border-y border-border">
       <table className="w-full border-collapse text-left text-xs tabular-nums">
         <thead>
           <tr className="border-b border-border bg-surface-subtle text-xs font-semibold text-ink-muted">
@@ -381,10 +381,19 @@ function BracketsTable({ simulation }: { simulation: IslrSimulationOutput }) {
 
 export function BreakdownCollapsible({ simulation }: { simulation: IslrSimulationOutput }) {
   const { rates } = simulation.breakdown;
+  const [open, setOpen] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(min-width: 1024px)').matches
+      : false,
+  );
 
   return (
     <section aria-label="Desglose técnico del cálculo">
-      <Collapsible className="rounded-2xl border border-border bg-surface-elevated print:hidden">
+      <Collapsible
+        open={open}
+        onOpenChange={setOpen}
+        className="rounded-2xl border border-border bg-surface-elevated print:hidden"
+      >
         <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 rounded-2xl px-5 py-4 text-left transition-colors hover:bg-surface-subtle cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
           <div className="flex items-start gap-3">
             <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-ink">

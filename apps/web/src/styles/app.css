@@ -242,6 +242,16 @@ button,
   font-variant-numeric: tabular-nums;
 }
 
+/* Optical vertical centering using real font metrics (CSS Inline Layout 3).
+   IBM Plex Sans has asymmetric font-ascent vs cap-height, which pushes flex
+   `items-center` icons upward relative to the glyphs. Trimming the adjacent
+   label to `cap alphabetic` centers icons symmetrically between cap-height
+   and the baseline (matching inline `HelpTip` `align-[-0.18em]`). */
+.text-trim-cap,
+:has(+ [data-help-tip]) {
+  text-box: trim-both cap alphabetic;
+}
+
 /* Segmented control indicator */
 [data-slot="segmented-control"] {
   position: relative;

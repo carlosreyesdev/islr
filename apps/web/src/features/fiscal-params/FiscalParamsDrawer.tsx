@@ -4,7 +4,8 @@ import {
   isFiscalParametersCustomized,
   OFFICIAL_FISCAL_PARAMETERS,
 } from '@carlosreyesdev/islr-engine';
-import { RefreshCw, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { AlertCircle, Landmark, RefreshCw, RotateCcw } from 'lucide-react';
+import { useState } from 'react';
 import { formatBs, formatIsoDate, formatRate, parseOptionalPositiveRate } from '../../core/format';
 import { useCalculatorStore } from '../../core/store';
 import { AppButton } from '../../ui/button';
@@ -34,6 +35,7 @@ export function FiscalParamsDrawer({
   const activeParams = customParams ?? OFFICIAL_FISCAL_PARAMETERS;
   const isCustomized = isFiscalParametersCustomized(activeParams);
   const parsedGlobalRate = parseOptionalPositiveRate(globalManualRate);
+  const [paramError, setParamError] = useState<string | null>(null);
 
   const handleGlobalRateChange = (next: number | null, reason?: string) => {
     if (next === null) {
@@ -41,38 +43,48 @@ export function FiscalParamsDrawer({
       return;
     }
 
-    if (
-      parsedGlobalRate.value === null &&
-      reason === 'increment-press' &&
-      simulation.referenceRate.rateBs !== null
-    ) {
-      setGlobalManualRate(String(Number((simulation.referenceRate.rateBs + 1).toFixed(4))));
-      return;
+    if (reason === 'increment-press' || reason === 'decrement-press') {
+      const delta = reason === 'increment-press' ? 1 : -1;
+      const base =
+        parsedGlobalRate.value !== null ? parsedGlobalRate.value : simulation.referenceRate.rateBs;
+      if (base !== null) {
+        const stepped = Math.max(0.0001, Number((base + delta).toFixed(4)));
+        setGlobalManualRate(String(stepped));
+        return;
+      }
     }
 
     setGlobalManualRate(String(next));
   };
 
   const updateParam = <K extends keyof FiscalParameters>(key: K, value: FiscalParameters[K]) => {
-    setFiscalParameters({
+    const accepted = setFiscalParameters({
       ...activeParams,
       [key]: value,
     });
+    if (!accepted) {
+      setParamError(
+        'Valor fuera de rango permitido por las reglas fiscales. Verifica que la UT sea positiva y que los valores sean válidos.',
+      );
+    } else if (paramError) {
+      setParamError(null);
+    }
   };
 
   return (
     <SideDrawer
       trigger={
         <>
-          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden md:inline">Parámetros</span>
+          <Landmark className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="hidden sm:inline">Parámetros</span>
           {isCustomized ? (
             <span className="h-2 w-2 rounded-full bg-warning" aria-hidden="true" />
           ) : null}
         </>
       }
       triggerLabel="Parámetros fiscales y tasa BCV"
-      triggerClassName="w-9 px-0 md:w-auto md:px-3"
+      triggerTitle="Parámetros fiscales y tasa BCV"
+      triggerClassName="w-9 px-0 sm:w-auto sm:px-3"
       title="Parámetros fiscales y tasa BCV"
       description="Valores oficiales SENIAT y tasa de referencia vigentes."
       footer={
@@ -83,6 +95,7 @@ export function FiscalParamsDrawer({
             onClick={() => {
               resetFiscalParameters();
               setGlobalManualRate('');
+              setParamError(null);
               appToast('Parámetros restaurados', {
                 description: 'Se aplicaron nuevamente los valores oficiales del SENIAT.',
               });
@@ -134,6 +147,16 @@ export function FiscalParamsDrawer({
           onValueChange={handleGlobalRateChange}
         />
 
+        {paramError ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl border border-warning-border bg-warning-soft px-3.5 py-2.5 text-xs text-warning"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{paramError}</span>
+          </div>
+        ) : null}
+
         <div className="rounded-xl border border-border bg-surface-subtle p-3.5 text-xs text-ink-muted">
           <p className="font-semibold text-ink">
             {OFFICIAL_FISCAL_PARAMETERS.utReference.gazetteReference}
@@ -151,6 +174,8 @@ export function FiscalParamsDrawer({
             min={2000}
             max={2100}
             step={1}
+            format={{ useGrouping: false }}
+            fullWidth
             onValueChange={(value) => updateParam('fiscalYear', Math.round(value))}
           />
 
@@ -160,6 +185,7 @@ export function FiscalParamsDrawer({
             min={1}
             step={1}
             suffix="Bs."
+            fullWidth
             onValueChange={(value) => updateParam('utValueBs', value)}
           />
 
@@ -169,6 +195,7 @@ export function FiscalParamsDrawer({
             min={0}
             step={10}
             suffix="UT"
+            fullWidth
             onValueChange={(value) => updateParam('singleDeductionUt', value)}
           />
 
@@ -178,6 +205,7 @@ export function FiscalParamsDrawer({
             min={0}
             step={50}
             suffix="UT"
+            fullWidth
             onValueChange={(value) => updateParam('rentCapUt', value)}
           />
 
@@ -187,6 +215,7 @@ export function FiscalParamsDrawer({
             min={0}
             step={50}
             suffix="UT"
+            fullWidth
             onValueChange={(value) => updateParam('mortgageInterestCapUt', value)}
           />
 
@@ -196,6 +225,7 @@ export function FiscalParamsDrawer({
             min={0}
             step={50}
             suffix="UT"
+            fullWidth
             onValueChange={(value) => updateParam('filingThresholdNetUt', value)}
           />
 
@@ -205,6 +235,7 @@ export function FiscalParamsDrawer({
             min={0}
             step={50}
             suffix="UT"
+            fullWidth
             onValueChange={(value) => updateParam('filingThresholdGrossUt', value)}
           />
 
@@ -214,6 +245,7 @@ export function FiscalParamsDrawer({
             min={0}
             step={1}
             suffix="UT"
+            fullWidth
             onValueChange={(value) => updateParam('personalRebateUt', value)}
           />
         </div>

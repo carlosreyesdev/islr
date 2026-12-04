@@ -2,11 +2,16 @@ import type { BcvRatePoint, IslrSimulationOutput } from '@carlosreyesdev/islr-en
 import { Field, FieldLabel } from '@ui-sdk/react/field';
 import { Input } from '@ui-sdk/react/input';
 import { Toolbar } from '@ui-sdk/react/toolbar';
-import { Bookmark, Monitor, Moon, RotateCcw, Sun, Trash2 } from 'lucide-react';
+import { Bookmark, Moon, RotateCcw, Sun, SunMoon, Trash2 } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
 import { evaluateDraft } from '../../core/engine';
 import { formatBs, formatIsoDate, formatRate, formatUsd } from '../../core/format';
-import { type SavedScenario, type ThemePreference, useCalculatorStore } from '../../core/store';
+import {
+  isDraftPristine,
+  type SavedScenario,
+  type ThemePreference,
+  useCalculatorStore,
+} from '../../core/store';
 import { AppButton } from '../../ui/button';
 import { ConfirmDialog } from '../../ui/dialog';
 import { SideDrawer } from '../../ui/drawer';
@@ -70,6 +75,7 @@ export function HeaderToolbar({
   bcvFetching,
   onRefreshBcv,
 }: HeaderToolbarProps) {
+  const draft = useCalculatorStore((state) => state.draft);
   const scenarios = useCalculatorStore((state) => state.scenarios);
   const theme = useCalculatorStore((state) => state.theme);
   const saveScenario = useCalculatorStore((state) => state.saveScenario);
@@ -81,6 +87,8 @@ export function HeaderToolbar({
 
   const [scenarioName, setScenarioName] = useState('');
   const [scenariosOpen, setScenariosOpen] = useState(false);
+
+  const canReset = !isDraftPristine(draft);
 
   const evaluatedScenarios = useMemo(() => {
     if (!scenariosOpen) {
@@ -167,14 +175,20 @@ export function HeaderToolbar({
             onOpenChange={setScenariosOpen}
             trigger={
               <>
-                <Bookmark className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden md:inline">
+                <Bookmark className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">
                   Escenarios{scenarios.length > 0 ? ` (${scenarios.length})` : ''}
                 </span>
+                {scenarios.length > 0 ? (
+                  <span className="font-mono text-xs font-semibold sm:hidden">
+                    {scenarios.length}
+                  </span>
+                ) : null}
               </>
             }
             triggerLabel="Escenarios guardados"
-            triggerClassName="w-9 px-0 md:w-auto md:px-3"
+            triggerTitle="Escenarios guardados"
+            triggerClassName="min-w-9 px-2 sm:w-auto sm:px-3"
             title="Escenarios guardados"
             description="Guarda simulaciones localmente para compararlas al instante con tu borrador actual."
           >
@@ -300,8 +314,12 @@ export function HeaderToolbar({
           </SideDrawer>
 
           <ConfirmDialog
-            trigger={<RotateCcw className="h-4 w-4" aria-hidden="true" />}
+            trigger={<RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />}
             triggerLabel="Reiniciar calculadora"
+            triggerTitle={
+              canReset ? 'Reiniciar calculadora' : 'No hay datos ingresados para reiniciar'
+            }
+            triggerDisabled={!canReset}
             triggerClassName="w-9 px-0"
             title="¿Reiniciar la simulación?"
             description="Se limpiarán todos los ingresos, desgravámenes y créditos del borrador actual. Los escenarios guardados no se borran."
@@ -314,10 +332,11 @@ export function HeaderToolbar({
             variant="secondary"
             size="icon"
             aria-label={THEME_LABEL[theme]}
+            title={THEME_LABEL[theme]}
             onClick={() => setTheme(NEXT_THEME[theme])}
           >
             {theme === 'system' ? (
-              <Monitor className="h-4 w-4" aria-hidden="true" />
+              <SunMoon className="h-4 w-4" aria-hidden="true" />
             ) : theme === 'dark' ? (
               <Sun className="h-4 w-4" aria-hidden="true" />
             ) : (

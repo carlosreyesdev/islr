@@ -160,6 +160,10 @@ describe('ISLR Calculator App (focused progressive disclosure)', () => {
     }
     expect(useCalculatorStore.getState().draft.incomeEntries).toHaveLength(1);
 
+    const undoEntryButton = await screen.findByRole('button', { name: 'Deshacer' });
+    await user.click(undoEntryButton);
+    expect(useCalculatorStore.getState().draft.incomeEntries).toHaveLength(2);
+
     await user.click(screen.getByRole('button', { name: 'Escenarios guardados' }));
     const nameInput = screen.getByLabelText('Nombre del escenario');
     await user.type(nameInput, 'Freelance 800');
@@ -169,8 +173,8 @@ describe('ISLR Calculator App (focused progressive disclosure)', () => {
     await user.click(screen.getByRole('button', { name: 'Eliminar escenario Freelance 800' }));
     expect(useCalculatorStore.getState().scenarios).toHaveLength(0);
 
-    const undoButton = await screen.findByRole('button', { name: 'Deshacer' });
-    await user.click(undoButton);
+    const undoScenarioButton = await screen.findByRole('button', { name: 'Deshacer' });
+    await user.click(undoScenarioButton);
     expect(useCalculatorStore.getState().scenarios).toHaveLength(1);
     expect(useCalculatorStore.getState().scenarios[0]?.name).toBe('Freelance 800');
 
@@ -263,6 +267,57 @@ describe('ISLR Calculator App (focused progressive disclosure)', () => {
       );
     for (const entry of entriesComponents) {
       expect(entry.label, `${entry.component} ${entry.ref} has no accessible name`).toBeTruthy();
+    }
+  });
+
+  it('syncs monthly input on external draft changes, opens breakdown by default on desktop, and disables reset when empty', async () => {
+    const originalMatchMedia = window.matchMedia;
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query.includes('min-width: 1024px'),
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
+
+    try {
+      const user = userEvent.setup();
+      renderApp();
+
+      await waitFor(() => {
+        expect(screen.getAllByText(/372,45/).length).toBeGreaterThan(0);
+      });
+
+      const resetButton = screen.getByRole('button', { name: 'Reiniciar calculadora' });
+      expect(resetButton).toBeDisabled();
+
+      await user.click(screen.getByRole('button', { name: '$800/mes' }));
+      expect(resetButton).toBeEnabled();
+      expect(screen.getByLabelText('Monto de ingreso anual')).toHaveValue('800');
+
+      // Breakdown is open by default on desktop (>= 1024px)
+      expect(screen.getByText('Ingreso neto')).toBeInTheDocument();
+
+      // Save scenario, change income, then reload scenario while staying in monthly mode
+      await user.click(screen.getByRole('button', { name: 'Escenarios guardados' }));
+      await user.type(screen.getByLabelText('Nombre del escenario'), 'Base 800');
+      await user.click(screen.getByRole('button', { name: 'Guardar' }));
+      await user.click(screen.getByRole('button', { name: 'Cerrar Escenarios guardados' }));
+
+      await user.click(screen.getByRole('button', { name: 'Limpiar monto de ingreso' }));
+      expect(screen.getByLabelText('Monto de ingreso anual')).toHaveValue('');
+
+      await user.click(screen.getByRole('button', { name: 'Escenarios guardados' }));
+      await user.click(screen.getByRole('button', { name: 'Cargar' }));
+      expect(screen.getByLabelText('Monto de ingreso anual')).toHaveValue('800');
+    } finally {
+      vi.stubGlobal('matchMedia', originalMatchMedia);
     }
   });
 });

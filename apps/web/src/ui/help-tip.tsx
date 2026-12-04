@@ -1,19 +1,26 @@
 import { Popover, PopoverContent, PopoverDescription, PopoverTrigger } from '@ui-sdk/react/popover';
 import { HelpCircle } from 'lucide-react';
+import { cn } from './cn';
 
 export interface HelpTipProps {
   label: string;
   text: string;
+  className?: string;
 }
 
-export function HelpTip({ label, text }: HelpTipProps) {
+export function HelpTip({ label, text, className }: HelpTipProps) {
   return (
     <Popover openOnHover delay={180} closeDelay={120}>
       <PopoverTrigger
+        data-help-tip=""
         aria-label={label}
-        className="inline-flex h-7 w-7 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring cursor-pointer"
+        title={label}
+        className={cn(
+          "relative inline-flex h-[1.15em] w-[1.15em] shrink-0 items-center justify-center rounded-full align-[-0.18em] text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring cursor-pointer before:absolute before:-inset-2.5 before:content-['']",
+          className,
+        )}
       >
-        <HelpCircle className="h-4 w-4" aria-hidden="true" />
+        <HelpCircle className="h-[1.05em] w-[1.05em]" strokeWidth={1.75} aria-hidden="true" />
       </PopoverTrigger>
       <PopoverContent
         sideOffset={6}

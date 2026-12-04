@@ -9,10 +9,12 @@ import {
 } from '@ui-sdk/react/drawer';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { cn } from './cn';
 
 export interface SideDrawerProps {
   trigger: ReactNode;
   triggerLabel?: string;
+  triggerTitle?: string;
   triggerClassName?: string;
   title: string;
   description: string;
@@ -25,7 +27,8 @@ export interface SideDrawerProps {
 export function SideDrawer({
   trigger,
   triggerLabel,
-  triggerClassName = '',
+  triggerTitle,
+  triggerClassName,
   title,
   description,
   open,
@@ -37,7 +40,11 @@ export function SideDrawer({
     <Drawer side="right" open={open} onOpenChange={onOpenChange}>
       <DrawerTrigger
         aria-label={triggerLabel}
-        className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface-elevated px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer ${triggerClassName}`}
+        title={triggerTitle}
+        className={cn(
+          'inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface-elevated px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer',
+          triggerClassName,
+        )}
       >
         {trigger}
       </DrawerTrigger>

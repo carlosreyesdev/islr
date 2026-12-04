@@ -1,5 +1,6 @@
 import type { IslrSimulationOutput } from '@carlosreyesdev/islr-engine';
-import { AlertCircle, Info, Printer, ShieldCheck } from 'lucide-react';
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
+import { AlertCircle, ChevronDown, Info, Printer, ShieldCheck } from 'lucide-react';
 import { getFilingObligationCopy, getWarningMessage } from '../../core/engine';
 import {
   formatBs,
@@ -10,6 +11,7 @@ import {
   formatUt,
 } from '../../core/format';
 import { AppButton } from '../../ui/button';
+import { HelpTip } from '../../ui/help-tip';
 import { ShareDialog } from '../scenarios/ShareDialog';
 
 export function EmptyResultPreview({ simulation }: { simulation: IslrSimulationOutput }) {
@@ -46,43 +48,70 @@ export function EmptyResultPreview({ simulation }: { simulation: IslrSimulationO
     },
   ];
 
-  return (
-    <section
-      aria-label="Referencia fiscal vigente"
-      className="hidden rounded-2xl border border-border bg-surface-elevated p-6 lg:block"
-    >
-      <div className="flex items-start gap-3">
-        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
-          <ShieldCheck className="h-4.5 w-4.5" aria-hidden="true" />
-        </span>
-        <div className="flex flex-col gap-1">
-          <h2 className="text-base font-bold tracking-tight text-ink text-balance">
-            Resumen fiscal en vivo
-          </h2>
-          <p className="text-xs leading-relaxed text-ink-muted">
-            Al ingresar tus ingresos verás aquí el saldo liquidado en bolívares, su referencia en
-            dólares, tu tramo en Tarifa N°&nbsp;1 y el desglose paso a paso.
-          </p>
+  const thresholdsList = (
+    <dl className="divide-y divide-border border-t border-border">
+      {items.map((item) => (
+        <div
+          key={item.label}
+          className="flex items-baseline justify-between gap-3 py-3 text-xs tabular-nums"
+        >
+          <dt className="text-ink-muted">{item.label}</dt>
+          <dd className="text-right font-mono">
+            <span className="font-semibold text-ink">{item.ut}</span>
+            <span className="block text-ink-muted">
+              {item.bs}
+              {item.usd ? ` · ${item.usd}` : ''}
+            </span>
+          </dd>
         </div>
+      ))}
+    </dl>
+  );
+
+  return (
+    <section aria-label="Referencia fiscal vigente">
+      <div className="hidden rounded-2xl border border-border bg-surface-elevated p-6 lg:block">
+        <div className="flex items-start gap-3">
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+            <ShieldCheck className="h-4.5 w-4.5" aria-hidden="true" />
+          </span>
+          <div className="flex flex-col gap-1">
+            <h2 className="text-base font-bold tracking-tight text-ink text-balance">
+              Resumen fiscal en vivo
+            </h2>
+            <p className="text-xs leading-relaxed text-ink-muted text-pretty">
+              Al ingresar tus ingresos verás aquí el saldo liquidado en bolívares, su referencia en
+              dólares, tu tramo en Tarifa N°&nbsp;1 y el desglose paso a paso.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5">{thresholdsList}</div>
       </div>
 
-      <dl className="mt-5 divide-y divide-border border-t border-border">
-        {items.map((item) => (
-          <div
-            key={item.label}
-            className="flex items-baseline justify-between gap-3 py-3 text-xs tabular-nums"
-          >
-            <dt className="text-ink-muted">{item.label}</dt>
-            <dd className="text-right font-mono">
-              <span className="font-semibold text-ink">{item.ut}</span>
-              <span className="block text-ink-muted">
-                {item.bs}
-                {item.usd ? ` · ${item.usd}` : ''}
+      <Collapsible className="rounded-2xl border border-border bg-surface-elevated lg:hidden print:hidden">
+        <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 rounded-2xl px-5 py-4 text-left transition-colors hover:bg-surface-subtle cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-sm font-semibold text-ink">Referencia fiscal vigente</span>
+              <span className="text-xs text-ink-muted tabular-nums">
+                Umbrales Art. 77 · {formatUt(fiscalParameters.filingThresholdNetUt)} neto ·{' '}
+                {formatUt(fiscalParameters.singleDeductionUt)} único
               </span>
-            </dd>
+            </div>
           </div>
-        ))}
-      </dl>
+          <ChevronDown
+            className="h-4 w-4 shrink-0 text-ink-muted transition-transform duration-200 group-data-open:rotate-180"
+            aria-hidden="true"
+          />
+        </CollapsibleTrigger>
+        <CollapsiblePanel>
+          <div className="px-5 pb-4">{thresholdsList}</div>
+        </CollapsiblePanel>
+      </Collapsible>
     </section>
   );
 }
@@ -125,22 +154,32 @@ export function ResultCard({ simulation }: { simulation: IslrSimulationOutput })
       ? 'Desgravamen detallado (Art. 59)'
       : `Desgravamen único (${formatUt(result.configuredDeductionUt)})`;
 
-  const primaryEntry = simulation.income.entries[0];
+  const usdEntriesWithRate = simulation.income.entries.filter(
+    (entry) => entry.currency === 'USD' && entry.effectiveRateBs !== null && entry.amountBs > 0,
+  );
+  const isMultiEntryMode = simulation.income.entries.length > 1;
+  const primaryEntry = usdEntriesWithRate[0];
+  const refRateBs = referenceRate.rateBs;
   const hasDualRateDifference =
-    primaryEntry !== undefined &&
-    primaryEntry.effectiveRateBs !== null &&
-    referenceRate.rateBs !== null &&
-    Math.abs(primaryEntry.effectiveRateBs - referenceRate.rateBs) / referenceRate.rateBs > 0.01;
+    refRateBs !== null &&
+    usdEntriesWithRate.some(
+      (entry) =>
+        entry.effectiveRateBs !== null &&
+        Math.abs(entry.effectiveRateBs - refRateBs) / refRateBs > 0.01,
+    );
 
   const activeBracket = breakdown.brackets.find((bracket) => bracket.isActive);
 
   return (
     <section
       id="result-summary"
-      aria-label="Resultado estimado del ISLR"
-      className="flex flex-col gap-3"
+      aria-labelledby="result-summary-heading"
+      className="flex scroll-mt-20 flex-col gap-3"
     >
       <div className="rounded-2xl border border-border bg-surface-elevated p-5 sm:p-6">
+        <h2 id="result-summary-heading" className="sr-only">
+          Resultado estimado del ISLR
+        </h2>
         <div className="flex items-center justify-between gap-2">
           <span
             className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${statusBadgeClasses}`}
@@ -167,14 +206,26 @@ export function ResultCard({ simulation }: { simulation: IslrSimulationOutput })
         </div>
 
         <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 text-xs tabular-nums">
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-ink-muted">Tasa efectiva</dt>
+          <div className="flex flex-col gap-1">
+            <dt className="inline-flex items-center gap-1 leading-none text-ink-muted">
+              <span>Tasa efectiva</span>
+              <HelpTip
+                label="Ayuda sobre tasa efectiva"
+                text="Porcentaje real de tu enriquecimiento neto anual que representa el impuesto del ejercicio, después de aplicar desgravámenes, sustraendo y rebajas."
+              />
+            </dt>
             <dd className="font-mono text-sm font-semibold text-ink">
               {formatPercent(breakdown.rates.effectiveRatePercent)}
             </dd>
           </div>
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-ink-muted">Tasa marginal</dt>
+          <div className="flex flex-col gap-1">
+            <dt className="inline-flex items-center gap-1 leading-none text-ink-muted">
+              <span>Tasa marginal</span>
+              <HelpTip
+                label="Ayuda sobre tasa marginal"
+                text="Porcentaje de la Tarifa N° 1 aplicado al tramo más alto en el que cae tu base gravable. No se aplica a todo tu ingreso, solo al excedente."
+              />
+            </dt>
             <dd className="font-mono text-sm font-semibold text-ink">
               {formatPercent(breakdown.rates.marginalRatePercent)}
               {activeBracket ? (
@@ -189,6 +240,11 @@ export function ResultCard({ simulation }: { simulation: IslrSimulationOutput })
         <div className="mt-4 flex flex-col gap-2 border-t border-border pt-3.5 text-xs leading-relaxed text-ink-muted">
           <p className="text-pretty">
             <strong className="font-semibold text-ink">{filingCopy.title}</strong> · {regimeLabel}.
+            <HelpTip
+              label={`Ayuda sobre ${filingCopy.title}`}
+              text={filingCopy.description}
+              className="ml-1"
+            />
           </p>
 
           {breakdown.rates.nextBracketMargin ? (
@@ -205,20 +261,31 @@ export function ResultCard({ simulation }: { simulation: IslrSimulationOutput })
             </p>
           ) : null}
 
-          {hasDualRateDifference && primaryEntry.effectiveRateBs !== null ? (
+          {hasDualRateDifference ? (
             <div className="mt-1 flex items-start gap-2 rounded-xl bg-surface-subtle p-2.5 text-xs text-ink-muted tabular-nums">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
               <span className="text-pretty">
-                Referencia en USD calculada a la tasa BCV vigente (
-                <span className="font-mono text-ink">{formatRate(referenceRate.rateBs)}</span>). Tu
-                ingreso se convirtió a{' '}
-                <span className="font-mono text-ink">
-                  {formatRate(primaryEntry.effectiveRateBs)}
-                </span>
-                {primaryEntry.rateEffectiveDate
-                  ? ` (${formatIsoDate(primaryEntry.rateEffectiveDate)})`
-                  : ''}
-                .
+                {isMultiEntryMode && usdEntriesWithRate.length > 1 ? (
+                  <>
+                    Referencia en USD calculada a la tasa BCV vigente (
+                    <span className="font-mono text-ink">{formatRate(referenceRate.rateBs)}</span>).
+                    Tus {usdEntriesWithRate.length} pagos en USD se convirtieron cada uno a la tasa
+                    BCV de su fecha.
+                  </>
+                ) : primaryEntry?.effectiveRateBs !== null && primaryEntry ? (
+                  <>
+                    Referencia en USD calculada a la tasa BCV vigente (
+                    <span className="font-mono text-ink">{formatRate(referenceRate.rateBs)}</span>).
+                    Tu ingreso se convirtió a{' '}
+                    <span className="font-mono text-ink">
+                      {formatRate(primaryEntry.effectiveRateBs)}
+                    </span>
+                    {primaryEntry.rateEffectiveDate
+                      ? ` (${formatIsoDate(primaryEntry.rateEffectiveDate)})`
+                      : ''}
+                    .
+                  </>
+                ) : null}
               </span>
             </div>
           ) : null}
@@ -244,15 +311,14 @@ export function ResultCard({ simulation }: { simulation: IslrSimulationOutput })
           role="alert"
           className="flex flex-col gap-1.5 rounded-xl border border-warning-border bg-warning-soft px-3.5 py-3 text-xs text-warning"
         >
-          {warnings.map((warning, index) => (
-            <div
-              key={`${warning.code}-${warning.field ?? index}`}
-              className="flex items-start gap-2"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{getWarningMessage(warning)}</span>
-            </div>
-          ))}
+          {Array.from(new Set(warnings.map((warning) => getWarningMessage(warning)))).map(
+            (message) => (
+              <div key={message} className="flex items-start gap-2">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{message}</span>
+              </div>
+            ),
+          )}
         </div>
       ) : null}
     </section>
