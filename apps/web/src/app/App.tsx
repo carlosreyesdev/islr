@@ -172,6 +172,26 @@ export function App() {
           Simulador informativo · Ley de ISLR Venezuela (Tarifa N°&nbsp;1, ejercicio{' '}
           {simulation.fiscalParameters.fiscalYear}). Todo el cálculo ocurre en tu navegador.
         </p>
+        <p className="mt-1.5 print:hidden">
+          Hecho por{' '}
+          <a
+            href="https://carlosreyes.me"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-border-strong underline-offset-3 transition-colors hover:text-ink"
+          >
+            Carlos Reyes
+          </a>{' '}
+          ·{' '}
+          <a
+            href="https://github.com/carlosreyesdev/islr"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-border-strong underline-offset-3 transition-colors hover:text-ink"
+          >
+            Código abierto en GitHub
+          </a>
+        </p>
       </footer>
 
       <AppToastRegion />
