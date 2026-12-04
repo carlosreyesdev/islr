@@ -77,9 +77,18 @@ describe('ISLR Calculator App (focused progressive disclosure)', () => {
     expect(screen.getByText('Declaración obligatoria')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Ver cómo se calculó/i }));
-    expect(
-      within(screen.getByRole('tabpanel')).getByText('Enriquecimiento neto gravable'),
-    ).toBeInTheDocument();
+    const stepsPanel = screen.getByRole('tabpanel');
+    expect(within(stepsPanel).getByText('Ingreso neto')).toBeInTheDocument();
+    expect(within(stepsPanel).getByText('Base gravable')).toBeInTheDocument();
+    expect(within(stepsPanel).getByText('Saldo a pagar')).toBeInTheDocument();
+    expect(within(stepsPanel).queryByText('Retenciones y créditos')).not.toBeInTheDocument();
+    expect(within(stepsPanel).getAllByText(/Bs\./).length).toBeGreaterThan(0);
+
+    await user.click(within(stepsPanel).getByRole('radio', { name: 'UT' }));
+    expect(within(stepsPanel).getAllByText(/UT/).length).toBeGreaterThan(0);
+
+    await user.click(within(stepsPanel).getByRole('radio', { name: 'USD' }));
+    expect(within(stepsPanel).getAllByText(/\$/).length).toBeGreaterThan(0);
 
     await user.click(screen.getByRole('tab', { name: 'Tarifa N° 1' }));
     expect(within(screen.getByRole('tabpanel')).getByText('Sustraendo')).toBeInTheDocument();

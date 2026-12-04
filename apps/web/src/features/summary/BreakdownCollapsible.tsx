@@ -1,11 +1,19 @@
-import type { BreakdownStepId, IslrSimulationOutput } from '@carlosreyesdev/islr-engine';
+import type {
+  BreakdownStep,
+  BreakdownStepId,
+  IslrSimulationOutput,
+} from '@carlosreyesdev/islr-engine';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
 import { ChevronDown, FileSpreadsheet } from 'lucide-react';
+import { useState } from 'react';
 import { formatBs, formatPercent, formatRate, formatUsd, formatUt } from '../../core/format';
 import { AppMeter } from '../../ui/meter';
+import { Segmented, type SegmentedOption } from '../../ui/segmented';
 import { AppTabsList, AppTabsPanel, AppTabsTab, Tabs } from '../../ui/tabs';
 
-const STEP_LABELS: Record<BreakdownStepId, string> = {
+type BreakdownUnit = 'bs' | 'ut' | 'usd';
+
+const PRINT_STEP_LABELS: Record<BreakdownStepId, string> = {
   'annual-net-enrichment': 'Enriquecimiento neto anual',
   'applied-deduction': 'Desgravamen aplicado',
   'taxable-enrichment': 'Enriquecimiento neto gravable',
@@ -16,9 +24,248 @@ const STEP_LABELS: Record<BreakdownStepId, string> = {
   'final-balance': 'Saldo final liquidado',
 };
 
-function StepsTable({ simulation }: { simulation: IslrSimulationOutput }) {
+interface ReceiptRow {
+  id: string;
+  label: string;
+  step: BreakdownStep;
+  kind: 'item' | 'deduction' | 'subtotal' | 'final';
+  sectionBreak?: boolean;
+}
+
+function formatStepValue(step: BreakdownStep, unit: BreakdownUnit, isDeduction: boolean): string {
+  const formatted =
+    unit === 'bs'
+      ? formatBs(step.amountBs)
+      : unit === 'ut'
+        ? formatUt(step.amountUt)
+        : formatUsd(step.amountUsd);
+
+  if (!isDeduction || step.amountBs <= 0 || formatted === '—') {
+    return formatted;
+  }
+
+  return `−\u00A0${formatted}`;
+}
+
+function buildReceiptRows(simulation: IslrSimulationOutput): ReceiptRow[] {
+  const stepsById = new Map<BreakdownStepId, BreakdownStep>(
+    simulation.breakdown.steps.map((step) => [step.id, step]),
+  );
+
+  const getStep = (id: BreakdownStepId): BreakdownStep => {
+    const step = stepsById.get(id);
+    if (!step) {
+      throw new Error(`Missing breakdown step: ${id}`);
+    }
+    return step;
+  };
+
+  const incomeStep = getStep('annual-net-enrichment');
+  const deductionStep = getStep('applied-deduction');
+  const taxableStep = getStep('taxable-enrichment');
+  const tariffStep = getStep('tax-per-tariff');
+  const rebatesStep = getStep('applied-rebates');
+  const fiscalTaxStep = getStep('fiscal-year-tax');
+  const creditsStep = getStep('tax-credits');
+  const finalStep = getStep('final-balance');
+
+  const { result, breakdown } = simulation;
+  const activeBracket = breakdown.brackets.find((bracket) => bracket.isActive);
+
+  const deductionLabel =
+    result.deductionRegime === 'itemized' ? 'Desgravamen detallado' : 'Desgravamen único';
+
+  const tariffLabel = activeBracket
+    ? `Impuesto Tarifa N° 1 (${activeBracket.ratePercent}%)`
+    : 'Impuesto Tarifa N° 1';
+
+  const finalLabel =
+    result.outcome === 'tax-payable'
+      ? 'Saldo a pagar'
+      : result.outcome === 'tax-credit'
+        ? 'Crédito a favor'
+        : result.creditsCoveredTax
+          ? 'Saldo final (cubierto)'
+          : 'Sin impuesto a pagar';
+
+  const rows: ReceiptRow[] = [
+    {
+      id: 'income',
+      label: 'Ingreso neto',
+      step: incomeStep,
+      kind: 'item',
+    },
+  ];
+
+  if (deductionStep.amountBs > 0) {
+    rows.push({
+      id: 'deduction',
+      label: deductionLabel,
+      step: deductionStep,
+      kind: 'deduction',
+    });
+  }
+
+  rows.push({
+    id: 'taxable-base',
+    label: 'Base gravable',
+    step: taxableStep,
+    kind: 'subtotal',
+  });
+
+  const hasTaxSectionItems =
+    tariffStep.amountBs > 0 || rebatesStep.amountBs > 0 || creditsStep.amountBs > 0;
+
+  if (hasTaxSectionItems) {
+    let firstInTaxSection = true;
+    const consumeSectionBreak = () => {
+      const value = firstInTaxSection;
+      firstInTaxSection = false;
+      return value;
+    };
+
+    if (tariffStep.amountBs > 0) {
+      rows.push({
+        id: 'tariff',
+        label: tariffLabel,
+        step: tariffStep,
+        kind: 'item',
+        sectionBreak: consumeSectionBreak(),
+      });
+    }
+
+    if (rebatesStep.amountBs > 0) {
+      rows.push({
+        id: 'rebates',
+        label: 'Rebajas (Art. 61)',
+        step: rebatesStep,
+        kind: 'deduction',
+        sectionBreak: consumeSectionBreak(),
+      });
+    }
+
+    if (creditsStep.amountBs > 0 && tariffStep.amountBs > 0) {
+      rows.push({
+        id: 'fiscal-year-tax',
+        label: 'Impuesto del ejercicio',
+        step: fiscalTaxStep,
+        kind: 'subtotal',
+      });
+    }
+
+    if (creditsStep.amountBs > 0) {
+      rows.push({
+        id: 'credits',
+        label: 'Retenciones y créditos',
+        step: creditsStep,
+        kind: 'deduction',
+        sectionBreak: consumeSectionBreak(),
+      });
+    }
+  }
+
+  rows.push({
+    id: 'final',
+    label: finalLabel,
+    step: finalStep,
+    kind: 'final',
+  });
+
+  return rows;
+}
+
+function StepsReceipt({ simulation }: { simulation: IslrSimulationOutput }) {
+  const [unit, setUnit] = useState<BreakdownUnit>('bs');
+  const hasUsdReference = simulation.referenceRate.rateBs !== null;
+
+  const activeUnit: BreakdownUnit = unit === 'usd' && !hasUsdReference ? 'bs' : unit;
+
+  const unitOptions: readonly SegmentedOption<BreakdownUnit>[] = hasUsdReference
+    ? [
+        { value: 'bs', label: 'Bs.' },
+        { value: 'ut', label: 'UT' },
+        { value: 'usd', label: 'USD' },
+      ]
+    : [
+        { value: 'bs', label: 'Bs.' },
+        { value: 'ut', label: 'UT' },
+      ];
+
+  const rows = buildReceiptRows(simulation);
+  const { outcome } = simulation.result;
+  const finalAmountTone =
+    outcome === 'tax-payable'
+      ? 'text-payable'
+      : outcome === 'tax-credit'
+        ? 'text-credit'
+        : 'text-ink';
+
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-ink-muted">Unidad</span>
+        <Segmented
+          size="sm"
+          ariaLabel="Unidad del desglose"
+          value={activeUnit}
+          onValueChange={setUnit}
+          options={unitOptions}
+        />
+      </div>
+
+      <dl className="overflow-hidden rounded-xl border border-border bg-surface-elevated text-xs tabular-nums">
+        {rows.map((row, index) => {
+          const isFinal = row.kind === 'final';
+          const isSubtotal = row.kind === 'subtotal';
+          const isDeduction = row.kind === 'deduction';
+
+          const topBorderClass =
+            index === 0
+              ? ''
+              : isFinal
+                ? 'border-t border-border-strong/60'
+                : row.sectionBreak
+                  ? 'border-t border-border'
+                  : isSubtotal
+                    ? 'border-t border-border'
+                    : 'border-t border-border/50';
+
+          const rowSurfaceClass = isFinal
+            ? 'bg-surface-subtle font-semibold text-ink py-3'
+            : isSubtotal
+              ? 'bg-surface-subtle/65 font-semibold text-ink py-2.5'
+              : row.sectionBreak
+                ? 'pt-3.5 pb-2.5 text-ink'
+                : 'py-2.5 text-ink';
+
+          const valueToneClass = isFinal
+            ? finalAmountTone
+            : isDeduction
+              ? 'text-ink-muted'
+              : 'text-ink';
+
+          return (
+            <div
+              key={row.id}
+              className={`flex items-baseline justify-between gap-3 px-3.5 ${topBorderClass} ${rowSurfaceClass}`}
+            >
+              <dt className={`min-w-0 text-pretty ${isDeduction ? 'text-ink-muted' : ''}`}>
+                {row.label}
+              </dt>
+              <dd className={`shrink-0 whitespace-nowrap font-mono ${valueToneClass}`}>
+                {formatStepValue(row.step, activeUnit, isDeduction)}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </div>
+  );
+}
+
+function StepsPrintTable({ simulation }: { simulation: IslrSimulationOutput }) {
+  return (
+    <div className="rounded-xl border border-border">
       <table className="w-full border-collapse text-left text-xs tabular-nums">
         <thead>
           <tr className="border-b border-border bg-surface-subtle text-xs font-semibold text-ink-muted">
@@ -31,7 +278,7 @@ function StepsTable({ simulation }: { simulation: IslrSimulationOutput }) {
             <th scope="col" className="px-3 py-2.5 text-right">
               UT
             </th>
-            <th scope="col" className="hidden px-3 py-2.5 text-right sm:table-cell">
+            <th scope="col" className="px-3 py-2.5 text-right">
               USD ref.
             </th>
           </tr>
@@ -49,13 +296,13 @@ function StepsTable({ simulation }: { simulation: IslrSimulationOutput }) {
                     {step.stepNumber}.
                   </span>
                   {step.isSubtraction ? '(−) ' : ''}
-                  {STEP_LABELS[step.id]}
+                  {PRINT_STEP_LABELS[step.id]}
                 </td>
                 <td className="px-3 py-2.5 text-right font-mono">{formatBs(step.amountBs)}</td>
                 <td className="px-3 py-2.5 text-right font-mono text-ink-muted">
                   {formatUt(step.amountUt)}
                 </td>
-                <td className="hidden px-3 py-2.5 text-right font-mono text-ink-muted sm:table-cell">
+                <td className="px-3 py-2.5 text-right font-mono text-ink-muted">
                   {formatUsd(step.amountUsd)}
                 </td>
               </tr>
@@ -146,8 +393,7 @@ export function BreakdownCollapsible({ simulation }: { simulation: IslrSimulatio
             <div className="flex flex-col gap-0.5">
               <span className="text-sm font-semibold text-ink">Ver cómo se calculó</span>
               <span className="text-xs text-ink-muted tabular-nums">
-                Liquidación en 8 pasos · Tarifa N°&nbsp;1 · Marginal{' '}
-                {formatPercent(rates.marginalRatePercent)}
+                Liquidación · Tarifa N°&nbsp;1 · Marginal {formatPercent(rates.marginalRatePercent)}
               </span>
             </div>
           </div>
@@ -161,62 +407,16 @@ export function BreakdownCollapsible({ simulation }: { simulation: IslrSimulatio
           <div className="border-t border-border px-5 py-4">
             <Tabs defaultValue="steps">
               <AppTabsList aria-label="Vistas del desglose fiscal">
-                <AppTabsTab value="steps">8 pasos</AppTabsTab>
+                <AppTabsTab value="steps">Liquidación</AppTabsTab>
                 <AppTabsTab value="brackets">Tarifa N° 1</AppTabsTab>
-                <AppTabsTab value="rates">Tasas</AppTabsTab>
               </AppTabsList>
 
               <AppTabsPanel value="steps">
-                <StepsTable simulation={simulation} />
+                <StepsReceipt simulation={simulation} />
               </AppTabsPanel>
 
               <AppTabsPanel value="brackets">
                 <BracketsTable simulation={simulation} />
-              </AppTabsPanel>
-
-              <AppTabsPanel value="rates">
-                <div className="flex flex-col gap-3">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="rounded-xl border border-border bg-surface-subtle p-3.5">
-                      <span className="text-xs font-medium text-ink-muted">Tasa efectiva</span>
-                      <p className="mt-1 font-mono text-lg font-semibold text-ink tabular-nums">
-                        {formatPercent(rates.effectiveRatePercent)}
-                      </p>
-                      <p className="mt-0.5 text-xs text-ink-muted">Sobre enriquecimiento neto</p>
-                    </div>
-
-                    <div className="rounded-xl border border-border bg-surface-subtle p-3.5">
-                      <span className="text-xs font-medium text-ink-muted">Tasa marginal</span>
-                      <p className="mt-1 font-mono text-lg font-semibold text-ink tabular-nums">
-                        {formatPercent(rates.marginalRatePercent)}
-                      </p>
-                      <p className="mt-0.5 text-xs text-ink-muted">
-                        {rates.activeBracketId
-                          ? `Tramo #${rates.activeBracketId} Tarifa 1`
-                          : 'Exento / sin base'}
-                      </p>
-                    </div>
-                  </div>
-
-                  {rates.nextBracketMargin ? (
-                    <div className="rounded-xl border border-border bg-surface-subtle p-3.5 text-xs tabular-nums">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-ink-muted">
-                          Margen antes del tramo {rates.nextBracketMargin.nextBracketRatePercent}%
-                        </span>
-                        <span className="font-mono font-semibold text-ink">
-                          {formatUt(rates.nextBracketMargin.remainingUt)}
-                        </span>
-                      </div>
-                      <p className="mt-1 font-mono text-xs text-ink-muted">
-                        {formatBs(rates.nextBracketMargin.remainingBs)}
-                        {rates.nextBracketMargin.remainingUsd !== null
-                          ? ` (${formatUsd(rates.nextBracketMargin.remainingUsd)})`
-                          : ''}
-                      </p>
-                    </div>
-                  ) : null}
-                </div>
               </AppTabsPanel>
             </Tabs>
           </div>
@@ -230,7 +430,7 @@ export function BreakdownCollapsible({ simulation }: { simulation: IslrSimulatio
           {formatRate(simulation.referenceRate.rateBs)}
         </div>
         <h3 className="text-sm font-semibold text-ink">Liquidación paso a paso (8 pasos)</h3>
-        <StepsTable simulation={simulation} />
+        <StepsPrintTable simulation={simulation} />
         <h3 className="text-sm font-semibold text-ink">Tarifa N° 1 (Art. 50 Ley de ISLR)</h3>
         <BracketsTable simulation={simulation} />
       </div>
