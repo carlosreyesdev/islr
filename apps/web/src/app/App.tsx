@@ -75,7 +75,7 @@ export function App() {
     <div className="flex min-h-screen flex-col bg-surface text-ink">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-accent-ink focus:outline-2 focus:outline-offset-2 focus:outline-ring"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-accent-ink focus:outline-2 focus:outline-offset-2 focus:outline-ring print:hidden"
       >
         Saltar al contenido principal
       </a>
@@ -117,7 +117,7 @@ export function App() {
 
         <aside
           aria-label="Resumen y desglose fiscal"
-          className="order-2 flex min-w-0 flex-col gap-5 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+          className="order-2 flex min-w-0 flex-col gap-5 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 print:static"
         >
           {hasResult ? (
             <>

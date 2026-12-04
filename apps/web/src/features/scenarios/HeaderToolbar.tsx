@@ -125,7 +125,7 @@ export function HeaderToolbar({
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-surface-elevated/92 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 border-b border-border bg-surface-elevated/92 backdrop-blur-sm print:static print:bg-surface-elevated print:backdrop-blur-none">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <BrandEmblem />
