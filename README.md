@@ -2,7 +2,7 @@
 
 An interactive, local-first calculator and standalone TypeScript engine for **Venezuelan Resident Individual Annual Definitive ISLR** (*Impuesto Sobre la Renta* — Tarifa N° 1).
 
-**Live app:** [islr.carlosreyes.me](https://islr.carlosreyes.me)
+**Live app:** [lab.carlosreyes.me/islr](https://lab.carlosreyes.me/islr/)
 
 All tax calculations, Central Bank of Venezuela (BCV) exchange-rate conversions, scenario persistence, and shareable URL encoding run **100% client-side** in the browser with no backend required.
 
@@ -142,8 +142,8 @@ Pushes to `main` automatically trigger `.github/workflows/deploy.yml`, which:
 
 1. Installs dependencies with `pnpm install --frozen-lockfile`.
 2. Builds the calculation engine and runs `lint`, `typecheck`, and `test`.
-3. Builds `apps/web` with `VITE_BASE_PATH` configured for GitHub Pages.
-4. Publishes `apps/web/dist` to GitHub Pages.
+3. Builds `apps/web` with `VITE_BASE_PATH=/islr/`.
+4. Publishes `apps/web/dist` to `carlosreyesdev/lab` (`gh-pages` → `islr/`), served at `https://lab.carlosreyes.me/islr/`.
 
 ## Documentation
 

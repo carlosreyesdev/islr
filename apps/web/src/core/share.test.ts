@@ -34,7 +34,7 @@ describe('URL share codec', () => {
 
   it('builds a complete shareable URL preserving base path', () => {
     const draft = createInitialDraft('2026-03-06');
-    const url = buildShareUrl(draft, 'https://islr.carlosreyes.me/');
-    expect(url).toMatch(/^https:\/\/islr\.carlosreyes\.me\/#s=/);
+    const url = buildShareUrl(draft, 'https://lab.carlosreyes.me/islr/');
+    expect(url).toMatch(/^https:\/\/lab\.carlosreyes\.me\/islr\/#s=/);
   });
 });
