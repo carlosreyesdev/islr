@@ -16,18 +16,20 @@ import {
 import { useCalculatorStore } from '../../core/store';
 import { AppButton } from '../../ui/button';
 import { Segmented } from '../../ui/segmented';
-import { IncomeEntriesEditor } from './IncomeEntriesEditor';
+import { IncomeEntriesEditor, isPlaceholderOnlyIncomeEntries } from './IncomeEntriesEditor';
 
 type IncomePeriod = 'annual' | 'monthly';
+type IncomeView = IncomePeriod | 'entries';
 
 const CURRENCY_OPTIONS: readonly { value: CurrencyCode; label: string }[] = [
   { value: 'USD', label: 'USD' },
   { value: 'Bs', label: 'Bs.' },
 ];
 
-const PERIOD_OPTIONS: readonly { value: IncomePeriod; label: string }[] = [
+const VIEW_OPTIONS: readonly { value: IncomeView; label: string }[] = [
   { value: 'annual', label: 'Anual' },
   { value: 'monthly', label: 'Mensual ×12' },
+  { value: 'entries', label: 'Por pagos' },
 ];
 
 interface QuickPreset {
@@ -82,6 +84,7 @@ function formatCleanNumeric(value: number): string {
 export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput }) {
   const incomeMode = useCalculatorStore((state) => state.draft.incomeMode);
   const lumpSum = useCalculatorStore((state) => state.draft.lumpSumIncome);
+  const incomeEntries = useCalculatorStore((state) => state.draft.incomeEntries);
   const setIncomeMode = useCalculatorStore((state) => state.setIncomeMode);
   const updateLumpSum = useCalculatorStore((state) => state.updateLumpSumIncome);
 
@@ -93,6 +96,11 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
       setMonthlyDraft('');
     }
   }, [lumpSum.amount]);
+
+  const activeView: IncomeView = incomeMode === 'entries' ? 'entries' : period;
+  const registeredEntriesCount = isPlaceholderOnlyIncomeEntries(incomeEntries)
+    ? 0
+    : incomeEntries.length;
 
   const resolved = simulation.income.entries[0];
   const isUsd = lumpSum.currency === 'USD';
@@ -111,11 +119,15 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
     }
   }
 
-  const handlePeriodChange = (nextPeriod: IncomePeriod) => {
-    if (nextPeriod === period) {
+  const handleViewChange = (nextView: IncomeView) => {
+    if (nextView === 'entries') {
+      setIncomeMode('entries');
       return;
     }
-    if (nextPeriod === 'monthly') {
+    if (incomeMode === 'entries') {
+      setIncomeMode('lump-sum');
+    }
+    if (nextView === 'monthly' && period !== 'monthly') {
       const parsedAnnual = parseDraftNumber(lumpSum.amount);
       setMonthlyDraft(
         !parsedAnnual.isEmpty && !parsedAnnual.isInvalid && parsedAnnual.value > 0
@@ -123,7 +135,7 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
           : '',
       );
     }
-    setPeriod(nextPeriod);
+    setPeriod(nextView);
   };
 
   const handleAmountChange = (raw: string) => {
@@ -168,28 +180,32 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
             id="hero-income-heading"
             className="text-lg font-bold tracking-tight text-ink text-balance sm:text-xl"
           >
-            {period === 'monthly' && incomeMode === 'lump-sum'
-              ? '¿Cuánto ganas al mes?'
-              : '¿Cuánto ganaste en el año?'}
+            {activeView === 'entries'
+              ? 'Registra tus pagos por fecha'
+              : activeView === 'monthly'
+                ? '¿Cuánto ganas al mes?'
+                : '¿Cuánto ganaste en el año?'}
           </h2>
           <p className="text-xs leading-relaxed text-ink-muted">
-            {incomeMode === 'entries'
-              ? `Sumando ${simulation.income.entries.length} percepciones con su tasa BCV por fecha.`
-              : period === 'monthly'
+            {activeView === 'entries'
+              ? registeredEntriesCount > 0
+                ? `Sumando ${registeredEntriesCount} ${registeredEntriesCount === 1 ? 'pago' : 'pagos'} con su tasa BCV por fecha.`
+                : 'Agrega cada ingreso con su fecha para aplicar la tasa BCV correspondiente.'
+              : activeView === 'monthly'
                 ? 'Multiplicamos tu ingreso mensual por 12 meses para proyectar tu ejercicio fiscal.'
                 : 'Ingresa tu ingreso neto anual en dólares o bolívares.'}
           </p>
         </div>
 
-        {incomeMode === 'lump-sum' ? (
-          <div className="flex flex-wrap items-center gap-2 print:hidden">
-            <Segmented
-              ariaLabel="Frecuencia del ingreso"
-              size="sm"
-              value={period}
-              onValueChange={handlePeriodChange}
-              options={PERIOD_OPTIONS}
-            />
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <Segmented
+            ariaLabel="Frecuencia del ingreso"
+            size="sm"
+            value={activeView}
+            onValueChange={handleViewChange}
+            options={VIEW_OPTIONS}
+          />
+          {activeView !== 'entries' ? (
             <Segmented
               ariaLabel="Moneda del ingreso anual"
               size="sm"
@@ -197,17 +213,8 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
               onValueChange={(currency) => updateLumpSum({ currency })}
               options={CURRENCY_OPTIONS}
             />
-          </div>
-        ) : (
-          <AppButton
-            variant="ghost"
-            size="sm"
-            className="print:hidden"
-            onClick={() => setIncomeMode('lump-sum')}
-          >
-            Volver a monto único
-          </AppButton>
-        )}
+          ) : null}
+        </div>
       </div>
 
       {incomeMode === 'lump-sum' ? (
@@ -298,8 +305,8 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 print:hidden">
-            {isUsd ? (
+          {isUsd ? (
+            <div className="border-t border-border pt-3 print:hidden">
               <Collapsible defaultOpen={lumpSum.manualRate.trim().length > 0}>
                 <CollapsibleTrigger className="group inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1 text-xs font-medium text-ink-muted transition-colors hover:text-ink cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring">
                   <ChevronDown
@@ -353,34 +360,12 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
                   </div>
                 </CollapsiblePanel>
               </Collapsible>
-            ) : (
-              <span />
-            )}
-
-            <AppButton
-              variant="ghost"
-              size="sm"
-              className="h-8 px-2.5 text-xs text-ink-muted hover:text-ink"
-              onClick={() => setIncomeMode('entries')}
-            >
-              ¿Varios pagos? Detallar por fecha
-            </AppButton>
-          </div>
+            </div>
+          ) : null}
         </div>
       ) : (
-        <div className="mt-4 flex flex-col gap-4">
+        <div className="mt-4">
           <IncomeEntriesEditor simulation={simulation} />
-
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-subtle px-4 py-3 text-xs tabular-nums">
-            <span className="font-medium text-ink-muted">Total consolidado</span>
-            <div className="flex flex-wrap items-baseline gap-3 font-mono">
-              <strong className="text-sm text-ink">{formatBs(simulation.income.totalBs)}</strong>
-              <span className="text-ink-muted">{formatUt(simulation.income.totalUt)}</span>
-              {simulation.income.totalUsd !== null ? (
-                <span className="text-ink-muted">{formatUsd(simulation.income.totalUsd)}</span>
-              ) : null}
-            </div>
-          </div>
         </div>
       )}
     </section>

@@ -109,10 +109,38 @@ describe('ISLR Calculator App (focused progressive disclosure)', () => {
     expect(useCalculatorStore.getState().draft.lumpSumIncome.amount).toBe('9600');
     expect(screen.getByTestId('final-outcome-bs')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /¿Varios pagos\? Detallar por fecha/i }));
+    await user.click(screen.getByRole('radio', { name: 'Por pagos' }));
     await user.click(screen.getByRole('button', { name: /Personalizar y reducir impuesto/i }));
     await user.click(screen.getByRole('tab', { name: 'Avanzado' }));
-    expect(screen.getAllByLabelText('Concepto de ingreso #1')).toHaveLength(1);
+    expect(screen.getAllByLabelText('Monto del pago')).toHaveLength(1);
+
+    await user.type(screen.getByLabelText('Monto del pago'), '500');
+    await user.type(screen.getByLabelText('Concepto del pago'), 'Salario enero');
+    await user.click(screen.getByRole('button', { name: 'Agregar' }));
+    expect(screen.getByText('Salario enero')).toBeInTheDocument();
+    expect(useCalculatorStore.getState().draft.incomeEntries).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: 'Duplicar Salario enero' }));
+    expect(useCalculatorStore.getState().draft.incomeEntries).toHaveLength(2);
+
+    const [firstEditButton] = screen.getAllByRole('button', { name: 'Editar Salario enero' });
+    expect(firstEditButton).toBeDefined();
+    if (firstEditButton) {
+      await user.click(firstEditButton);
+    }
+    const editAmountInput = screen.getByLabelText('Monto del pago');
+    await user.clear(editAmountInput);
+    await user.type(editAmountInput, '650');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(useCalculatorStore.getState().draft.incomeEntries[0]?.amount).toBe('650');
+
+    const deleteButtons = screen.getAllByRole('button', { name: 'Eliminar Salario enero' });
+    const secondDeleteButton = deleteButtons[1];
+    expect(secondDeleteButton).toBeDefined();
+    if (secondDeleteButton) {
+      await user.click(secondDeleteButton);
+    }
+    expect(useCalculatorStore.getState().draft.incomeEntries).toHaveLength(1);
 
     await user.click(screen.getByRole('button', { name: 'Escenarios guardados' }));
     const nameInput = screen.getByLabelText('Nombre del escenario');
@@ -205,5 +233,18 @@ describe('ISLR Calculator App (focused progressive disclosure)', () => {
     const confirmed = await agent.act(resetSteps);
     expect(confirmed.ok, confirmed.error?.message).toBe(true);
     expect(useCalculatorStore.getState().draft.lumpSumIncome.amount).toBe('');
+
+    const switchToEntries = await agent.act({
+      steps: [{ ref: 'Frecuencia del ingreso', action: 'setValue', args: ['Por pagos'] }],
+    });
+    expect(switchToEntries.ok, switchToEntries.error?.message).toBe(true);
+    const entriesComponents = agent
+      .snapshot()
+      .filter(
+        (entry) => !entry.offPage && entry.component !== 'more' && entry.component !== 'closed',
+      );
+    for (const entry of entriesComponents) {
+      expect(entry.label, `${entry.component} ${entry.ref} has no accessible name`).toBeTruthy();
+    }
   });
 });

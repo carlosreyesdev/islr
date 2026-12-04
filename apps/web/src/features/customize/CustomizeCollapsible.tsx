@@ -9,6 +9,7 @@ import { Segmented } from '../../ui/segmented';
 import { AppTabsList, AppTabsPanel, AppTabsTab, Tabs } from '../../ui/tabs';
 import { GrossOverrideEditor, RebatesAndCreditsEditor } from '../adjustments/AdjustmentsEditor';
 import { DeductionsEditor } from '../deductions/DeductionsEditor';
+import { isPlaceholderOnlyIncomeEntries } from '../income/IncomeEntriesEditor';
 
 const MODE_OPTIONS: readonly { value: IncomeMode; label: string }[] = [
   { value: 'lump-sum', label: 'Monto anual único' },
@@ -18,7 +19,11 @@ const MODE_OPTIONS: readonly { value: IncomeMode; label: string }[] = [
 export function CustomizeCollapsible({ simulation }: { simulation: IslrSimulationOutput }) {
   const dependentCount = useCalculatorStore((state) => state.draft.dependentCount);
   const incomeMode = useCalculatorStore((state) => state.draft.incomeMode);
+  const incomeEntries = useCalculatorStore((state) => state.draft.incomeEntries);
   const setIncomeMode = useCalculatorStore((state) => state.setIncomeMode);
+  const registeredEntriesCount = isPlaceholderOnlyIncomeEntries(incomeEntries)
+    ? 0
+    : incomeEntries.length;
 
   const summaryBits: string[] = [
     dependentCount === 0
@@ -107,9 +112,9 @@ export function CustomizeCollapsible({ simulation }: { simulation: IslrSimulatio
                   {incomeMode === 'entries' ? (
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-subtle px-3.5 py-3 text-xs text-ink-muted">
                       <span>
-                        Modo por percepciones activo ({simulation.income.entries.length}{' '}
-                        {simulation.income.entries.length === 1 ? 'registro' : 'registros'}).
-                        Edítalos directamente en la tarjeta superior de ingresos.
+                        Modo por percepciones activo ({registeredEntriesCount}{' '}
+                        {registeredEntriesCount === 1 ? 'registro' : 'registros'}). Edítalos
+                        directamente en la tarjeta superior de ingresos.
                       </span>
                       <AppButton
                         variant="ghost"

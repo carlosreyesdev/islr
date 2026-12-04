@@ -40,7 +40,7 @@ export interface CalculatorStoreState {
 
   setIncomeMode: (mode: IncomeMode) => void;
   updateLumpSumIncome: (patch: Partial<DatedMoneyDraft>) => void;
-  addIncomeEntry: () => void;
+  addIncomeEntry: (initial?: Partial<Omit<IncomeEntryDraft, 'id'>>) => string;
   updateIncomeEntry: (id: string, patch: Partial<Omit<IncomeEntryDraft, 'id'>>) => void;
   removeIncomeEntry: (id: string) => void;
   updateGrossOverride: (patch: Partial<GrossOverrideDraft>) => void;
@@ -98,21 +98,30 @@ export const useCalculatorStore = create<CalculatorStoreState>()(
           },
         })),
 
-      addIncomeEntry: () =>
+      addIncomeEntry: (initial) => {
+        const id = createId('income');
         set((state) => {
           const lastEntry = state.draft.incomeEntries[state.draft.incomeEntries.length - 1];
-          const nextEntry = createIncomeEntryDraft(
-            createId('income'),
-            lastEntry?.date || getCaracasTodayIsoDate(),
-            lastEntry?.currency ?? 'USD',
+          const baseEntry = createIncomeEntryDraft(
+            id,
+            initial?.date || lastEntry?.date || getCaracasTodayIsoDate(),
+            initial?.currency ?? lastEntry?.currency ?? 'USD',
+            initial?.description ?? '',
           );
+          const nextEntry: IncomeEntryDraft = {
+            ...baseEntry,
+            ...initial,
+            id,
+          };
           return {
             draft: {
               ...state.draft,
               incomeEntries: [...state.draft.incomeEntries, nextEntry],
             },
           };
-        }),
+        });
+        return id;
+      },
 
       updateIncomeEntry: (id, patch) =>
         set((state) => ({
