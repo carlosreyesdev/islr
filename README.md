@@ -2,6 +2,8 @@
 
 An interactive, local-first calculator and standalone TypeScript engine for **Venezuelan Resident Individual Annual Definitive ISLR** (*Impuesto Sobre la Renta* — Tarifa N° 1).
 
+**Live app:** [islr.carlosreyes.me](https://islr.carlosreyes.me)
+
 All tax calculations, Central Bank of Venezuela (BCV) exchange-rate conversions, scenario persistence, and shareable URL encoding run **100% client-side** in the browser with no backend required.
 
 ## Highlights
@@ -25,7 +27,8 @@ This repository is a `pnpm` workspace monorepo:
 ├── apps/
 │   └── web/                # @islr/web — React + Vite client-side web application
 ├── .github/workflows/
-│   └── deploy.yml          # CI checks + GitHub Pages deployment
+│   ├── ci.yml              # Pull request lint, typecheck, test, and build checks
+│   └── deploy.yml          # Main branch checks + GitHub Pages deployment
 ├── biome.json              # Linting and formatting configuration
 └── pnpm-workspace.yaml     # Workspace definition
 ```
@@ -151,3 +154,9 @@ Pushes to `main` automatically trigger `.github/workflows/deploy.yml`, which:
 ## Disclaimer
 
 This project is an **informational tax simulator** provided for estimation and educational purposes. It is not affiliated with SENIAT and does not replace official tax filings or advice from a licensed Venezuelan public accountant or tax attorney.
+
+## Author & License
+
+Created by [Carlos Reyes](https://carlosreyes.me) ([@carlosreyesdev](https://github.com/carlosreyesdev)).
+
+Licensed under the [MIT License](LICENSE).

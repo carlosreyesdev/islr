@@ -2,6 +2,24 @@
   "name": "@carlosreyesdev/islr-engine",
   "version": "0.1.0",
   "description": "Standalone, zero-dependency TypeScript calculation engine for Venezuelan Individual Annual Definitive ISLR (Tarifa N° 1 — Ley de ISLR).",
+  "license": "MIT",
+  "author": {
+    "name": "Carlos Reyes",
+    "email": "contact@carlosreyes.me",
+    "url": "https://carlosreyes.me"
+  },
+  "homepage": "https://islr.carlosreyes.me",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/carlosreyesdev/islr.git",
+    "directory": "packages/islr-engine"
+  },
+  "bugs": {
+    "url": "https://github.com/carlosreyesdev/islr/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {

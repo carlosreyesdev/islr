@@ -3,6 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "description": "Interactive Individual Annual Definitive ISLR Calculator for Venezuela (Tarifa N° 1)",
+  "license": "MIT",
+  "author": {
+    "name": "Carlos Reyes",
+    "email": "contact@carlosreyes.me",
+    "url": "https://carlosreyes.me"
+  },
+  "homepage": "https://islr.carlosreyes.me",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/carlosreyesdev/islr.git"
+  },
+  "bugs": {
+    "url": "https://github.com/carlosreyesdev/islr/issues"
+  },
   "type": "module",
   "scripts": {
     "dev": "pnpm --filter @islr/web dev",
