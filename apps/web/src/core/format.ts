@@ -94,18 +94,18 @@ export function parseOptionalPositiveRate(raw: string): ParsedOptionalRate {
 }
 
 export function formatBs(amount: number): string {
-  return `Bs. ${bsFormatter.format(Number.isFinite(amount) ? amount : 0)}`;
+  return `Bs.\u00A0${bsFormatter.format(Number.isFinite(amount) ? amount : 0)}`;
 }
 
 export function formatUsd(amount: number | null): string {
   if (amount === null || !Number.isFinite(amount)) {
     return '—';
   }
-  return `$ ${usdFormatter.format(amount)}`;
+  return `$\u00A0${usdFormatter.format(amount)}`;
 }
 
 export function formatUt(amount: number): string {
-  return `${utFormatter.format(Number.isFinite(amount) ? amount : 0)} UT`;
+  return `${utFormatter.format(Number.isFinite(amount) ? amount : 0)}\u00A0UT`;
 }
 
 export function formatRate(rateBs: number | null): string {

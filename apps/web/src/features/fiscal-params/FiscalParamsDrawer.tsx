@@ -4,14 +4,13 @@ import {
   isFiscalParametersCustomized,
   OFFICIAL_FISCAL_PARAMETERS,
 } from '@carlosreyesdev/islr-engine';
-import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field';
-import { Input } from '@ui-sdk/react/input';
 import { RefreshCw, RotateCcw, SlidersHorizontal } from 'lucide-react';
-import { formatBs, formatIsoDate, formatRate } from '../../core/format';
+import { formatBs, formatIsoDate, formatRate, parseOptionalPositiveRate } from '../../core/format';
 import { useCalculatorStore } from '../../core/store';
 import { AppButton } from '../../ui/button';
 import { SideDrawer } from '../../ui/drawer';
-import { StepperField } from '../../ui/stepper-field';
+import { OptionalStepperField, StepperField } from '../../ui/stepper-field';
+import { appToast } from '../../ui/toast';
 
 export interface FiscalParamsDrawerProps {
   simulation: IslrSimulationOutput;
@@ -34,6 +33,25 @@ export function FiscalParamsDrawer({
 
   const activeParams = customParams ?? OFFICIAL_FISCAL_PARAMETERS;
   const isCustomized = isFiscalParametersCustomized(activeParams);
+  const parsedGlobalRate = parseOptionalPositiveRate(globalManualRate);
+
+  const handleGlobalRateChange = (next: number | null, reason?: string) => {
+    if (next === null) {
+      setGlobalManualRate('');
+      return;
+    }
+
+    if (
+      parsedGlobalRate.value === null &&
+      reason === 'increment-press' &&
+      simulation.referenceRate.rateBs !== null
+    ) {
+      setGlobalManualRate(String(Number((simulation.referenceRate.rateBs + 1).toFixed(4))));
+      return;
+    }
+
+    setGlobalManualRate(String(next));
+  };
 
   const updateParam = <K extends keyof FiscalParameters>(key: K, value: FiscalParameters[K]) => {
     setFiscalParameters({
@@ -46,14 +64,15 @@ export function FiscalParamsDrawer({
     <SideDrawer
       trigger={
         <>
-          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">Parámetros</span>
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+          <span className="hidden md:inline">Parámetros</span>
           {isCustomized ? (
-            <span className="ml-0.5 h-2 w-2 rounded-full bg-warning" aria-hidden="true" />
+            <span className="h-2 w-2 rounded-full bg-warning" aria-hidden="true" />
           ) : null}
         </>
       }
       triggerLabel="Parámetros fiscales y tasa BCV"
+      triggerClassName="w-9 px-0 md:w-auto md:px-3"
       title="Parámetros fiscales y tasa BCV"
       description="Valores oficiales SENIAT y tasa de referencia vigentes."
       footer={
@@ -64,6 +83,9 @@ export function FiscalParamsDrawer({
             onClick={() => {
               resetFiscalParameters();
               setGlobalManualRate('');
+              appToast('Parámetros restaurados', {
+                description: 'Se aplicaron nuevamente los valores oficiales del SENIAT.',
+              });
             }}
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -73,7 +95,7 @@ export function FiscalParamsDrawer({
       }
     >
       <div className="flex flex-col gap-5">
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-muted/50 p-3.5 text-xs">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-subtle p-3.5 text-xs">
           <div className="flex flex-col gap-0.5 tabular-nums">
             <span className="font-semibold text-ink">
               Tasa activa: {formatRate(simulation.referenceRate.rateBs)}
@@ -93,31 +115,30 @@ export function FiscalParamsDrawer({
               className={`h-3.5 w-3.5 ${bcvFetching ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
-            Actualizar
+            {bcvFetching ? 'Actualizando…' : 'Actualizar'}
           </AppButton>
         </div>
 
-        <Field className="flex flex-col gap-1.5">
-          <FieldLabel className="text-sm font-medium text-ink">
-            Tasa global USD/Bs manual (opcional)
-          </FieldLabel>
-          <Input
-            inputMode="decimal"
-            placeholder="Vacío = última tasa oficial BCV"
-            value={globalManualRate}
-            onValueChange={setGlobalManualRate}
-            className="h-9 rounded-lg border border-border-strong bg-surface-elevated px-3 font-mono text-sm text-ink tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-          />
-          <FieldDescription className="text-xs text-ink-muted">
-            Sobrescribe la tasa de referencia para totales en USD y créditos sin fecha.
-          </FieldDescription>
-        </Field>
+        <OptionalStepperField
+          name="global-manual-rate"
+          label="Tasa global USD/Bs manual (opcional)"
+          description="Sobrescribe la tasa de referencia para totales en USD y créditos sin fecha."
+          placeholder="Vacío = última tasa oficial BCV"
+          value={parsedGlobalRate.value}
+          min={0.0001}
+          step={0.0001}
+          largeStep={1}
+          format={{ maximumFractionDigits: 4 }}
+          suffix="Bs."
+          fullWidth
+          onValueChange={handleGlobalRateChange}
+        />
 
-        <div className="rounded-xl border border-border bg-surface-muted/35 p-3 text-xs text-ink-muted">
-          <p className="font-medium text-ink">
+        <div className="rounded-xl border border-border bg-surface-subtle p-3.5 text-xs text-ink-muted">
+          <p className="font-semibold text-ink">
             {OFFICIAL_FISCAL_PARAMETERS.utReference.gazetteReference}
           </p>
-          <p className="mt-0.5">
+          <p className="mt-1 tabular-nums">
             UT oficial: {formatBs(OFFICIAL_FISCAL_PARAMETERS.utValueBs)} · Vigencia:{' '}
             {formatIsoDate(OFFICIAL_FISCAL_PARAMETERS.utReference.effectiveDate)}
           </p>
@@ -136,7 +157,7 @@ export function FiscalParamsDrawer({
           <StepperField
             label="Unidad Tributaria (Bs.)"
             value={activeParams.utValueBs}
-            min={0.01}
+            min={1}
             step={1}
             suffix="Bs."
             onValueChange={(value) => updateParam('utValueBs', value)}

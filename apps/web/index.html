@@ -3,12 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f2f5f4" />
     <title>Calculadora ISLR Venezuela — Tarifa N° 1</title>
     <meta
       name="description"
       content="Simulador interactivo del Impuesto Sobre la Renta (ISLR) para personas naturales residentes en Venezuela (Tarifa N° 1). 100% en el navegador."
     />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <script>
+      (() => {
+        try {
+          const raw = localStorage.getItem('islr-calculator-state');
+          const parsed = raw ? JSON.parse(raw) : null;
+          const pref = parsed?.state?.theme ?? 'system';
+          const resolved =
+            pref === 'dark' || pref === 'light'
+              ? pref
+              : window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.dataset.theme = resolved;
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute('content', resolved === 'dark' ? '#0c1013' : '#f2f5f4');
+          }
+        } catch {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

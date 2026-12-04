@@ -6,6 +6,7 @@ import type {
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { formatBs, formatUsd, formatUt } from '../../core/format';
 import { useCalculatorStore } from '../../core/store';
+import { AppMeter } from '../../ui/meter';
 import { MoneyField } from '../../ui/money-field';
 import { Segmented } from '../../ui/segmented';
 
@@ -50,18 +51,16 @@ export function DeductionsEditor({ simulation }: { simulation: IslrSimulationOut
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div
-          className={`rounded-xl border p-3 ${
+          className={`rounded-xl border p-3.5 ${
             comparison.activeRegime === 'single'
-              ? 'border-accent bg-surface-muted/75'
-              : 'border-border bg-surface-muted/30'
+              ? 'border-accent bg-accent-soft'
+              : 'border-border bg-surface-subtle'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-              Único (Art. 60)
-            </span>
+            <span className="text-xs font-semibold text-ink-muted">Único (Art. 60)</span>
             {comparison.activeRegime === 'single' ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-accent-ink">
+              <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-ink">
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                 Activo
               </span>
@@ -70,24 +69,22 @@ export function DeductionsEditor({ simulation }: { simulation: IslrSimulationOut
           <p className="mt-1.5 font-mono text-sm font-semibold text-ink tabular-nums">
             {formatUt(comparison.singleResult.configuredDeductionUt)}
           </p>
-          <p className="text-xs text-ink-muted tabular-nums">
+          <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
             Impuesto: {formatBs(comparison.singleResult.fiscalYearTaxBs)}
           </p>
         </div>
 
         <div
-          className={`rounded-xl border p-3 ${
+          className={`rounded-xl border p-3.5 ${
             comparison.activeRegime === 'itemized'
-              ? 'border-accent bg-surface-muted/75'
-              : 'border-border bg-surface-muted/30'
+              ? 'border-accent bg-accent-soft'
+              : 'border-border bg-surface-subtle'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-              Detallado (Art. 59)
-            </span>
+            <span className="text-xs font-semibold text-ink-muted">Detallado (Art. 59)</span>
             {comparison.activeRegime === 'itemized' ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-accent-ink">
+              <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-ink">
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                 Activo
               </span>
@@ -96,17 +93,17 @@ export function DeductionsEditor({ simulation }: { simulation: IslrSimulationOut
           <p className="mt-1.5 font-mono text-sm font-semibold text-ink tabular-nums">
             {formatUt(simulation.deductions.totals.totalAllowedUt)}
           </p>
-          <p className="text-xs text-ink-muted tabular-nums">
+          <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
             Impuesto: {formatBs(comparison.itemizedResult.fiscalYearTaxBs)}
           </p>
         </div>
       </div>
 
       {comparison.savingsBs > 0 && !comparison.isSuboptimalManualSelection ? (
-        <p className="rounded-lg bg-credit-soft px-3 py-2 text-xs font-medium text-credit tabular-nums">
+        <p className="rounded-xl border border-credit-border bg-credit-soft px-3.5 py-2.5 text-xs font-medium text-credit tabular-nums">
           Ahorro estimado con régimen{' '}
           {comparison.optimalRegime === 'itemized' ? 'detallado' : 'único'}:{' '}
-          {formatBs(comparison.savingsBs)}
+          <strong className="font-mono">{formatBs(comparison.savingsBs)}</strong>
           {comparison.savingsUsd !== null ? ` (${formatUsd(comparison.savingsUsd)})` : ''}.
         </p>
       ) : null}
@@ -114,22 +111,23 @@ export function DeductionsEditor({ simulation }: { simulation: IslrSimulationOut
       {comparison.isSuboptimalManualSelection ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft px-3 py-2 text-xs text-warning tabular-nums"
+          className="flex items-start gap-2 rounded-xl border border-warning-border bg-warning-soft px-3.5 py-2.5 text-xs text-warning tabular-nums"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             La selección manual aumenta tu impuesto en{' '}
-            <strong>{formatBs(comparison.manualSelectionPenaltyBs)}</strong> frente al régimen{' '}
-            {comparison.optimalRegime === 'itemized' ? 'detallado' : 'único'}.
+            <strong className="font-mono">{formatBs(comparison.manualSelectionPenaltyBs)}</strong>{' '}
+            frente al régimen {comparison.optimalRegime === 'itemized' ? 'detallado' : 'único'}.
           </span>
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-4 border-t border-border pt-4">
+      <div className="flex flex-col gap-5 border-t border-border pt-4">
         <MoneyField
           dated
           label="Institutos docentes en el país"
           hint="Sin tope legal (Art. 59 num. 1)."
+          helpText="Matrículas y mensualidades pagadas a colegios o universidades en Venezuela para ti o tus descendientes menores de 25 años."
           draft={deductions.education}
           resolved={simulation.deductions.education}
           onChange={(patch) => updateDeduction('education', patch)}
@@ -139,6 +137,7 @@ export function DeductionsEditor({ simulation }: { simulation: IslrSimulationOut
           dated
           label="Primas de seguro HCM"
           hint="Hospitalización, cirugía y maternidad en Venezuela (Art. 59 num. 2)."
+          helpText="Monto anual pagado a empresas de seguros domiciliadas en Venezuela por pólizas de hospitalización, cirugía y maternidad."
           draft={deductions.hcmInsurance}
           resolved={simulation.deductions.hcmInsurance}
           onChange={(patch) => updateDeduction('hcmInsurance', patch)}
@@ -148,6 +147,7 @@ export function DeductionsEditor({ simulation }: { simulation: IslrSimulationOut
           dated
           label="Servicios médicos y odontológicos"
           hint="Gastos no reembolsados prestados en el país (Art. 59 num. 3)."
+          helpText="Consultas, exámenes, intervenciones y odontología pagados con factura fiscal en el país que no te haya reembolsado un seguro."
           draft={deductions.medicalServices}
           resolved={simulation.deductions.medicalServices}
           onChange={(patch) => updateDeduction('medicalServices', patch)}
@@ -180,26 +180,23 @@ export function DeductionsEditor({ simulation }: { simulation: IslrSimulationOut
                     ? 'Intereses hipotecarios'
                     : 'Alquiler de vivienda principal'
                 }
+                helpText={
+                  deductions.housingType === 'mortgage'
+                    ? 'Intereses pagados por préstamo destinado a la adquisición de tu vivienda principal, hasta el tope legal en UT.'
+                    : 'Cánones de arrendamiento pagados durante el año por tu vivienda permanente, hasta el tope legal en UT.'
+                }
                 draft={deductions.housing}
                 resolved={simulation.deductions.housingField}
                 onChange={updateHousing}
               />
 
-              <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-surface-muted/40 p-3 text-xs tabular-nums">
-                <div className="flex items-center justify-between">
-                  <span className="text-ink-muted">Uso del tope legal</span>
-                  <span className="font-mono font-medium text-ink">
-                    {formatUt(housingTotals.allowedUt)} / {formatUt(housingTotals.capUt)}
-                  </span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-                  <div
-                    className={`h-full rounded-full ${
-                      housingTotals.isCapped ? 'bg-warning' : 'bg-accent'
-                    }`}
-                    style={{ width: `${housingCapRatio}%` }}
-                  />
-                </div>
+              <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-subtle p-3.5 text-xs tabular-nums">
+                <AppMeter
+                  label="Uso del tope legal de vivienda"
+                  value={housingCapRatio}
+                  valueText={`${formatUt(housingTotals.allowedUt)} / ${formatUt(housingTotals.capUt)}`}
+                  tone={housingTotals.isCapped ? 'warning' : 'accent'}
+                />
                 {housingTotals.isCapped ? (
                   <p className="font-medium text-warning">
                     Excedente no deducible: {formatBs(housingTotals.excessBs)}.

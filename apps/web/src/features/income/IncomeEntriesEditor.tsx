@@ -13,24 +13,29 @@ export function IncomeEntriesEditor({ simulation }: { simulation: IslrSimulation
   const removeIncomeEntry = useCalculatorStore((state) => state.removeIncomeEntry);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {incomeEntries.map((entry, index) => {
         const resolved = simulation.income.entries.find((item) => item.id === entry.id);
         if (!resolved) {
           return null;
         }
         return (
-          <div key={entry.id} className="rounded-xl border border-border bg-surface-muted/45 p-3.5">
-            <div className="mb-3 flex items-end gap-2">
+          <div
+            key={entry.id}
+            className={`flex flex-col gap-3 ${index > 0 ? 'border-t border-border pt-4' : ''}`}
+          >
+            <div className="flex items-end gap-2">
               <Field className="flex flex-1 flex-col gap-1">
                 <FieldLabel className="text-xs font-medium text-ink-muted">
                   Concepto de ingreso #{index + 1}
                 </FieldLabel>
                 <Input
-                  placeholder="Ej. Salario enero, honorarios..."
+                  name={`income-desc-${entry.id}`}
+                  autoComplete="off"
+                  placeholder="Ej. Salario enero, honorarios…"
                   value={entry.description}
                   onValueChange={(description) => updateIncomeEntry(entry.id, { description })}
-                  className="h-9 rounded-lg border border-border-strong bg-surface-elevated px-2.5 text-sm text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                  className="h-10 rounded-xl border border-border-strong bg-surface-elevated px-3 text-sm text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                 />
               </Field>
               <AppButton
@@ -57,7 +62,7 @@ export function IncomeEntriesEditor({ simulation }: { simulation: IslrSimulation
 
       <div>
         <AppButton variant="secondary" size="sm" onClick={addIncomeEntry}>
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
           Agregar otro ingreso
         </AppButton>
       </div>

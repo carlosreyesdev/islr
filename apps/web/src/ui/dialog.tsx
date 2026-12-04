@@ -44,20 +44,24 @@ export function AppDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger
         aria-label={triggerLabel}
-        className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface-elevated px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer ${triggerClassName}`}
+        className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface-elevated px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer ${triggerClassName}`}
       >
         {trigger}
       </DialogTrigger>
-      <DialogBackdrop className="fixed inset-0 z-40 bg-slate-950/45 backdrop-blur-[1px]" />
-      <DialogContent className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,30rem)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-surface-elevated p-5 text-ink shadow-2xl">
+      <DialogBackdrop className="fixed inset-0 z-40 bg-backdrop backdrop-blur-[1px]" />
+      <DialogContent className="fixed left-1/2 top-1/2 z-50 max-h-[85dvh] w-[min(92vw,30rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface-elevated p-5 text-ink shadow-xl">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <DialogTitle className="text-base font-semibold text-ink">{title}</DialogTitle>
-            <DialogDescription className="text-xs text-ink-muted">{description}</DialogDescription>
+            <DialogTitle className="text-base font-semibold text-ink text-balance">
+              {title}
+            </DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed text-ink-muted">
+              {description}
+            </DialogDescription>
           </div>
           <DialogClose
             aria-label={`Cerrar ${title}`}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring cursor-pointer"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </DialogClose>
@@ -95,27 +99,29 @@ export function ConfirmDialog({
     <AlertDialog>
       <AlertDialogTrigger
         aria-label={triggerLabel}
-        className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface-elevated px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer ${triggerClassName}`}
+        className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface-elevated px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer ${triggerClassName}`}
       >
         {trigger}
       </AlertDialogTrigger>
-      <AlertDialogBackdrop className="fixed inset-0 z-40 bg-slate-950/45 backdrop-blur-[1px]" />
-      <AlertDialogContent className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,26rem)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-surface-elevated p-5 text-ink shadow-2xl">
+      <AlertDialogBackdrop className="fixed inset-0 z-40 bg-backdrop backdrop-blur-[1px]" />
+      <AlertDialogContent className="fixed left-1/2 top-1/2 z-50 max-h-[85dvh] w-[min(92vw,26rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface-elevated p-5 text-ink shadow-xl">
         <div className="flex flex-col gap-1.5">
-          <AlertDialogTitle className="text-base font-semibold text-ink">{title}</AlertDialogTitle>
-          <AlertDialogDescription className="text-sm text-ink-muted">
+          <AlertDialogTitle className="text-base font-semibold text-ink text-balance">
+            {title}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-sm leading-relaxed text-ink-muted">
             {description}
           </AlertDialogDescription>
         </div>
         <div className="mt-5 flex items-center justify-end gap-2">
-          <AlertDialogClose className="inline-flex h-9 items-center justify-center rounded-lg border border-border-strong bg-surface-elevated px-3.5 text-sm font-medium text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer">
+          <AlertDialogClose className="inline-flex h-10 items-center justify-center rounded-xl border border-border-strong bg-surface-elevated px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer">
             {cancelLabel}
           </AlertDialogClose>
           <AlertDialogClose
             value="confirm"
             data-agent-confirm={agentConfirmReason}
             onClick={onConfirm}
-            className="inline-flex h-9 items-center justify-center rounded-lg border border-danger bg-danger-soft px-3.5 text-sm font-medium text-danger hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer"
+            className="inline-flex h-10 items-center justify-center rounded-xl border border-danger bg-danger-soft px-4 text-sm font-medium text-danger transition-colors hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer"
           >
             {confirmLabel}
           </AlertDialogClose>

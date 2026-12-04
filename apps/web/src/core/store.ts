@@ -60,6 +60,7 @@ export interface CalculatorStoreState {
   saveScenario: (name: string) => SavedScenario;
   loadScenario: (id: string) => void;
   deleteScenario: (id: string) => void;
+  restoreScenario: (scenario: SavedScenario) => void;
 
   replaceDraft: (draft: SimulationDraft, options?: { fromSharedUrl?: boolean }) => void;
   dismissSharedBanner: () => void;
@@ -265,6 +266,16 @@ export const useCalculatorStore = create<CalculatorStoreState>()(
         set((state) => ({
           scenarios: state.scenarios.filter((item) => item.id !== id),
         })),
+
+      restoreScenario: (scenario) =>
+        set((state) => {
+          if (state.scenarios.some((item) => item.id === scenario.id)) {
+            return state;
+          }
+          return {
+            scenarios: [scenario, ...state.scenarios].slice(0, 25),
+          };
+        }),
 
       replaceDraft: (draft, options) =>
         set({

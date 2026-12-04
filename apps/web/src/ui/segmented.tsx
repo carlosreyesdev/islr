@@ -26,7 +26,7 @@ export function Segmented<T extends string>({
   size = 'md',
   fullWidth = false,
 }: SegmentedProps<T>) {
-  const itemSizing = size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-8 px-3 text-xs sm:text-sm';
+  const itemSizing = size === 'sm' ? 'h-8 px-2.5 text-xs' : 'h-9 px-3.5 text-xs sm:text-sm';
 
   return (
     <SegmentedControl
@@ -37,14 +37,14 @@ export function Segmented<T extends string>({
           onValueChange(next as T);
         }
       }}
-      className={`rounded-lg border border-border bg-surface-muted p-0.5 ${fullWidth ? 'flex w-full' : 'inline-flex'}`}
+      className={`rounded-xl border border-border bg-surface-muted p-0.5 ${fullWidth ? 'flex w-full' : 'inline-flex'}`}
     >
-      <SegmentedControlIndicator className="rounded-md bg-accent shadow-xs" />
+      <SegmentedControlIndicator className="rounded-[10px] bg-accent" />
       {options.map((option) => (
         <SegmentedControlItem
           key={option.value}
           value={option.value}
-          className={`inline-flex items-center justify-center rounded-md font-medium transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring text-ink-muted hover:text-ink data-checked:text-accent-ink ${itemSizing} ${fullWidth ? 'flex-1' : ''}`}
+          className={`inline-flex items-center justify-center rounded-[10px] font-medium transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring text-ink-muted hover:text-ink data-checked:text-accent-ink ${itemSizing} ${fullWidth ? 'flex-1' : ''}`}
         >
           {option.label}
         </SegmentedControlItem>
