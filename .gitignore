@@ -4,14 +4,21 @@ node_modules/
 # Build output
 dist/
 
-# Registry auth (never commit real tokens)
+# Registry auth & local environment (never commit real tokens)
 .npmrc
+.env
+.env.*
 
 # Test & coverage artifacts
 coverage/
 
 # TypeScript build info
 *.tsbuildinfo
+
+# Agent & local design tooling
+.agents/
+skills-lock.json
+.impeccable/
 
 # Editor & OS files
 .DS_Store
