@@ -4,7 +4,8 @@ import {
   type IslrSimulationOutput,
 } from '@carlosreyesdev/islr-engine';
 import { Field, FieldLabel } from '@ui-sdk/react/field';
-import { Input, InputGroup } from '@ui-sdk/react/input';
+import { Input } from '@ui-sdk/react/input';
+import { NumberInput, NumberInputControl, NumberInputGroup } from '@ui-sdk/react/number-input';
 import { Popover, PopoverContent, PopoverTrigger } from '@ui-sdk/react/popover';
 import { ArrowLeftRight, Check, Copy, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
@@ -76,7 +77,7 @@ export function IncomeEntriesEditor({ simulation }: { simulation: IslrSimulation
   const lastEntry = incomeEntries[incomeEntries.length - 1];
 
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState<number | null>(null);
   const [currency, setCurrency] = useState<CurrencyCode>(lastEntry?.currency ?? 'USD');
   const [date, setDate] = useState<string>(lastEntry?.date || getCaracasTodayIsoDate());
   const [description, setDescription] = useState('');
@@ -89,7 +90,7 @@ export function IncomeEntriesEditor({ simulation }: { simulation: IslrSimulation
   useEffect(() => {
     if (editingId !== null && !incomeEntries.some((entry) => entry.id === editingId)) {
       setEditingId(null);
-      setAmount('');
+      setAmount(null);
       setDescription('');
       setManualRate('');
       setFormError(null);
@@ -101,7 +102,7 @@ export function IncomeEntriesEditor({ simulation }: { simulation: IslrSimulation
 
   const resetFormFields = (keepCurrencyAndDate = true) => {
     setEditingId(null);
-    setAmount('');
+    setAmount(null);
     setDescription('');
     setManualRate('');
     setFormError(null);
@@ -115,8 +116,7 @@ export function IncomeEntriesEditor({ simulation }: { simulation: IslrSimulation
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const parsedAmount = parseDraftNumber(amount);
-    if (parsedAmount.isEmpty || parsedAmount.isInvalid || parsedAmount.value <= 0) {
+    if (amount === null || !Number.isFinite(amount) || amount <= 0) {
       setFormError('Ingresa un monto mayor a 0.');
       amountInputRef.current?.focus();
       return;
@@ -136,7 +136,7 @@ export function IncomeEntriesEditor({ simulation }: { simulation: IslrSimulation
     }
 
     const payload: Omit<IncomeEntryDraft, 'id'> = {
-      amount: amount.trim(),
+      amount: String(amount),
       currency,
       date: date.trim() || getCaracasTodayIsoDate(),
       description: description.trim(),
@@ -158,8 +158,11 @@ export function IncomeEntriesEditor({ simulation }: { simulation: IslrSimulation
   };
 
   const handleStartEdit = (entry: IncomeEntryDraft) => {
+    const parsedEntryAmount = parseDraftNumber(entry.amount);
     setEditingId(entry.id);
-    setAmount(entry.amount);
+    setAmount(
+      parsedEntryAmount.isEmpty || parsedEntryAmount.isInvalid ? null : parsedEntryAmount.value,
+    );
     setCurrency(entry.currency);
     setDate(entry.date || getCaracasTodayIsoDate());
     setDescription(entry.description);
@@ -226,27 +229,34 @@ export function IncomeEntriesEditor({ simulation }: { simulation: IslrSimulation
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <Field invalid={formError !== null ? true : undefined} className="min-w-0 flex-1">
               <FieldLabel className="sr-only">Monto del pago</FieldLabel>
-              <InputGroup className="flex h-11 items-center rounded-xl border border-border-strong bg-surface px-3 transition-colors focus-within:border-accent focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring data-invalid:border-danger">
-                <span className="mr-2 font-mono text-xs font-semibold text-ink-muted select-none">
-                  {isUsd ? 'USD' : 'Bs.'}
-                </span>
-                <Input
-                  ref={amountInputRef}
-                  name="entry-amount"
-                  autoComplete="off"
-                  spellCheck={false}
-                  inputMode="decimal"
-                  placeholder="0,00"
-                  value={amount}
-                  onValueChange={(next) => {
-                    setAmount(next);
-                    if (formError) {
-                      setFormError(null);
-                    }
-                  }}
-                  className="w-full bg-transparent font-mono text-base font-semibold text-ink tabular-nums outline-none placeholder:text-ink-muted"
-                />
-              </InputGroup>
+              <NumberInput
+                name="entry-amount"
+                locale="es-VE"
+                value={amount}
+                min={0}
+                step={0.01}
+                largeStep={100}
+                format={{ useGrouping: true, maximumFractionDigits: 2 }}
+                onValueChange={(next) => {
+                  setAmount(next);
+                  if (formError) {
+                    setFormError(null);
+                  }
+                }}
+              >
+                <NumberInputGroup className="flex h-11 items-center rounded-xl border border-border-strong bg-surface px-3 transition-colors focus-within:border-accent focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring data-invalid:border-danger">
+                  <span className="mr-2 font-mono text-xs font-semibold text-ink-muted select-none">
+                    {isUsd ? 'USD' : 'Bs.'}
+                  </span>
+                  <NumberInputControl
+                    ref={amountInputRef}
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder="0,00"
+                    className="w-full bg-transparent font-mono text-base font-semibold text-ink tabular-nums outline-none placeholder:text-ink-muted"
+                  />
+                </NumberInputGroup>
+              </NumberInput>
             </Field>
 
             <Segmented

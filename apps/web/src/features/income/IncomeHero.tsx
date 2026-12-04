@@ -1,7 +1,8 @@
 import type { CurrencyCode, IslrSimulationOutput } from '@carlosreyesdev/islr-engine';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/react/field';
-import { Input, InputGroup } from '@ui-sdk/react/input';
+import { Input } from '@ui-sdk/react/input';
+import { NumberInput, NumberInputControl, NumberInputGroup } from '@ui-sdk/react/number-input';
 import { ChevronDown, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { getMonetaryErrorMessage, getRateSourceLabel } from '../../core/engine';
@@ -77,9 +78,13 @@ const QUICK_PRESETS: readonly QuickPreset[] = [
   },
 ];
 
-function formatCleanNumeric(value: number): string {
-  const rounded = Math.round(value * 100) / 100;
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2).replace('.', ',');
+function roundTwoDecimals(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function parseAmountOrNull(raw: string): number | null {
+  const parsed = parseDraftNumber(raw);
+  return parsed.isEmpty || parsed.isInvalid ? null : parsed.value;
 }
 
 export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput }) {
@@ -93,7 +98,7 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
   const updateLumpSum = useCalculatorStore((state) => state.updateLumpSumIncome);
 
   const [period, setPeriod] = useState<IncomePeriod>('annual');
-  const [monthlyDraft, setMonthlyDraft] = useState('');
+  const [monthlyAmount, setMonthlyAmount] = useState<number | null>(null);
   const lastWrittenAnnualRef = useRef<string>(lumpSum.amount);
   const amountInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -102,16 +107,8 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
       return;
     }
     lastWrittenAnnualRef.current = lumpSum.amount;
-    if (lumpSum.amount.trim().length === 0) {
-      setMonthlyDraft('');
-      return;
-    }
-    const parsedAnnual = parseDraftNumber(lumpSum.amount);
-    setMonthlyDraft(
-      !parsedAnnual.isEmpty && !parsedAnnual.isInvalid && parsedAnnual.value > 0
-        ? formatCleanNumeric(parsedAnnual.value / 12)
-        : '',
-    );
+    const annual = parseAmountOrNull(lumpSum.amount);
+    setMonthlyAmount(annual !== null && annual > 0 ? roundTwoDecimals(annual / 12) : null);
   }, [lumpSum.amount]);
 
   const activeView: IncomeView = incomeMode === 'entries' ? 'entries' : period;
@@ -148,43 +145,33 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
       setIncomeMode('lump-sum');
     }
     if (nextView === 'monthly' && period !== 'monthly') {
-      const parsedAnnual = parseDraftNumber(lumpSum.amount);
-      setMonthlyDraft(
-        !parsedAnnual.isEmpty && !parsedAnnual.isInvalid && parsedAnnual.value > 0
-          ? formatCleanNumeric(parsedAnnual.value / 12)
-          : '',
-      );
+      const annual = parseAmountOrNull(lumpSum.amount);
+      setMonthlyAmount(annual !== null && annual > 0 ? roundTwoDecimals(annual / 12) : null);
     }
     setPeriod(nextView);
   };
 
-  const handleAmountChange = (raw: string) => {
+  const handleAmountChange = (next: number | null) => {
     if (period === 'annual') {
-      lastWrittenAnnualRef.current = raw;
-      updateLumpSum({ amount: raw });
+      const nextAnnual = next === null ? '' : String(next);
+      lastWrittenAnnualRef.current = nextAnnual;
+      updateLumpSum({ amount: nextAnnual });
       return;
     }
-    setMonthlyDraft(raw);
-    const trimmed = raw.trim();
-    if (trimmed.length === 0) {
+    setMonthlyAmount(next);
+    if (next === null) {
       lastWrittenAnnualRef.current = '';
       updateLumpSum({ amount: '' });
       return;
     }
-    const parsed = parseDraftNumber(trimmed);
-    if (parsed.isInvalid) {
-      lastWrittenAnnualRef.current = raw;
-      updateLumpSum({ amount: raw });
-      return;
-    }
-    const nextAnnual = formatCleanNumeric(parsed.value * 12);
+    const nextAnnual = String(roundTwoDecimals(next * 12));
     lastWrittenAnnualRef.current = nextAnnual;
     updateLumpSum({ amount: nextAnnual });
   };
 
   const handleApplyPreset = (preset: QuickPreset) => {
     setPeriod(preset.period);
-    setMonthlyDraft(preset.period === 'monthly' ? preset.rawInput : '');
+    setMonthlyAmount(preset.period === 'monthly' ? Number(preset.rawInput) : null);
     lastWrittenAnnualRef.current = preset.annualAmount;
     updateLumpSum({
       currency: preset.currency,
@@ -193,13 +180,14 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
   };
 
   const handleClearAmount = () => {
-    setMonthlyDraft('');
+    setMonthlyAmount(null);
     lastWrittenAnnualRef.current = '';
     updateLumpSum({ amount: '' });
     amountInputRef.current?.focus();
   };
 
-  const displayedInputValue = period === 'annual' ? lumpSum.amount : monthlyDraft;
+  const displayedNumericValue =
+    period === 'annual' ? parseAmountOrNull(lumpSum.amount) : monthlyAmount;
 
   return (
     <section
@@ -257,40 +245,47 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
             className="flex flex-col gap-1.5"
           >
             <FieldLabel className="sr-only">Monto de ingreso anual</FieldLabel>
-            <InputGroup className="flex h-15 items-center rounded-xl border border-border-strong bg-surface px-4 transition-colors focus-within:border-accent focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring data-invalid:border-danger">
-              <span className="mr-3 font-mono text-sm font-semibold text-ink-muted select-none">
-                {isUsd ? 'USD' : 'Bs.'}
-              </span>
-              <Input
-                ref={amountInputRef}
-                name="annual-income"
-                autoComplete="off"
-                spellCheck={false}
-                inputMode="decimal"
-                placeholder="0,00"
-                value={displayedInputValue}
-                onValueChange={handleAmountChange}
-                className="w-full bg-transparent font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums outline-none placeholder:text-ink-muted sm:text-3xl"
-              />
-              {period === 'monthly' ? (
-                <span className="ml-2 shrink-0 font-mono text-xs font-medium text-ink-muted select-none">
-                  / mes
+            <NumberInput
+              name="annual-income"
+              locale="es-VE"
+              value={displayedNumericValue}
+              min={0}
+              step={0.01}
+              largeStep={100}
+              format={{ useGrouping: true, maximumFractionDigits: 2 }}
+              onValueChange={(next) => handleAmountChange(next)}
+            >
+              <NumberInputGroup className="flex h-15 items-center rounded-xl border border-border-strong bg-surface px-4 transition-colors focus-within:border-accent focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring data-invalid:border-danger">
+                <span className="mr-3 font-mono text-sm font-semibold text-ink-muted select-none">
+                  {isUsd ? 'USD' : 'Bs.'}
                 </span>
-              ) : null}
-              {displayedInputValue.trim().length > 0 ? (
-                <AppButton
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="ml-1.5 h-9 w-9 shrink-0 text-ink-muted hover:text-ink print:hidden"
-                  aria-label="Limpiar monto de ingreso"
-                  title="Limpiar monto"
-                  onClick={handleClearAmount}
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </AppButton>
-              ) : null}
-            </InputGroup>
+                <NumberInputControl
+                  ref={amountInputRef}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="0,00"
+                  className="w-full bg-transparent font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums outline-none placeholder:text-ink-muted sm:text-3xl"
+                />
+                {period === 'monthly' ? (
+                  <span className="ml-2 shrink-0 font-mono text-xs font-medium text-ink-muted select-none">
+                    / mes
+                  </span>
+                ) : null}
+                {displayedNumericValue !== null ? (
+                  <AppButton
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="ml-1.5 h-9 w-9 shrink-0 text-ink-muted hover:text-ink print:hidden"
+                    aria-label="Limpiar monto de ingreso"
+                    title="Limpiar monto"
+                    onClick={handleClearAmount}
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </AppButton>
+                ) : null}
+              </NumberInputGroup>
+            </NumberInput>
             {errorMessages.length > 0 ? (
               <FieldError match className="text-xs font-medium text-danger">
                 {errorMessages.join(' ')}

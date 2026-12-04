@@ -110,6 +110,7 @@ export function GrossOverrideEditor({ simulation }: { simulation: IslrSimulation
         <MoneyField
           label="Ingresos brutos anuales (Art. 77)"
           helpText="Total de ingresos facturados o percibidos antes de restar costos y gastos deducibles de tu actividad económica."
+          grouping
           draft={grossOverride}
           resolved={resolvedGrossOverride}
           onChange={updateGrossOverride}

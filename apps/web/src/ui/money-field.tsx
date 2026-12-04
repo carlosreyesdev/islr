@@ -6,6 +6,7 @@ import type {
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field';
 import { Input, InputGroup } from '@ui-sdk/react/input';
+import { NumberInput, NumberInputControl, NumberInputGroup } from '@ui-sdk/react/number-input';
 import { ChevronDown } from 'lucide-react';
 import {
   type DatedMoneyDraft,
@@ -13,7 +14,7 @@ import {
   getRateSourceLabel,
   type UndatedMoneyDraft,
 } from '../core/engine';
-import { formatBs, formatIsoDate, formatRate, formatUt } from '../core/format';
+import { formatBs, formatIsoDate, formatRate, formatUt, parseDraftNumber } from '../core/format';
 import { HelpTip } from './help-tip';
 import { Segmented } from './segmented';
 
@@ -27,6 +28,7 @@ interface BaseMoneyFieldProps {
   hint?: string;
   helpText?: string;
   placeholder?: string;
+  grouping?: boolean;
 }
 
 export interface DatedMoneyFieldProps extends BaseMoneyFieldProps {
@@ -55,7 +57,7 @@ function slugifyFieldName(label: string): string {
 }
 
 export function MoneyField(props: MoneyFieldProps) {
-  const { label, hint, helpText, placeholder = '0,00', draft, resolved } = props;
+  const { label, hint, helpText, placeholder = '0,00', grouping = false, draft, resolved } = props;
   const isUsd = draft.currency === 'USD';
   const fieldKey = slugifyFieldName(label);
 
@@ -73,6 +75,10 @@ export function MoneyField(props: MoneyFieldProps) {
   const updatePatch = (patch: Partial<UndatedMoneyDraft>) => {
     props.onChange(patch);
   };
+
+  const parsedDraftAmount = parseDraftNumber(draft.amount);
+  const numericAmount =
+    parsedDraftAmount.isEmpty || parsedDraftAmount.isInvalid ? null : parsedDraftAmount.value;
 
   return (
     <div className="flex flex-col gap-2">
@@ -98,21 +104,46 @@ export function MoneyField(props: MoneyFieldProps) {
           className="flex flex-col gap-1"
         >
           <FieldLabel className="sr-only">Monto: {label}</FieldLabel>
-          <InputGroup className="flex h-11 items-center rounded-xl border border-border-strong bg-surface-elevated px-3.5 transition-colors focus-within:border-accent focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring data-invalid:border-danger">
-            <span className="mr-2 font-mono text-xs font-semibold text-ink-muted select-none">
-              {isUsd ? 'USD' : 'Bs.'}
-            </span>
-            <Input
+          {grouping ? (
+            <NumberInput
               name={`amount-${fieldKey}`}
-              autoComplete="off"
-              spellCheck={false}
-              inputMode="decimal"
-              placeholder={placeholder}
-              value={draft.amount}
-              onValueChange={(amount) => updatePatch({ amount })}
-              className="w-full bg-transparent font-mono text-sm text-ink tabular-nums outline-none placeholder:text-ink-muted"
-            />
-          </InputGroup>
+              locale="es-VE"
+              value={numericAmount}
+              min={0}
+              step={0.01}
+              largeStep={100}
+              format={{ useGrouping: true, maximumFractionDigits: 2 }}
+              onValueChange={(next) => updatePatch({ amount: next === null ? '' : String(next) })}
+            >
+              <NumberInputGroup className="flex h-11 items-center rounded-xl border border-border-strong bg-surface-elevated px-3.5 transition-colors focus-within:border-accent focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring data-invalid:border-danger">
+                <span className="mr-2 font-mono text-xs font-semibold text-ink-muted select-none">
+                  {isUsd ? 'USD' : 'Bs.'}
+                </span>
+                <NumberInputControl
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder={placeholder}
+                  className="w-full bg-transparent font-mono text-sm text-ink tabular-nums outline-none placeholder:text-ink-muted"
+                />
+              </NumberInputGroup>
+            </NumberInput>
+          ) : (
+            <InputGroup className="flex h-11 items-center rounded-xl border border-border-strong bg-surface-elevated px-3.5 transition-colors focus-within:border-accent focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring data-invalid:border-danger">
+              <span className="mr-2 font-mono text-xs font-semibold text-ink-muted select-none">
+                {isUsd ? 'USD' : 'Bs.'}
+              </span>
+              <Input
+                name={`amount-${fieldKey}`}
+                autoComplete="off"
+                spellCheck={false}
+                inputMode="decimal"
+                placeholder={placeholder}
+                value={draft.amount}
+                onValueChange={(amount) => updatePatch({ amount })}
+                className="w-full bg-transparent font-mono text-sm text-ink tabular-nums outline-none placeholder:text-ink-muted"
+              />
+            </InputGroup>
+          )}
           {hint && errorMessages.length === 0 ? (
             <FieldDescription className="text-xs leading-relaxed text-ink-muted">
               {hint}

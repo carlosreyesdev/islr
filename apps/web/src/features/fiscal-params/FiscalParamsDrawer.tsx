@@ -4,9 +4,16 @@ import {
   isFiscalParametersCustomized,
   OFFICIAL_FISCAL_PARAMETERS,
 } from '@carlosreyesdev/islr-engine';
-import { AlertCircle, Landmark, RefreshCw, RotateCcw } from 'lucide-react';
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
+import { AlertCircle, ChevronDown, Landmark, RefreshCw, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
-import { formatBs, formatIsoDate, formatRate, parseOptionalPositiveRate } from '../../core/format';
+import {
+  formatBs,
+  formatIsoDate,
+  formatRate,
+  formatUt,
+  parseOptionalPositiveRate,
+} from '../../core/format';
 import { useCalculatorStore } from '../../core/store';
 import { AppButton } from '../../ui/button';
 import { SideDrawer } from '../../ui/drawer';
@@ -34,6 +41,10 @@ export function FiscalParamsDrawer({
 
   const activeParams = customParams ?? OFFICIAL_FISCAL_PARAMETERS;
   const isCustomized = isFiscalParametersCustomized(activeParams);
+  const hasOverrides = isCustomized || globalManualRate.trim().length > 0;
+  const triggerAccessibleLabel = hasOverrides
+    ? 'Parámetros fiscales y tasa BCV (personalizados)'
+    : 'Parámetros fiscales y tasa BCV';
   const parsedGlobalRate = parseOptionalPositiveRate(globalManualRate);
   const [paramError, setParamError] = useState<string | null>(null);
 
@@ -57,19 +68,32 @@ export function FiscalParamsDrawer({
     setGlobalManualRate(String(next));
   };
 
-  const updateParam = <K extends keyof FiscalParameters>(key: K, value: FiscalParameters[K]) => {
+  const updateParam = <K extends 'fiscalYear' | 'utValueBs'>(
+    key: K,
+    value: FiscalParameters[K],
+  ) => {
     const accepted = setFiscalParameters({
       ...activeParams,
       [key]: value,
     });
     if (!accepted) {
       setParamError(
-        'Valor fuera de rango permitido por las reglas fiscales. Verifica que la UT sea positiva y que los valores sean válidos.',
+        'Valor fuera de rango permitido por las reglas fiscales. Verifica que la UT sea positiva y que el ejercicio fiscal sea válido.',
       );
     } else if (paramError) {
       setParamError(null);
     }
   };
+
+  const statutoryRows = [
+    { label: 'Umbral neto · Art. 77', ut: activeParams.filingThresholdNetUt },
+    { label: 'Umbral bruto · Art. 77', ut: activeParams.filingThresholdGrossUt },
+    { label: 'Desgravamen único · Art. 60', ut: activeParams.singleDeductionUt },
+    { label: 'Tope alquiler · Art. 59', ut: activeParams.rentCapUt },
+    { label: 'Tope hipoteca · Art. 59', ut: activeParams.mortgageInterestCapUt },
+    { label: 'Rebaja personal · Art. 61', ut: activeParams.personalRebateUt },
+    { label: 'Rebaja por carga · Art. 61', ut: activeParams.dependentRebateUt },
+  ];
 
   return (
     <SideDrawer
@@ -77,18 +101,18 @@ export function FiscalParamsDrawer({
         <>
           <Landmark className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="hidden sm:inline">Parámetros</span>
-          {isCustomized ? (
+          {hasOverrides ? (
             <span className="h-2 w-2 rounded-full bg-warning" aria-hidden="true" />
           ) : null}
         </>
       }
-      triggerLabel="Parámetros fiscales y tasa BCV"
-      triggerTitle="Parámetros fiscales y tasa BCV"
+      triggerLabel={triggerAccessibleLabel}
+      triggerTitle={triggerAccessibleLabel}
       triggerClassName="w-9 px-0 sm:w-auto sm:px-3"
       title="Parámetros fiscales y tasa BCV"
       description="Valores oficiales SENIAT y tasa de referencia vigentes."
       footer={
-        isCustomized || globalManualRate.trim().length > 0 ? (
+        hasOverrides ? (
           <AppButton
             variant="secondary"
             size="sm"
@@ -123,9 +147,9 @@ export function FiscalParamsDrawer({
                     : 'Sin tasa disponible'}
             </span>
           </div>
-          <AppButton variant="secondary" size="sm" onClick={onRefreshBcv}>
+          <AppButton variant="secondary" size="sm" disabled={bcvFetching} onClick={onRefreshBcv}>
             <RefreshCw
-              className={`h-3.5 w-3.5 ${bcvFetching ? 'animate-spin' : ''}`}
+              className={`h-3.5 w-3.5 ${bcvFetching ? 'animate-spin motion-reduce:animate-none' : ''}`}
               aria-hidden="true"
             />
             {bcvFetching ? 'Actualizando…' : 'Actualizar'}
@@ -157,18 +181,9 @@ export function FiscalParamsDrawer({
           </div>
         ) : null}
 
-        <div className="rounded-xl border border-border bg-surface-subtle p-3.5 text-xs text-ink-muted">
-          <p className="font-semibold text-ink">
-            {OFFICIAL_FISCAL_PARAMETERS.utReference.gazetteReference}
-          </p>
-          <p className="mt-1 tabular-nums">
-            UT oficial: {formatBs(OFFICIAL_FISCAL_PARAMETERS.utValueBs)} · Vigencia:{' '}
-            {formatIsoDate(OFFICIAL_FISCAL_PARAMETERS.utReference.effectiveDate)}
-          </p>
-        </div>
-
         <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
           <StepperField
+            name="fiscal-year"
             label="Ejercicio fiscal"
             value={activeParams.fiscalYear}
             min={2000}
@@ -180,6 +195,7 @@ export function FiscalParamsDrawer({
           />
 
           <StepperField
+            name="ut-value-bs"
             label="Unidad Tributaria (Bs.)"
             value={activeParams.utValueBs}
             min={1}
@@ -188,67 +204,46 @@ export function FiscalParamsDrawer({
             fullWidth
             onValueChange={(value) => updateParam('utValueBs', value)}
           />
-
-          <StepperField
-            label="Desgravamen único (Art. 60)"
-            value={activeParams.singleDeductionUt}
-            min={0}
-            step={10}
-            suffix="UT"
-            fullWidth
-            onValueChange={(value) => updateParam('singleDeductionUt', value)}
-          />
-
-          <StepperField
-            label="Tope alquiler vivienda"
-            value={activeParams.rentCapUt}
-            min={0}
-            step={50}
-            suffix="UT"
-            fullWidth
-            onValueChange={(value) => updateParam('rentCapUt', value)}
-          />
-
-          <StepperField
-            label="Tope intereses hipotecarios"
-            value={activeParams.mortgageInterestCapUt}
-            min={0}
-            step={50}
-            suffix="UT"
-            fullWidth
-            onValueChange={(value) => updateParam('mortgageInterestCapUt', value)}
-          />
-
-          <StepperField
-            label="Umbral neto Art. 77"
-            value={activeParams.filingThresholdNetUt}
-            min={0}
-            step={50}
-            suffix="UT"
-            fullWidth
-            onValueChange={(value) => updateParam('filingThresholdNetUt', value)}
-          />
-
-          <StepperField
-            label="Umbral bruto Art. 77"
-            value={activeParams.filingThresholdGrossUt}
-            min={0}
-            step={50}
-            suffix="UT"
-            fullWidth
-            onValueChange={(value) => updateParam('filingThresholdGrossUt', value)}
-          />
-
-          <StepperField
-            label="Rebaja personal (Art. 61)"
-            value={activeParams.personalRebateUt}
-            min={0}
-            step={1}
-            suffix="UT"
-            fullWidth
-            onValueChange={(value) => updateParam('personalRebateUt', value)}
-          />
         </div>
+
+        <Collapsible className="border-t border-border pt-3">
+          <CollapsibleTrigger className="group -mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-surface-subtle cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-xs font-semibold text-ink">Base legal vigente</span>
+              <span className="text-xs text-ink-muted tabular-nums">
+                Ley de ISLR · UT oficial {formatBs(OFFICIAL_FISCAL_PARAMETERS.utValueBs)}
+              </span>
+            </div>
+            <ChevronDown
+              className="h-4 w-4 shrink-0 text-ink-muted transition-transform duration-200 motion-reduce:transition-none group-data-open:rotate-180"
+              aria-hidden="true"
+            />
+          </CollapsibleTrigger>
+
+          <CollapsiblePanel>
+            <p className="mt-2 text-xs leading-relaxed text-ink-muted tabular-nums">
+              G.O. Ext. N° 6.210 · {OFFICIAL_FISCAL_PARAMETERS.utReference.gazetteReference} (desde{' '}
+              {formatIsoDate(OFFICIAL_FISCAL_PARAMETERS.utReference.effectiveDate)}).
+            </p>
+
+            <dl className="mt-3 divide-y divide-border/70 border-t border-border/70">
+              {statutoryRows.map((row) => (
+                <div
+                  key={row.label}
+                  className="flex items-baseline justify-between gap-3 py-2 text-xs tabular-nums"
+                >
+                  <dt className="text-ink-muted">{row.label}</dt>
+                  <dd className="flex shrink-0 flex-col items-end font-mono sm:flex-row sm:items-baseline sm:gap-2.5">
+                    <span className="font-semibold text-ink">{formatUt(row.ut)}</span>
+                    <span className="text-ink-muted">
+                      {formatBs(row.ut * activeParams.utValueBs)}
+                    </span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </CollapsiblePanel>
+        </Collapsible>
       </div>
     </SideDrawer>
   );
