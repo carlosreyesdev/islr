@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@carlosreyesdev/islr-engine": "workspace:*",
-    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-query": "^5.108.7",
     "@ui-sdk/core": "0.1.0-beta.24",
     "@ui-sdk/react": "0.1.0-beta.24",
     "clsx": "^2.1.1",
