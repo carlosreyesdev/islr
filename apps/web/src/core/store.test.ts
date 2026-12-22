@@ -26,13 +26,16 @@ describe('useCalculatorStore', () => {
     expect(useCalculatorStore.getState().draft.incomeEntries).toHaveLength(1);
   });
 
-  it('clamps dependent count and validates custom fiscal parameters', () => {
+  it('updates deduction categories, catastrophic flag, and validates custom fiscal parameters', () => {
     const store = useCalculatorStore.getState();
-    store.setDependentCount(99);
-    expect(useCalculatorStore.getState().draft.dependentCount).toBe(50);
+    store.setCatastrophicHealth(true);
+    expect(useCalculatorStore.getState().draft.deductions.catastrophicHealth).toBe(true);
 
-    store.setDependentCount(-4);
-    expect(useCalculatorStore.getState().draft.dependentCount).toBe(0);
+    store.updateDeduction('health', { amount: '15000' });
+    expect(useCalculatorStore.getState().draft.deductions.health.amount).toBe('15000');
+
+    store.updateLaborIncome('regular', { amount: '9000000' });
+    expect(useCalculatorStore.getState().draft.laborIncome.regular.amount).toBe('9000000');
 
     store.setFiscalParameters({
       ...OFFICIAL_FISCAL_PARAMETERS,

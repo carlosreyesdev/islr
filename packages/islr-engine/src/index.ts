@@ -11,5 +11,6 @@ export * from './deductions.js';
 export * from './evaluate.js';
 export * from './fiscal-parameters.js';
 export * from './islr.js';
+export * from './labor-income.js';
 export * from './monetary.js';
 export * from './numeric.js';

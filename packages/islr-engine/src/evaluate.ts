@@ -15,6 +15,7 @@ import {
 } from './deductions.js';
 import { type FiscalParameters, resolveFiscalParameters } from './fiscal-parameters.js';
 import type { IslrCalculationResult } from './islr.js';
+import { calculateLaborIncome, type LaborIncomeBreakdown } from './labor-income.js';
 import {
   type DatedMonetaryInput,
   type DatedMonetaryResolutionContext,
@@ -43,9 +44,12 @@ export type SimulationHousingDeductionInput =
 export interface SimulationDeductionsInput {
   regimeSelection?: DeductionRegimeSelection;
   education?: DatedMonetaryInput | null;
-  hcmInsurance?: DatedMonetaryInput | null;
-  medicalServices?: DatedMonetaryInput | null;
+  health?: DatedMonetaryInput | null;
+  /** Certified catastrophic, rare, orphan or highly complex disease expenses (Art. 57 num. 2). */
+  catastrophicHealth?: boolean;
   housing?: SimulationHousingDeductionInput | null;
+  food?: DatedMonetaryInput | null;
+  clothing?: DatedMonetaryInput | null;
 }
 
 export interface SimulationCreditsInput {
@@ -54,8 +58,17 @@ export interface SimulationCreditsInput {
   priorCredits?: UndatedMonetaryInput | null;
 }
 
+export interface SimulationLaborIncomeInput {
+  /** Regular and permanent personal-services income under an employment relationship (Art. 31). */
+  regularPermanent?: UndatedMonetaryInput | null;
+  /** Accidental or non-permanent perceptions (Art. 31). */
+  accidentalNonPermanent?: UndatedMonetaryInput | null;
+  /** Year-end bonuses / aguinaldos (Art. 31 Parágrafo Único num. 3). */
+  yearEndBonus?: UndatedMonetaryInput | null;
+}
+
 export interface IslrSimulationInput {
-  /** Optional partial or full fiscal parameter overrides; defaults to official SENIAT parameters */
+  /** Optional partial or full fiscal parameter overrides; defaults to official parameter set */
   fiscalParameters?: Partial<FiscalParameters> | null;
   /** Optional historical BCV USD/Bs rate list (any order; normalized internally) */
   bcvRates?: readonly BcvRatePoint[] | null;
@@ -63,12 +76,12 @@ export interface IslrSimulationInput {
   globalReferenceRateBs?: number | null;
   /** Annual income either as a single amount or a list of dated entries */
   income: SimulationIncomeInput;
-  /** Optional Art. 77 annual gross income override */
+  /** Optional annual gross taxable income override (Art. 57 global 50% cap) */
   annualGrossIncomeOverride?: UndatedMonetaryInput | null;
-  /** Optional Art. 59 itemized deductions & regime selection (defaults to 'auto') */
+  /** Optional Art. 57 detailed deductions & regime selection (defaults to 'auto') */
   deductions?: SimulationDeductionsInput | null;
-  /** Eligible dependents under Art. 61 (0..50, defaults to 0) */
-  dependentCount?: number;
+  /** Optional Art. 31 dependent labor income (regular, accidental, year-end bonus). */
+  laborIncome?: SimulationLaborIncomeInput | null;
   /** Optional withholdings, advances, and prior fiscal credits */
   credits?: SimulationCreditsInput | null;
 }
@@ -108,10 +121,22 @@ export interface ResolvedSimulationIncome {
 
 export interface ResolvedSimulationDeductions {
   education: ResolvedDatedMonetary;
-  hcmInsurance: ResolvedDatedMonetary;
-  medicalServices: ResolvedDatedMonetary;
+  health: ResolvedDatedMonetary;
   housingField: ResolvedDatedMonetary | null;
+  food: ResolvedDatedMonetary;
+  clothing: ResolvedDatedMonetary;
   totals: ItemizedDeductionTotals;
+  hasErrors: boolean;
+}
+
+export interface ResolvedSimulationLaborIncome {
+  regularPermanent: ResolvedUndatedMonetary;
+  accidentalNonPermanent: ResolvedUndatedMonetary;
+  yearEndBonus: ResolvedUndatedMonetary;
+  breakdown: LaborIncomeBreakdown;
+  totalTaxableBs: number;
+  totalTaxableUt: number;
+  hasEnteredAmount: boolean;
   hasErrors: boolean;
 }
 
@@ -128,12 +153,13 @@ export interface IslrSimulationOutput {
   fiscalParameters: FiscalParameters;
   referenceRate: ResolvedSimulationReferenceRate;
   income: ResolvedSimulationIncome;
+  labor: ResolvedSimulationLaborIncome;
   deductions: ResolvedSimulationDeductions;
   credits: ResolvedSimulationCredits;
   comparison: DeductionComparisonResult;
   /** Active ISLR calculation result (convenience alias for `comparison.activeResult`) */
   result: IslrCalculationResult;
-  /** Pure 8-step ledger, Tarifa N° 1 bracket progress, rate indicators, and reconciliation */
+  /** Pure 7-step ledger, Tarifa N° 1 bracket progress, rate indicators, and reconciliation */
   breakdown: TaxBreakdown;
   /** Structured, locale-free warnings & validation notices */
   warnings: readonly SimulationWarning[];
@@ -169,7 +195,7 @@ export function evaluateIslrSimulation(input: IslrSimulationInput): IslrSimulati
 
   // 1. Resolve global reference rate
   const explicitGlobalRate = positiveRateOrNull(input.globalReferenceRateBs);
-  const latestBcv = getLatestBcvRate(bcvRates);
+  const latestBcv = getLatestBcvRate(bcvRates, 'USD');
   const latestBcvRate = latestBcv ? positiveRateOrNull(latestBcv.rateBs) : null;
 
   const referenceRate: ResolvedSimulationReferenceRate =
@@ -248,7 +274,59 @@ export function evaluateIslrSimulation(input: IslrSimulationInput): IslrSimulati
   const directBsTotal = roundBs(directBsSum);
   const convertedUsdTotalBs = roundBs(convertedUsdBsSum);
   const originalUsdTotal = roundUsd(originalUsdSum);
-  const totalIncomeBs = roundBs(directBsTotal + convertedUsdTotalBs);
+  const otherIncomeBs = roundBs(directBsTotal + convertedUsdTotalBs);
+
+  // 2b. Resolve Art. 31 dependent labor income exclusions
+  const laborInput = input.laborIncome;
+  const laborRegularPermanent = resolveUndatedMonetaryAmount(
+    laborInput?.regularPermanent ?? ZERO_UNDATED_BS,
+    undatedContext,
+  );
+  const laborAccidental = resolveUndatedMonetaryAmount(
+    laborInput?.accidentalNonPermanent ?? ZERO_UNDATED_BS,
+    undatedContext,
+  );
+  const laborYearEndBonus = resolveUndatedMonetaryAmount(
+    laborInput?.yearEndBonus ?? ZERO_UNDATED_BS,
+    undatedContext,
+  );
+
+  for (const [key, field] of [
+    ['laborIncome.regularPermanent', laborRegularPermanent],
+    ['laborIncome.accidentalNonPermanent', laborAccidental],
+    ['laborIncome.yearEndBonus', laborYearEndBonus],
+  ] as const) {
+    if (!field.isValid) {
+      warnings.push({
+        code: 'invalid-field',
+        field: key,
+        detail: Object.values(field.errorCodes).join(','),
+      });
+    }
+  }
+
+  const laborBreakdown = calculateLaborIncome(
+    {
+      regularPermanentBs: laborRegularPermanent.amountBs,
+      accidentalNonPermanentBs: laborAccidental.amountBs,
+      yearEndBonusBs: laborYearEndBonus.amountBs,
+    },
+    fiscalParameters,
+  );
+
+  const labor: ResolvedSimulationLaborIncome = {
+    regularPermanent: laborRegularPermanent,
+    accidentalNonPermanent: laborAccidental,
+    yearEndBonus: laborYearEndBonus,
+    breakdown: laborBreakdown,
+    totalTaxableBs: laborBreakdown.taxableLaborBs,
+    totalTaxableUt: laborBreakdown.taxableLaborUt,
+    hasEnteredAmount: laborBreakdown.totalLaborBs > 0,
+    hasErrors:
+      !laborRegularPermanent.isValid || !laborAccidental.isValid || !laborYearEndBonus.isValid,
+  };
+
+  const totalIncomeBs = roundBs(otherIncomeBs + labor.totalTaxableBs);
   const totalIncomeUt = bsToUt(totalIncomeBs, fiscalParameters.utValueBs);
   const totalIncomeUsd =
     referenceRate.rateBs !== null ? bsToUsd(totalIncomeBs, referenceRate.rateBs) : null;
@@ -264,66 +342,7 @@ export function evaluateIslrSimulation(input: IslrSimulationInput): IslrSimulati
     hasErrors: incomeHasErrors,
   };
 
-  // 3. Resolve Art. 59 itemized deductions
-  const dedInput = input.deductions;
-  const education = resolveDatedMonetaryAmount(dedInput?.education ?? ZERO_DATED_BS, datedContext);
-  const hcmInsurance = resolveDatedMonetaryAmount(
-    dedInput?.hcmInsurance ?? ZERO_DATED_BS,
-    datedContext,
-  );
-  const medicalServices = resolveDatedMonetaryAmount(
-    dedInput?.medicalServices ?? ZERO_DATED_BS,
-    datedContext,
-  );
-
-  const housingInput = dedInput?.housing;
-  const housingType: HousingDeductionType = housingInput?.type ?? 'none';
-  const housingField =
-    housingInput && housingInput.type !== 'none'
-      ? resolveDatedMonetaryAmount(housingInput, datedContext)
-      : null;
-
-  for (const [key, field] of [
-    ['deductions.education', education],
-    ['deductions.hcmInsurance', hcmInsurance],
-    ['deductions.medicalServices', medicalServices],
-    ...(housingField ? ([[`deductions.${housingType}`, housingField]] as const) : []),
-  ] as const) {
-    if (!field.isValid) {
-      warnings.push({
-        code: 'invalid-field',
-        field: key,
-        detail: Object.values(field.errorCodes).join(','),
-      });
-    }
-  }
-
-  const deductionTotals = evaluateItemizedDeductionTotals(
-    {
-      educationBs: education.amountBs,
-      hcmInsuranceBs: hcmInsurance.amountBs,
-      medicalServicesBs: medicalServices.amountBs,
-      housingType,
-      housingAmountBs: housingField?.amountBs ?? 0,
-    },
-    fiscalParameters,
-    referenceRate.rateBs,
-  );
-
-  const deductions: ResolvedSimulationDeductions = {
-    education,
-    hcmInsurance,
-    medicalServices,
-    housingField,
-    totals: deductionTotals,
-    hasErrors:
-      !education.isValid ||
-      !hcmInsurance.isValid ||
-      !medicalServices.isValid ||
-      Boolean(housingField && !housingField.isValid),
-  };
-
-  // 4. Resolve tax credits & optional Art. 77 gross income override
+  // 3. Resolve tax credits
   const withholdings = resolveUndatedMonetaryAmount(
     input.credits?.withholdings ?? ZERO_UNDATED_BS,
     undatedContext,
@@ -363,7 +382,8 @@ export function evaluateIslrSimulation(input: IslrSimulationInput): IslrSimulati
     hasErrors: !withholdings.isValid || !advances.isValid || !priorCredits.isValid,
   };
 
-  let annualGrossIncomeBs: number | null = null;
+  // 4. Resolve annual gross taxable income (Art. 57 global cap) and optional override
+  let annualGrossIncomeBs = totalIncomeBs;
   if (input.annualGrossIncomeOverride) {
     const resolvedGross = resolveUndatedMonetaryAmount(
       input.annualGrossIncomeOverride,
@@ -386,14 +406,72 @@ export function evaluateIslrSimulation(input: IslrSimulationInput): IslrSimulati
     }
   }
 
-  // 5. Evaluate Single vs. Itemized regimes & derive analytical breakdown
+  // 5. Resolve Art. 57 detailed deductions
+  const dedInput = input.deductions;
+  const education = resolveDatedMonetaryAmount(dedInput?.education ?? ZERO_DATED_BS, datedContext);
+  const health = resolveDatedMonetaryAmount(dedInput?.health ?? ZERO_DATED_BS, datedContext);
+  const food = resolveDatedMonetaryAmount(dedInput?.food ?? ZERO_DATED_BS, datedContext);
+  const clothing = resolveDatedMonetaryAmount(dedInput?.clothing ?? ZERO_DATED_BS, datedContext);
+
+  const housingInput = dedInput?.housing;
+  const housingType: HousingDeductionType = housingInput?.type ?? 'none';
+  const housingField =
+    housingInput && housingInput.type !== 'none'
+      ? resolveDatedMonetaryAmount(housingInput, datedContext)
+      : null;
+
+  for (const [key, field] of [
+    ['deductions.education', education],
+    ['deductions.health', health],
+    ['deductions.food', food],
+    ['deductions.clothing', clothing],
+    ...(housingField ? ([[`deductions.${housingType}`, housingField]] as const) : []),
+  ] as const) {
+    if (!field.isValid) {
+      warnings.push({
+        code: 'invalid-field',
+        field: key,
+        detail: Object.values(field.errorCodes).join(','),
+      });
+    }
+  }
+
+  const deductionTotals = evaluateItemizedDeductionTotals(
+    {
+      educationBs: education.amountBs,
+      healthBs: health.amountBs,
+      catastrophicHealth: Boolean(dedInput?.catastrophicHealth),
+      housingType,
+      housingAmountBs: housingField?.amountBs ?? 0,
+      foodBs: food.amountBs,
+      clothingBs: clothing.amountBs,
+    },
+    fiscalParameters,
+    annualGrossIncomeBs,
+    referenceRate.rateBs,
+  );
+
+  const deductions: ResolvedSimulationDeductions = {
+    education,
+    health,
+    housingField,
+    food,
+    clothing,
+    totals: deductionTotals,
+    hasErrors:
+      !education.isValid ||
+      !health.isValid ||
+      !food.isValid ||
+      !clothing.isValid ||
+      Boolean(housingField && !housingField.isValid),
+  };
+
+  // 6. Evaluate Single (Art. 58) vs. Detailed (Art. 57) regimes & derive analytical breakdown
   const comparison = compareDeductionRegimes({
     fiscalParameters,
     annualNetEnrichmentBs: totalIncomeBs,
-    annualGrossIncomeBs,
     itemizedDeductions: deductionTotals,
     regimeSelection: dedInput?.regimeSelection ?? 'auto',
-    dependentCount: input.dependentCount ?? 0,
     credits: {
       withholdingsBs: withholdings.amountBs,
       advancesBs: advances.amountBs,
@@ -415,6 +493,7 @@ export function evaluateIslrSimulation(input: IslrSimulationInput): IslrSimulati
     fiscalParameters,
     referenceRate,
     income,
+    labor,
     deductions,
     credits,
     comparison,

@@ -7,13 +7,17 @@ import {
 import { createDefaultFiscalParameters, OFFICIAL_FISCAL_PARAMETERS } from './fiscal-parameters.js';
 import { utToBs } from './numeric.js';
 
-const ut = OFFICIAL_FISCAL_PARAMETERS.utValueBs;
+const TEST_UT_BS = 1000;
+const TEST_PARAMS = Object.freeze({
+  ...createDefaultFiscalParameters(),
+  utValueBs: TEST_UT_BS,
+});
 const ZERO_CREDITS = Object.freeze({ withholdingsBs: 0, advancesBs: 0, priorCreditsBs: 0 });
 
-describe('deductions', () => {
+describe('deductions — reformed Art. 57', () => {
   describe('evaluateHousingDeductionCap', () => {
     it('returns zeroed totals when housingType is none', () => {
-      expect(evaluateHousingDeductionCap('none', 999999, OFFICIAL_FISCAL_PARAMETERS)).toEqual({
+      expect(evaluateHousingDeductionCap('none', 999999, TEST_PARAMS)).toEqual({
         type: 'none',
         capUt: 0,
         capBs: 0,
@@ -27,105 +31,183 @@ describe('deductions', () => {
       });
     });
 
-    it('enforces 1,000 UT cap on mortgage interest and 800 UT cap on primary residence rent', () => {
-      const mortgageCapped = evaluateHousingDeductionCap(
-        'mortgage',
-        utToBs(1300, ut),
-        OFFICIAL_FISCAL_PARAMETERS,
-      );
-      expect(mortgageCapped.isCapped).toBe(true);
-      expect(mortgageCapped.allowedUt).toBe(1000);
-      expect(mortgageCapped.excessUt).toBe(300);
+    it('enforces the unified 2.730 UT cap on mortgage interest or rent + condominium', () => {
+      for (const housingType of ['mortgage', 'rent'] as const) {
+        const capped = evaluateHousingDeductionCap(
+          housingType,
+          utToBs(3000, TEST_UT_BS),
+          TEST_PARAMS,
+        );
+        expect(capped.isCapped).toBe(true);
+        expect(capped.capUt).toBe(2730);
+        expect(capped.allowedUt).toBe(2730);
+        expect(capped.excessUt).toBe(270);
 
-      const mortgageExact = evaluateHousingDeductionCap(
-        'mortgage',
-        utToBs(1000, ut),
-        OFFICIAL_FISCAL_PARAMETERS,
-      );
-      expect(mortgageExact.isCapped).toBe(false);
-      expect(mortgageExact.allowedUt).toBe(1000);
-      expect(mortgageExact.excessUt).toBe(0);
-
-      const rentCapped = evaluateHousingDeductionCap(
-        'rent',
-        utToBs(950, ut),
-        OFFICIAL_FISCAL_PARAMETERS,
-      );
-      expect(rentCapped.isCapped).toBe(true);
-      expect(rentCapped.allowedUt).toBe(800);
-      expect(rentCapped.excessUt).toBe(150);
+        const exact = evaluateHousingDeductionCap(
+          housingType,
+          utToBs(2730, TEST_UT_BS),
+          TEST_PARAMS,
+        );
+        expect(exact.isCapped).toBe(false);
+        expect(exact.allowedUt).toBe(2730);
+        expect(exact.excessUt).toBe(0);
+      }
     });
 
     it('respects custom housing caps including 0 UT cap', () => {
       const custom = createDefaultFiscalParameters();
-      custom.rentCapUt = 0;
+      custom.utValueBs = TEST_UT_BS;
+      custom.housingCapUt = 0;
 
-      const capped = evaluateHousingDeductionCap('rent', utToBs(200, ut), custom);
+      const capped = evaluateHousingDeductionCap('rent', utToBs(200, TEST_UT_BS), custom);
       expect(capped.isCapped).toBe(true);
       expect(capped.allowedUt).toBe(0);
-      expect(capped.allowedBs).toBe(0);
       expect(capped.excessUt).toBe(200);
     });
   });
 
   describe('evaluateItemizedDeductionTotals', () => {
-    it('aggregates uncapped categories + capped housing and computes reference USD', () => {
+    it('applies per-category caps and the joint global cap', () => {
       const totals = evaluateItemizedDeductionTotals(
         {
-          educationBs: utToBs(300, ut),
-          hcmInsuranceBs: utToBs(200, ut),
-          medicalServicesBs: utToBs(100, ut),
+          educationBs: utToBs(3000, TEST_UT_BS), // cap 2,730
+          healthBs: utToBs(12000, TEST_UT_BS), // cap 10,920
+          catastrophicHealth: false,
           housingType: 'rent',
-          housingAmountBs: utToBs(1000, ut), // capped to 800 UT
+          housingAmountBs: utToBs(3000, TEST_UT_BS), // cap 2,730
+          foodBs: utToBs(3000, TEST_UT_BS), // cap 2,730
+          clothingBs: utToBs(3000, TEST_UT_BS), // cap 2,730
         },
-        OFFICIAL_FISCAL_PARAMETERS,
+        TEST_PARAMS,
+        utToBs(1_000_000, TEST_UT_BS), // gross high enough that 50% does not bind
         65,
       );
 
-      expect(totals.totalEnteredUt).toBe(1600);
-      expect(totals.totalAllowedUt).toBe(1400);
-      expect(totals.totalEnteredUsd).toBeGreaterThan(0);
+      expect(totals.education.allowedUt).toBe(2730);
+      expect(totals.education.excessUt).toBe(270);
+      expect(totals.health.allowedUt).toBe(10920);
+      expect(totals.health.excessUt).toBe(1080);
+      expect(totals.housing.allowedUt).toBe(2730);
+      expect(totals.food.allowedUt).toBe(2730);
+      expect(totals.clothing.allowedUt).toBe(2730);
+
+      expect(totals.totalAllowedByCategoryUt).toBe(21840);
+      expect(totals.globalCapUt).toBe(10920);
+      expect(totals.globalCapApplied).toBe(true);
+      expect(totals.totalAllowedUt).toBe(10920);
+      expect(totals.globalExcessUt).toBe(10920);
+      expect(totals.isGlobalCapLimitedByGrossIncome).toBe(false);
       expect(totals.totalAllowedUsd).toBeGreaterThan(0);
-      expect(totals.hasAnyEnteredAmount).toBe(true);
+    });
+
+    it('raises health and global caps under certified catastrophic disease expenses', () => {
+      const totals = evaluateItemizedDeductionTotals(
+        {
+          educationBs: 0,
+          healthBs: utToBs(30000, TEST_UT_BS), // cap 25,200 under catastrophic regime
+          catastrophicHealth: true,
+          housingType: 'none',
+          housingAmountBs: 0,
+          foodBs: 0,
+          clothingBs: 0,
+        },
+        TEST_PARAMS,
+        utToBs(1_000_000, TEST_UT_BS),
+        65,
+      );
+
+      expect(totals.health.capUt).toBe(25200);
+      expect(totals.health.allowedUt).toBe(25200);
+      expect(totals.health.excessUt).toBe(4800);
+      expect(totals.globalCapUt).toBe(25200);
+      expect(totals.totalAllowedUt).toBe(25200);
+    });
+
+    it('caps the joint deduction at 50% of annual gross taxable income when lower', () => {
+      const totals = evaluateItemizedDeductionTotals(
+        {
+          educationBs: utToBs(2000, TEST_UT_BS),
+          healthBs: utToBs(8000, TEST_UT_BS),
+          catastrophicHealth: false,
+          housingType: 'none',
+          housingAmountBs: 0,
+          foodBs: 0,
+          clothingBs: 0,
+        },
+        TEST_PARAMS,
+        utToBs(10000, TEST_UT_BS), // 50% = 5,000 UT
+        65,
+      );
+
+      expect(totals.totalAllowedByCategoryUt).toBe(10000);
+      expect(totals.grossIncomeGlobalCapBs).toBe(utToBs(5000, TEST_UT_BS));
+      expect(totals.isGlobalCapLimitedByGrossIncome).toBe(true);
+      expect(totals.globalCapUt).toBe(5000);
+      expect(totals.globalCapApplied).toBe(true);
+      expect(totals.totalAllowedUt).toBe(5000);
+      expect(totals.globalExcessUt).toBe(5000);
+    });
+
+    it('returns zero totals and reference USD when no deductions are entered', () => {
+      const totals = evaluateItemizedDeductionTotals(
+        {
+          educationBs: 0,
+          healthBs: 0,
+          catastrophicHealth: false,
+          housingType: 'none',
+          housingAmountBs: 0,
+          foodBs: 0,
+          clothingBs: 0,
+        },
+        TEST_PARAMS,
+        utToBs(20000, TEST_UT_BS),
+        65,
+      );
+
+      expect(totals.hasAnyEnteredAmount).toBe(false);
+      expect(totals.totalEnteredUt).toBe(0);
+      expect(totals.totalAllowedUt).toBe(0);
+      expect(totals.globalCapApplied).toBe(false);
+      expect(totals.totalAllowedUsd).toBe(0);
     });
   });
 
   describe('compareDeductionRegimes', () => {
-    it('recommends itemized with exact savings when itemized > 774 UT', () => {
+    it('recommends detailed deductions with exact savings when they reduce the tax', () => {
       const comparison = compareDeductionRegimes({
-        fiscalParameters: OFFICIAL_FISCAL_PARAMETERS,
-        annualNetEnrichmentBs: utToBs(2774, ut),
-        itemizedDeductions: { totalAllowedUt: 1400, totalAllowedBs: utToBs(1400, ut) },
+        fiscalParameters: TEST_PARAMS,
+        annualNetEnrichmentBs: utToBs(20000, TEST_UT_BS),
+        itemizedDeductions: { totalAllowedUt: 5000, totalAllowedBs: utToBs(5000, TEST_UT_BS) },
         regimeSelection: 'auto',
-        dependentCount: 0,
         credits: ZERO_CREDITS,
         globalReferenceRateBs: 65,
       });
 
+      // Single: 20,000 * 14% - 1,736 = 1,064 UT
+      // Detailed: (20,000 - 5,000) * 9% - 896 = 454 UT
+      expect(comparison.singleResult.fiscalYearTaxUt).toBe(1064);
+      expect(comparison.itemizedResult.fiscalYearTaxUt).toBe(454);
       expect(comparison.recommendation).toBe('itemized');
       expect(comparison.optimalRegime).toBe('itemized');
       expect(comparison.activeRegime).toBe('itemized');
       expect(comparison.isTie).toBe(false);
       expect(comparison.isSuboptimalManualSelection).toBe(false);
-      expect(comparison.savingsUt).toBeGreaterThan(0);
-      expect(comparison.savingsBs).toBeGreaterThan(0);
-      expect(comparison.deductionDeltaUt).toBe(626);
+      expect(comparison.savingsUt).toBe(610);
+      expect(comparison.savingsBs).toBe(610000);
     });
 
-    it('recommends single when itemized < 774 UT and flags manual suboptimal penalty', () => {
+    it('flags a manual single selection as suboptimal when detailed deductions would save tax', () => {
       const comparison = compareDeductionRegimes({
-        fiscalParameters: OFFICIAL_FISCAL_PARAMETERS,
-        annualNetEnrichmentBs: utToBs(2500, ut),
-        itemizedDeductions: { totalAllowedUt: 300, totalAllowedBs: utToBs(300, ut) },
-        regimeSelection: 'itemized',
-        dependentCount: 0,
+        fiscalParameters: TEST_PARAMS,
+        annualNetEnrichmentBs: utToBs(20000, TEST_UT_BS),
+        itemizedDeductions: { totalAllowedUt: 5000, totalAllowedBs: utToBs(5000, TEST_UT_BS) },
+        regimeSelection: 'single',
         credits: ZERO_CREDITS,
         globalReferenceRateBs: 65,
       });
 
-      expect(comparison.recommendation).toBe('single');
-      expect(comparison.optimalRegime).toBe('single');
-      expect(comparison.activeRegime).toBe('itemized');
+      expect(comparison.optimalRegime).toBe('itemized');
+      expect(comparison.activeRegime).toBe('single');
       expect(comparison.isSuboptimalManualSelection).toBe(true);
       expect(comparison.manualSelectionPenaltyBs).toBe(comparison.savingsBs);
       expect(comparison.manualSelectionPenaltyUt).toBe(comparison.savingsUt);
@@ -133,11 +215,10 @@ describe('deductions', () => {
 
     it('detects tie-zero-tax and tie-equal-tax accurately', () => {
       const zeroTie = compareDeductionRegimes({
-        fiscalParameters: OFFICIAL_FISCAL_PARAMETERS,
-        annualNetEnrichmentBs: utToBs(500, ut),
-        itemizedDeductions: { totalAllowedUt: 900, totalAllowedBs: utToBs(900, ut) },
+        fiscalParameters: TEST_PARAMS,
+        annualNetEnrichmentBs: utToBs(5000, TEST_UT_BS),
+        itemizedDeductions: { totalAllowedUt: 1000, totalAllowedBs: utToBs(1000, TEST_UT_BS) },
         regimeSelection: 'auto',
-        dependentCount: 0,
         credits: ZERO_CREDITS,
         globalReferenceRateBs: 65,
       });
@@ -146,17 +227,23 @@ describe('deductions', () => {
       expect(zeroTie.savingsBs).toBe(0);
 
       const equalTie = compareDeductionRegimes({
-        fiscalParameters: OFFICIAL_FISCAL_PARAMETERS,
-        annualNetEnrichmentBs: utToBs(2500, ut),
-        itemizedDeductions: { totalAllowedUt: 774, totalAllowedBs: utToBs(774, ut) },
+        fiscalParameters: TEST_PARAMS,
+        annualNetEnrichmentBs: utToBs(20000, TEST_UT_BS),
+        itemizedDeductions: { totalAllowedUt: 0, totalAllowedBs: 0 },
         regimeSelection: 'auto',
-        dependentCount: 0,
         credits: ZERO_CREDITS,
         globalReferenceRateBs: 65,
       });
       expect(equalTie.recommendation).toBe('tie-equal-tax');
       expect(equalTie.isTie).toBe(true);
       expect(equalTie.savingsBs).toBe(0);
+      expect(equalTie.activeRegime).toBe('single');
+    });
+
+    it('uses the official UT-linked parameter defaults', () => {
+      expect(OFFICIAL_FISCAL_PARAMETERS.globalDeductionCapUt).toBe(10920);
+      expect(OFFICIAL_FISCAL_PARAMETERS.globalCatastrophicDeductionCapUt).toBe(25200);
+      expect(OFFICIAL_FISCAL_PARAMETERS.globalDeductionGrossIncomeCapPercent).toBe(50);
     });
   });
 });

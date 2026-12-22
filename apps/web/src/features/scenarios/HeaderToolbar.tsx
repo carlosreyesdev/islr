@@ -201,7 +201,7 @@ export function HeaderToolbar({
                   <Input
                     name="scenario-name"
                     autoComplete="off"
-                    placeholder="Ej. Con alquiler + 2 cargas…"
+                    placeholder="Ej. Con alquiler y gastos médicos…"
                     value={scenarioName}
                     onValueChange={setScenarioName}
                     className="h-10 rounded-xl border border-border-strong bg-surface-elevated px-3 text-sm text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
@@ -214,8 +214,8 @@ export function HeaderToolbar({
 
               {scenarios.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-border p-5 text-center text-xs leading-relaxed text-ink-muted">
-                  Aún no has guardado escenarios. Guarda el estado actual para comparar deducciones,
-                  cargas familiares o niveles de ingreso lado a lado.
+                  Aún no has guardado escenarios. Guarda el estado actual para comparar
+                  desgravámenes detallados o niveles de ingreso lado a lado.
                 </p>
               ) : (
                 <ul className="flex flex-col gap-2.5">

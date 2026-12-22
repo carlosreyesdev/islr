@@ -37,15 +37,26 @@ describe('ISLR Calculator App (focused progressive disclosure)', () => {
             JSON.stringify({
               updatedAt: '2026-03-06',
               rates: [
-                { date: '2026-01-30', rateBs: 334.25 },
-                { date: '2026-03-06', rateBs: 372.45 },
+                { date: '2026-01-30', currency: 'USD', rateBs: 334.25 },
+                { date: '2026-03-06', currency: 'USD', rateBs: 372.45 },
+                { date: '2026-03-06', currency: 'EUR', rateBs: 402.45 },
               ],
             }),
             { status: 200 },
           );
         }
+        if (url.includes('/historicos/')) {
+          const isEuro = url.includes('/euros/');
+          return new Response(
+            JSON.stringify([{ fecha: '2026-03-06', promedio: isEuro ? 402.45 : 372.45 }]),
+            { status: 200 },
+          );
+        }
         return new Response(
-          JSON.stringify({ promedio: 372.45, fechaActualizacion: '2026-03-06T18:00:00.000Z' }),
+          JSON.stringify({
+            promedio: url.includes('/euros/') ? 402.45 : 372.45,
+            fechaActualizacion: '2026-03-06T18:00:00.000Z',
+          }),
           { status: 200 },
         );
       }),
@@ -68,10 +79,10 @@ describe('ISLR Calculator App (focused progressive disclosure)', () => {
     expect(screen.queryByRole('button', { name: /Ver cómo se calculó/i })).not.toBeInTheDocument();
 
     const incomeInput = screen.getByLabelText('Monto de ingreso anual');
-    await user.type(incomeInput, '1500');
-    expect(useCalculatorStore.getState().draft.lumpSumIncome.amount).toBe('1500');
+    await user.type(incomeInput, '30000');
+    expect(useCalculatorStore.getState().draft.lumpSumIncome.amount).toBe('30000');
     await user.tab();
-    expect(incomeInput).toHaveValue('1.500');
+    expect(incomeInput).toHaveValue('30.000');
 
     await waitFor(() => {
       expect(screen.getByTestId('final-outcome-bs')).toBeInTheDocument();
@@ -98,26 +109,55 @@ describe('ISLR Calculator App (focused progressive disclosure)', () => {
     expect(within(screen.getByRole('tabpanel')).getAllByRole('meter').length).toBeGreaterThan(0);
 
     await user.click(screen.getByRole('button', { name: /Personalizar y reducir impuesto/i }));
-    expect(screen.getByRole('tab', { name: 'Cargas y créditos' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Créditos' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Desgravámenes' })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Avanzado' })).not.toBeInTheDocument();
 
     await user.click(
-      screen.getByRole('button', { name: /Ajustar tasa BCV o ingresos brutos \(Art\. 77\)/i }),
+      screen.getByRole('button', { name: /Ajustar tasa BCV o ingresos brutos \(Art\. 57\)/i }),
     );
 
     const grossSwitch = screen.getByRole('switch', {
-      name: 'Especificar ingresos brutos anuales distintos (Art. 77)',
+      name: 'Especificar ingresos brutos anuales distintos (Art. 57)',
     });
     grossSwitch.focus();
     await user.keyboard(' ');
     expect(grossSwitch).toHaveAttribute('aria-checked', 'true');
-    const grossInput = screen.getByLabelText('Monto: Ingresos brutos anuales (Art. 77)');
+    const grossInput = screen.getByLabelText('Monto: Ingresos brutos anuales (Art. 57)');
     expect(grossInput).toBeInTheDocument();
     await user.type(grossInput, '12000');
     await user.tab();
     expect(grossInput).toHaveValue('12.000');
     expect(useCalculatorStore.getState().draft.annualGrossIncomeOverride.amount).toBe('12000');
+  });
+
+  it('supports Art. 31 dependent labor income mode with exclusions breakdown', async () => {
+    const user = userEvent.setup();
+    renderApp();
+
+    await waitFor(() => {
+      expect(screen.getAllByText(/372,45/).length).toBeGreaterThan(0);
+    });
+
+    await user.click(screen.getByRole('radio', { name: 'Sueldo' }));
+    expect(useCalculatorStore.getState().draft.incomeMode).toBe('labor');
+
+    const regularInput = screen.getByLabelText('Monto: Remuneración regular y permanente');
+    await user.type(regularInput, '5000000');
+    await user.type(
+      screen.getByLabelText('Monto: Percepciones accidentales o no permanentes'),
+      '2000000',
+    );
+    await user.type(
+      screen.getByLabelText('Monto: Aguinaldos y bonificaciones de fin de año'),
+      '1000000',
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('final-outcome-bs')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Enriquecimiento neto laboral')).toBeInTheDocument();
+    expect(useCalculatorStore.getState().draft.laborIncome.regular.amount).toBe('5000000');
   });
 
   it('supports monthly quick presets, avoids duplicate income controls, and undoes scenario deletion', async () => {
@@ -137,7 +177,7 @@ describe('ISLR Calculator App (focused progressive disclosure)', () => {
     expect(screen.queryByRole('tab', { name: 'Avanzado' })).not.toBeInTheDocument();
     expect(screen.getAllByLabelText('Monto del pago')).toHaveLength(1);
     expect(
-      screen.getByRole('button', { name: /Ingresos brutos distintos \(Art\. 77\)/i }),
+      screen.getByRole('button', { name: /Ingresos brutos distintos \(Art\. 57\)/i }),
     ).toBeInTheDocument();
 
     const entryAmountInput = screen.getByLabelText('Monto del pago');
@@ -226,9 +266,11 @@ describe('ISLR Calculator App (focused progressive disclosure)', () => {
 
     await user.click(legalRefTrigger);
     expect(legalRefTrigger).toHaveAttribute('aria-expanded', 'true');
-    expect(within(paramsDrawer).getByText('Desgravamen único · Art. 60')).toBeInTheDocument();
-    expect(within(paramsDrawer).getByText('Rebaja por carga · Art. 61')).toBeInTheDocument();
-    expect(within(paramsDrawer).getByText(/38\.700,00/)).toBeInTheDocument();
+    expect(
+      within(paramsDrawer).getByText('Tramo exento / desgravamen único · Art. 58'),
+    ).toBeInTheDocument();
+    expect(within(paramsDrawer).getByText('Tope salud catastrófica · Art. 57')).toBeInTheDocument();
+    expect(within(paramsDrawer).getAllByText(/420\.000,00/).length).toBeGreaterThan(0);
   });
 
   it('keeps every visible control named and allows agents to act through closed sections and confirm reset', async () => {
@@ -265,7 +307,7 @@ describe('ISLR Calculator App (focused progressive disclosure)', () => {
     const updateResult = await agent.act({
       steps: [
         { ref: 'Monto de ingreso anual', action: 'setValue', args: ['2000'] },
-        { ref: 'Régimen de desgravámenes', action: 'setValue', args: ['Único (Art. 60)'] },
+        { ref: 'Régimen de desgravámenes', action: 'setValue', args: ['Único (Art. 58)'] },
       ],
     });
     expect(updateResult.ok, updateResult.error?.message).toBe(true);

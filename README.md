@@ -10,10 +10,11 @@ All tax calculations, Central Bank of Venezuela (BCV) exchange-rate conversions,
 
 - **Standalone Zero-Dependency Engine (`@carlosreyesdev/islr-engine`)**: Pure deterministic ES2022 TypeScript calculation engine with no runtime dependencies, usable in Node.js (≥ 20), Bun, Deno, Web Workers, browsers, CLIs, and APIs.
 - **Interactive Web Application (`@islr/web`)**: Local-first React 19 + Tailwind CSS v4 calculator with a Spanish (`es-VE`) user interface tailored for Venezuelan salaried workers, freelancers, and tax advisors.
-- **Flexible Income Entry**: Supports lump-sum income (annual or monthly ×12) and multi-date payment ledgers in Bolívares (`Bs.`) or US Dollars (`USD`) with historical BCV rate resolution.
-- **Automatic Deduction Optimization**: Compares the **Single Deduction** (Art. 60 — 774 UT) against **Itemized Deductions** (Art. 59 — education, HCM insurance, medical services, and capped mortgage interest or rent) and selects the most favorable regime automatically (or lets you override it).
-- **Full 8-Step SENIAT Liquidation**: Reconciled step-by-step tax breakdown, Art. 77 filing obligation checks, Art. 61 personal and family rebates, AR-C withholdings/advances/prior credits, effective & marginal tax rates, and Tarifa N° 1 bracket progress.
-- **Offline-Resilient BCV Rates**: Fetches live and historical official BCV USD/Bs. exchange rates from `ve.dolarapi.com` and automatically merges/falls back to a bundled local snapshot (`apps/web/public/bcv-rates-snapshot.json`), with optional manual overrides.
+- **Flexible Income Entry**: Supports lump-sum income (annual or monthly ×12), multi-date payment ledgers in Bolívares (`Bs.`) or US Dollars (`USD`) with historical BCV rate resolution, and **Art. 31 dependent labor income mode** (regular salary, accidental perceptions, and year-end bonuses with their legal exclusions).
+- **Automatic UT Resolution (COT Art. 356)**: Resolves the UT from the official BCV EUR/Bs rate through 2028 (with manual override) and falls back to the bundled reference for 2029+ until the INPC series is supplied.
+- **Automatic Deduction Optimization**: Compares the **Single Deduction** (Art. 58 — 8,400 UT via the 0% first bracket) against **Detailed Deductions** (Art. 57 — education, health, housing, food, and clothing with individual caps, a 50%-of-gross / statutory global cap, and a catastrophic-illness regime) and selects the most favorable regime automatically (or lets you override it).
+- **Full 7-Step SENIAT Liquidation**: Reconciled step-by-step tax breakdown, Art. 75 filing obligation checks, AR-C withholdings/advances/prior credits, effective & marginal tax rates, and reformed Tarifa N° 1 bracket progress.
+- **Offline-Resilient BCV Rates**: Fetches live and historical official BCV USD/Bs and EUR/Bs exchange rates from `ve.dolarapi.com` and automatically merges/falls back to a bundled local snapshot (`apps/web/public/bcv-rates-snapshot.json`), with optional manual overrides.
 - **Scenarios, Sharing & Print**: Save multiple scenarios locally in `localStorage` with live delta comparison and undoable deletion, generate compressed shareable links (`#s=`), and print clean PDF summaries.
 
 ## Workspace Structure
@@ -37,27 +38,27 @@ This repository is a `pnpm` workspace monorepo:
 
 Default parameters are sourced from Venezuelan statutory provisions and can be customized at runtime from the web app or passed as overrides to the engine:
 
-- **Legal Basis**: *Decreto con Rango, Valor y Fuerza de Ley de Impuesto Sobre la Renta* (G.O. Ext. N° 6.210, Dec 30, 2015).
-- **Tax Unit (*Unidad Tributaria*, UT)**: `Bs. 43.00` (G.O. N° 43.140 · Providencia SNAT/2025/000048, effective June 2, 2025).
-- **Default Fiscal Year**: `2026`.
-- **Filing Obligation Thresholds (Art. 77)**: Net annual income > `1,000 UT` or gross annual income > `1,500 UT`.
+- **Legal Basis**: *Reforma Parcial de la Ley de Impuesto Sobre la Renta* (approved Dec 21, 2026; effective upon Gaceta publication) + *Código Orgánico Tributario* Art. 356.
+- **Tax Unit (*Unidad Tributaria*, UT)**: COT Art. 356 — until Dec 31, 2028, `1 UT` equals the BCV official exchange rate of the highest-value currency (currently EUR); from 2029 it adjusts monthly by INPC. Default fallback is `Bs. 1,015.2072` (BCV EUR reference of Dec 22, 2026); editable as an override.
+- **Default Fiscal Year**: `2027`.
+- **Filing Obligation (Art. 75)**: Net annual enrichment > `8,400 UT`.
 - **Deductions**:
-  - **Single Deduction (Art. 60)**: `774 UT`.
-  - **Itemized Deductions (Art. 59)**: Education, HCM insurance, medical/dental/hospitalization services, plus housing capped at `1,000 UT` (mortgage interest) or `800 UT` (primary residence rent).
-- **Tax Rebates (Art. 61)**: `10 UT` personal rebate + `10 UT` per qualifying dependent.
+  - **Single Deduction (Art. 58)**: `8,400 UT`, materialized exclusively through the 0% first bracket of Tarifa N° 1 (not subtracted from the base).
+  - **Detailed Deductions (Art. 57)**: Education (`2,730 UT`), health (`10,920 UT`; `25,200 UT` for certified catastrophic/rare/high-complexity diseases), housing (`2,730 UT`), food (`2,730 UT`), clothing (`2,730 UT`); global cap = lesser of 50% of gross taxable income and `10,920 UT` (`25,200 UT` under the catastrophic regime). All require legal invoices.
+- **Tax Rebates**: Eliminated by the 2026 reform.
 
 ### Tarifa N° 1 Progressive Brackets
 
 | Bracket | Taxable Net Income (UT) | Rate | Subtrahend (UT) |
 | :-----: | :---------------------- | :--: | :-------------: |
-|    1    | Up to 1,000             |  6%  |        0        |
-|    2    | > 1,000 to 1,500        |  9%  |       30        |
-|    3    | > 1,500 to 2,000        | 12%  |       75        |
-|    4    | > 2,000 to 2,500        | 16%  |       155       |
-|    5    | > 2,500 to 3,000        | 20%  |       255       |
-|    6    | > 3,000 to 4,000        | 24%  |       375       |
-|    7    | > 4,000 to 6,000        | 29%  |       575       |
-|    8    | Over 6,000              | 34%  |       875       |
+|    1    | Up to 8,400             |  0%  |        0        |
+|    2    | > 8,400 to 11,200       |  4%  |       336       |
+|    3    | > 11,200 to 16,800      |  9%  |       896       |
+|    4    | > 16,800 to 26,600      | 14%  |      1,736      |
+|    5    | > 26,600 to 40,600      | 19%  |      3,066      |
+|    6    | > 40,600 to 61,600      | 24%  |      5,096      |
+|    7    | > 61,600 to 89,600      | 29%  |      8,176      |
+|    8    | Over 89,600             | 34%  |     12,656      |
 
 ## Tech Stack
 
@@ -111,14 +112,19 @@ pnpm dev
 import { evaluateIslrSimulation, type BcvRatePoint } from '@carlosreyesdev/islr-engine';
 
 const bcvRates: BcvRatePoint[] = [
-  { date: '2026-01-15', rateBs: 55.25 },
-  { date: '2026-03-06', rateBs: 65.0 },
+  { date: '2026-01-15', currency: 'USD', rateBs: 55.25 },
+  { date: '2026-03-06', currency: 'USD', rateBs: 65.0 },
+  { date: '2026-03-06', currency: 'EUR', rateBs: 71.5 },
 ];
 
 const output = evaluateIslrSimulation({
   bcvRates,
   income: { amount: 2000, currency: 'USD', date: '2026-03-06' },
-  dependentCount: 2,
+  laborIncome: {
+    regularPermanent: { amount: 600, currency: 'USD' },
+    accidentalNonPermanent: { amount: 100, currency: 'USD' },
+    yearEndBonus: { amount: 200, currency: 'USD' },
+  },
   deductions: {
     regimeSelection: 'auto',
     education: { amount: 25000, currency: 'Bs' },

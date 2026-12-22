@@ -2,10 +2,16 @@ import { positiveRateOrNull } from './numeric.js';
 
 export type IsoDateString = string;
 
+export type BcvCurrency = 'USD' | 'EUR';
+
+export const BCV_CURRENCIES: readonly BcvCurrency[] = ['USD', 'EUR'];
+
 export interface BcvRatePoint {
   /** Official BCV validity / value date (Fecha Valor), YYYY-MM-DD */
   date: IsoDateString;
-  /** Official USD/Bs exchange rate rounded to 4 decimals (> 0) */
+  /** Currency quoted against Bolívares (USD for income conversion, EUR for UT reference) */
+  currency: BcvCurrency;
+  /** Official currency/Bs exchange rate rounded to 4 decimals (> 0) */
   rateBs: number;
 }
 
@@ -74,15 +80,43 @@ export function getCaracasTodayIsoDate(now: Date = new Date()): IsoDateString {
   return safeDate.toISOString().slice(0, 10);
 }
 
-function toSortedUniquePoints(entries: Map<IsoDateString, number>): BcvRatePoint[] {
-  return Array.from(entries.entries())
-    .sort(([dateA], [dateB]) => dateA.localeCompare(dateB))
-    .map(([date, rateBs]) => ({ date, rateBs }));
+function isBcvCurrency(value: unknown): value is BcvCurrency {
+  return value === 'USD' || value === 'EUR';
+}
+
+function pointKey(point: Pick<BcvRatePoint, 'currency' | 'date'>): string {
+  return `${point.currency}|${point.date}`;
+}
+
+function toSortedUniquePoints(entries: Map<string, BcvRatePoint>): BcvRatePoint[] {
+  return Array.from(entries.values()).sort(
+    (a, b) => a.date.localeCompare(b.date) || a.currency.localeCompare(b.currency),
+  );
+}
+
+function collectValidPoints(
+  target: Map<string, BcvRatePoint>,
+  points: readonly BcvRatePoint[] | null | undefined,
+): void {
+  if (!points) {
+    return;
+  }
+  for (const point of points) {
+    const trimmedDate = typeof point.date === 'string' ? point.date.trim() : '';
+    const validRate = positiveRateOrNull(point.rateBs);
+    if (isValidIsoDate(trimmedDate) && isBcvCurrency(point.currency) && validRate !== null) {
+      target.set(pointKey({ currency: point.currency, date: trimmedDate }), {
+        date: trimmedDate,
+        currency: point.currency,
+        rateBs: validRate,
+      });
+    }
+  }
 }
 
 /**
- * Validates, rounds (4 decimals), deduplicates (last entry wins per date), and sorts
- * a raw list of BCV rate points into strictly ascending chronological order.
+ * Validates, rounds (4 decimals), deduplicates by `(currency, date)` (last entry wins),
+ * and sorts ascending by date then currency into a normalized list.
  */
 export function normalizeBcvRatePoints(
   points: readonly BcvRatePoint[] | null | undefined,
@@ -91,71 +125,56 @@ export function normalizeBcvRatePoints(
     return [];
   }
 
-  const byDate = new Map<IsoDateString, number>();
-  for (const point of points) {
-    const trimmedDate = typeof point.date === 'string' ? point.date.trim() : '';
-    const validRate = positiveRateOrNull(point.rateBs);
-    if (isValidIsoDate(trimmedDate) && validRate !== null) {
-      byDate.set(trimmedDate, validRate);
-    }
-  }
-
-  return toSortedUniquePoints(byDate);
+  const byKey = new Map<string, BcvRatePoint>();
+  collectValidPoints(byKey, points);
+  return toSortedUniquePoints(byKey);
 }
 
 /**
  * Merges a primary BCV rate list with supplemental historical points.
- * Primary points always take precedence for overlapping dates.
+ * Primary points always take precedence for overlapping `(currency, date)` keys.
  */
 export function mergeBcvRatePoints(
   primaryPoints: readonly BcvRatePoint[] | null | undefined,
   supplementalPoints: readonly BcvRatePoint[] | null | undefined,
 ): BcvRatePoint[] {
-  const byDate = new Map<IsoDateString, number>();
-
-  if (supplementalPoints) {
-    for (const point of supplementalPoints) {
-      const trimmedDate = typeof point.date === 'string' ? point.date.trim() : '';
-      const validRate = positiveRateOrNull(point.rateBs);
-      if (isValidIsoDate(trimmedDate) && validRate !== null) {
-        byDate.set(trimmedDate, validRate);
-      }
-    }
-  }
-
-  if (primaryPoints) {
-    for (const point of primaryPoints) {
-      const trimmedDate = typeof point.date === 'string' ? point.date.trim() : '';
-      const validRate = positiveRateOrNull(point.rateBs);
-      if (isValidIsoDate(trimmedDate) && validRate !== null) {
-        byDate.set(trimmedDate, validRate);
-      }
-    }
-  }
-
-  return toSortedUniquePoints(byDate);
+  const byKey = new Map<string, BcvRatePoint>();
+  collectValidPoints(byKey, supplementalPoints);
+  collectValidPoints(byKey, primaryPoints);
+  return toSortedUniquePoints(byKey);
 }
 
 /**
- * Returns the latest rate point from a sorted ascending BCV rate list.
+ * Returns the latest rate point for a currency from a normalized/sorted BCV rate list.
  */
 export function getLatestBcvRate(
   points: readonly BcvRatePoint[] | null | undefined,
+  currency: BcvCurrency = 'USD',
 ): BcvRatePoint | null {
   if (!points || points.length === 0) {
     return null;
   }
 
-  return points[points.length - 1] ?? null;
+  let latest: BcvRatePoint | null = null;
+  for (const point of points) {
+    if (point.currency !== currency) {
+      continue;
+    }
+    if (latest === null || point.date >= latest.date) {
+      latest = point;
+    }
+  }
+  return latest;
 }
 
 /**
- * Looks up the effective BCV rate for `requestedDate` using binary search over
- * a strictly ascending unique list of `BcvRatePoint`s.
+ * Looks up the effective BCV rate for `requestedDate` and `currency` using binary search over
+ * the filtered ascending unique list of `BcvRatePoint`s.
  */
 export function lookupBcvRateForDate(
   points: readonly BcvRatePoint[] | null | undefined,
   requestedDate: IsoDateString,
+  currency: BcvCurrency = 'USD',
 ): BcvDateLookupResult {
   if (!points || points.length === 0 || !isValidIsoDate(requestedDate)) {
     return {
@@ -166,8 +185,9 @@ export function lookupBcvRateForDate(
     };
   }
 
-  const first = points[0];
-  const last = points[points.length - 1];
+  const currencyPoints = points.filter((point) => point.currency === currency);
+  const first = currencyPoints[0];
+  const last = currencyPoints[currencyPoints.length - 1];
 
   if (!first || !last) {
     return {
@@ -198,12 +218,12 @@ export function lookupBcvRateForDate(
 
   // Binary search for greatest index where points[i].date <= requestedDate
   let low = 0;
-  let high = points.length - 1;
+  let high = currencyPoints.length - 1;
   let matchIndex = 0;
 
   while (low <= high) {
     const mid = (low + high) >> 1;
-    const midPoint = points[mid];
+    const midPoint = currencyPoints[mid];
     if (!midPoint) {
       break;
     }
@@ -225,7 +245,7 @@ export function lookupBcvRateForDate(
     }
   }
 
-  const prior = points[matchIndex];
+  const prior = currencyPoints[matchIndex];
   if (!prior) {
     return {
       status: 'unavailable',

@@ -1,21 +1,366 @@
 {
   "source": "snapshot",
-  "updatedAt": "2026-03-06",
+  "updatedAt": "2026-12-22",
   "rates": [
-    { "date": "2025-01-31", "rateBs": 58.0044 },
-    { "date": "2025-02-28", "rateBs": 64.2488 },
-    { "date": "2025-03-31", "rateBs": 69.5665 },
-    { "date": "2025-04-30", "rateBs": 86.8495 },
-    { "date": "2025-05-30", "rateBs": 96.8588 },
-    { "date": "2025-06-30", "rateBs": 107.6246 },
-    { "date": "2025-07-31", "rateBs": 124.5131 },
-    { "date": "2025-08-29", "rateBs": 146.9735 },
-    { "date": "2025-09-30", "rateBs": 177.6114 },
-    { "date": "2025-10-31", "rateBs": 221.7418 },
-    { "date": "2025-11-28", "rateBs": 245.6673 },
-    { "date": "2025-12-30", "rateBs": 298.1404 },
-    { "date": "2026-01-30", "rateBs": 334.25 },
-    { "date": "2026-02-27", "rateBs": 365.8 },
-    { "date": "2026-03-06", "rateBs": 372.45 }
+    {
+      "date": "2024-01-31",
+      "currency": "EUR",
+      "rateBs": 39.2102
+    },
+    {
+      "date": "2024-01-31",
+      "currency": "USD",
+      "rateBs": 36.2032
+    },
+    {
+      "date": "2024-02-29",
+      "currency": "EUR",
+      "rateBs": 39.1198
+    },
+    {
+      "date": "2024-02-29",
+      "currency": "USD",
+      "rateBs": 36.1304
+    },
+    {
+      "date": "2024-03-27",
+      "currency": "EUR",
+      "rateBs": 39.3792
+    },
+    {
+      "date": "2024-03-27",
+      "currency": "USD",
+      "rateBs": 36.334
+    },
+    {
+      "date": "2024-04-30",
+      "currency": "EUR",
+      "rateBs": 39.0343
+    },
+    {
+      "date": "2024-04-30",
+      "currency": "USD",
+      "rateBs": 36.4262
+    },
+    {
+      "date": "2024-05-31",
+      "currency": "EUR",
+      "rateBs": 39.6114
+    },
+    {
+      "date": "2024-05-31",
+      "currency": "USD",
+      "rateBs": 36.5372
+    },
+    {
+      "date": "2024-06-28",
+      "currency": "EUR",
+      "rateBs": 39.0175
+    },
+    {
+      "date": "2024-06-28",
+      "currency": "USD",
+      "rateBs": 36.4085
+    },
+    {
+      "date": "2024-07-31",
+      "currency": "EUR",
+      "rateBs": 39.5543
+    },
+    {
+      "date": "2024-07-31",
+      "currency": "USD",
+      "rateBs": 36.6128
+    },
+    {
+      "date": "2024-08-30",
+      "currency": "EUR",
+      "rateBs": 40.55
+    },
+    {
+      "date": "2024-08-30",
+      "currency": "USD",
+      "rateBs": 36.6259
+    },
+    {
+      "date": "2024-09-30",
+      "currency": "EUR",
+      "rateBs": 41.2335
+    },
+    {
+      "date": "2024-09-30",
+      "currency": "USD",
+      "rateBs": 36.9086
+    },
+    {
+      "date": "2024-10-31",
+      "currency": "EUR",
+      "rateBs": 46.1983
+    },
+    {
+      "date": "2024-10-31",
+      "currency": "USD",
+      "rateBs": 42.5622
+    },
+    {
+      "date": "2024-11-29",
+      "currency": "EUR",
+      "rateBs": 49.9208
+    },
+    {
+      "date": "2024-11-29",
+      "currency": "USD",
+      "rateBs": 47.3138
+    },
+    {
+      "date": "2024-12-30",
+      "currency": "EUR",
+      "rateBs": 54.1069
+    },
+    {
+      "date": "2024-12-30",
+      "currency": "USD",
+      "rateBs": 51.9345
+    },
+    {
+      "date": "2025-01-31",
+      "currency": "EUR",
+      "rateBs": 60.5003
+    },
+    {
+      "date": "2025-01-31",
+      "currency": "USD",
+      "rateBs": 57.9666
+    },
+    {
+      "date": "2025-02-28",
+      "currency": "EUR",
+      "rateBs": 66.9113
+    },
+    {
+      "date": "2025-02-28",
+      "currency": "USD",
+      "rateBs": 64.2464
+    },
+    {
+      "date": "2025-03-31",
+      "currency": "EUR",
+      "rateBs": 75.3536
+    },
+    {
+      "date": "2025-03-31",
+      "currency": "USD",
+      "rateBs": 69.5664
+    },
+    {
+      "date": "2025-04-30",
+      "currency": "EUR",
+      "rateBs": 99.0128
+    },
+    {
+      "date": "2025-04-30",
+      "currency": "USD",
+      "rateBs": 86.8465
+    },
+    {
+      "date": "2025-05-30",
+      "currency": "EUR",
+      "rateBs": 109.9994
+    },
+    {
+      "date": "2025-05-30",
+      "currency": "USD",
+      "rateBs": 96.8577
+    },
+    {
+      "date": "2025-06-30",
+      "currency": "EUR",
+      "rateBs": 126.193
+    },
+    {
+      "date": "2025-06-30",
+      "currency": "USD",
+      "rateBs": 107.6245
+    },
+    {
+      "date": "2025-07-31",
+      "currency": "EUR",
+      "rateBs": 142.9539
+    },
+    {
+      "date": "2025-07-31",
+      "currency": "USD",
+      "rateBs": 124.5102
+    },
+    {
+      "date": "2025-08-29",
+      "currency": "EUR",
+      "rateBs": 171.5497
+    },
+    {
+      "date": "2025-08-29",
+      "currency": "USD",
+      "rateBs": 147.0825
+    },
+    {
+      "date": "2025-09-30",
+      "currency": "EUR",
+      "rateBs": 208.2847
+    },
+    {
+      "date": "2025-09-30",
+      "currency": "USD",
+      "rateBs": 177.6143
+    },
+    {
+      "date": "2025-10-31",
+      "currency": "EUR",
+      "rateBs": 258.8097
+    },
+    {
+      "date": "2025-10-31",
+      "currency": "USD",
+      "rateBs": 223.6459
+    },
+    {
+      "date": "2025-11-28",
+      "currency": "EUR",
+      "rateBs": 284.881
+    },
+    {
+      "date": "2025-11-28",
+      "currency": "USD",
+      "rateBs": 245.6697
+    },
+    {
+      "date": "2025-12-30",
+      "currency": "EUR",
+      "rateBs": 351.2454
+    },
+    {
+      "date": "2025-12-30",
+      "currency": "USD",
+      "rateBs": 298.1431
+    },
+    {
+      "date": "2026-01-30",
+      "currency": "EUR",
+      "rateBs": 439.468
+    },
+    {
+      "date": "2026-01-30",
+      "currency": "USD",
+      "rateBs": 367.3069
+    },
+    {
+      "date": "2026-02-27",
+      "currency": "EUR",
+      "rateBs": 493.1125
+    },
+    {
+      "date": "2026-02-27",
+      "currency": "USD",
+      "rateBs": 417.3579
+    },
+    {
+      "date": "2026-03-31",
+      "currency": "EUR",
+      "rateBs": 542.6382
+    },
+    {
+      "date": "2026-03-31",
+      "currency": "USD",
+      "rateBs": 473.8702
+    },
+    {
+      "date": "2026-04-30",
+      "currency": "EUR",
+      "rateBs": 569.7638
+    },
+    {
+      "date": "2026-04-30",
+      "currency": "USD",
+      "rateBs": 487.1192
+    },
+    {
+      "date": "2026-05-29",
+      "currency": "EUR",
+      "rateBs": 640.1443
+    },
+    {
+      "date": "2026-05-29",
+      "currency": "USD",
+      "rateBs": 549.3716
+    },
+    {
+      "date": "2026-06-30",
+      "currency": "EUR",
+      "rateBs": 710.1021
+    },
+    {
+      "date": "2026-06-30",
+      "currency": "USD",
+      "rateBs": 623.0223
+    },
+    {
+      "date": "2026-07-31",
+      "currency": "EUR",
+      "rateBs": 858.9825
+    },
+    {
+      "date": "2026-07-31",
+      "currency": "USD",
+      "rateBs": 746.6297
+    },
+    {
+      "date": "2026-08-31",
+      "currency": "EUR",
+      "rateBs": 922.6912
+    },
+    {
+      "date": "2026-08-31",
+      "currency": "USD",
+      "rateBs": 794.9917
+    },
+    {
+      "date": "2026-09-30",
+      "currency": "EUR",
+      "rateBs": 973.3097
+    },
+    {
+      "date": "2026-09-30",
+      "currency": "USD",
+      "rateBs": 859.0629
+    },
+    {
+      "date": "2026-10-30",
+      "currency": "EUR",
+      "rateBs": 992.8002
+    },
+    {
+      "date": "2026-10-30",
+      "currency": "USD",
+      "rateBs": 889.2553
+    },
+    {
+      "date": "2026-11-30",
+      "currency": "EUR",
+      "rateBs": 1016.3022
+    },
+    {
+      "date": "2026-11-30",
+      "currency": "USD",
+      "rateBs": 928.5454
+    },
+    {
+      "date": "2026-12-22",
+      "currency": "EUR",
+      "rateBs": 1015.2072
+    },
+    {
+      "date": "2026-12-22",
+      "currency": "USD",
+      "rateBs": 948.4638
+    }
   ]
 }

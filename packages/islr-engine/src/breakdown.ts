@@ -7,7 +7,6 @@ export type BreakdownStepId =
   | 'applied-deduction'
   | 'taxable-enrichment'
   | 'tax-per-tariff'
-  | 'applied-rebates'
   | 'fiscal-year-tax'
   | 'tax-credits'
   | 'final-balance';
@@ -16,7 +15,7 @@ export type BreakdownOperator = 'base' | 'subtract' | 'equals' | 'tariff';
 export type BracketStatus = 'inactive-exempt' | 'passed' | 'active' | 'upcoming';
 
 export interface BreakdownStep {
-  stepNumber: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  stepNumber: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   id: BreakdownStepId;
   operator: BreakdownOperator;
   amountBs: number;
@@ -57,7 +56,7 @@ export interface TaxRateIndicators {
   activeBracketId: number | null;
   isTopBracket: boolean;
   isExemptOrNoTaxableIncome: boolean;
-  exemptReason: 'no-income' | 'covered-by-deduction' | null;
+  exemptReason: 'no-income' | 'covered-by-deduction' | 'within-exempt-bracket' | null;
   nextBracketMargin: NextBracketMargin | null;
 }
 
@@ -148,7 +147,6 @@ export function buildTaxBreakdown(
       : 0;
 
   const appliedDeductionUsd = toReferenceUsd(result.appliedDeductionBs, referenceRateBs);
-  const appliedRebatesUsd = toReferenceUsd(result.appliedRebatesBs, referenceRateBs);
 
   const finalBalanceBs =
     result.outcome === 'tax-payable'
@@ -211,16 +209,6 @@ export function buildTaxBreakdown(
 
   const step5: BreakdownStep = {
     stepNumber: 5,
-    id: 'applied-rebates',
-    operator: 'subtract',
-    amountBs: result.appliedRebatesBs,
-    amountUt: result.appliedRebatesUt,
-    amountUsd: appliedRebatesUsd,
-    isSubtraction: true,
-  };
-
-  const step6: BreakdownStep = {
-    stepNumber: 6,
     id: 'fiscal-year-tax',
     operator: 'equals',
     amountBs: result.fiscalYearTaxBs,
@@ -229,8 +217,8 @@ export function buildTaxBreakdown(
     isSubtraction: false,
   };
 
-  const step7: BreakdownStep = {
-    stepNumber: 7,
+  const step6: BreakdownStep = {
+    stepNumber: 6,
     id: 'tax-credits',
     operator: 'subtract',
     amountBs: result.totalCreditsBs,
@@ -239,8 +227,8 @@ export function buildTaxBreakdown(
     isSubtraction: true,
   };
 
-  const step8: BreakdownStep = {
-    stepNumber: 8,
+  const step7: BreakdownStep = {
+    stepNumber: 7,
     id: 'final-balance',
     operator: 'equals',
     amountBs: finalBalanceBs,
@@ -249,17 +237,20 @@ export function buildTaxBreakdown(
     isSubtraction: false,
   };
 
-  const steps: readonly BreakdownStep[] = [step1, step2, step3, step4, step5, step6, step7, step8];
+  const steps: readonly BreakdownStep[] = [step1, step2, step3, step4, step5, step6, step7];
 
   const { rows: brackets, activeIndex } = buildBracketRows(fiscalParameters.brackets, result);
   const matchedBracket = result.taxableEnrichmentUt > 0 ? result.matchedBracket : null;
 
-  const isExemptOrNoTaxableIncome = matchedBracket === null || activeIndex < 0;
+  const isExemptOrNoTaxableIncome =
+    matchedBracket === null || activeIndex < 0 || matchedBracket.ratePercent === 0;
   const exemptReason: TaxRateIndicators['exemptReason'] = !isExemptOrNoTaxableIncome
     ? null
     : result.annualNetEnrichmentUt <= 0
       ? 'no-income'
-      : 'covered-by-deduction';
+      : matchedBracket?.ratePercent === 0
+        ? 'within-exempt-bracket'
+        : 'covered-by-deduction';
 
   const marginalRatePercent = matchedBracket ? matchedBracket.ratePercent : 0;
   const rateSpreadPercent = roundTo(Math.max(0, marginalRatePercent - effectiveRatePercent), 2);
@@ -307,8 +298,8 @@ export function buildTaxBreakdown(
 
   const reconciliation: TaxBreakdownReconciliation = {
     taxableEnrichmentDiffUt: roundUt(step1.amountUt - step2.amountUt - step3.amountUt),
-    fiscalYearTaxDiffUt: roundUt(step4.amountUt - step5.amountUt - step6.amountUt),
-    finalBalanceDiffBs: roundBs(step6.amountBs - step7.amountBs - result.signedBalanceBs),
+    fiscalYearTaxDiffUt: roundUt(step4.amountUt - step5.amountUt),
+    finalBalanceDiffBs: roundBs(step5.amountBs - step6.amountBs - result.signedBalanceBs),
   };
 
   return {

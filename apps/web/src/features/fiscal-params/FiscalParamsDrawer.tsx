@@ -2,7 +2,6 @@ import {
   type FiscalParameters,
   type IslrSimulationOutput,
   isFiscalParametersCustomized,
-  OFFICIAL_FISCAL_PARAMETERS,
 } from '@carlosreyesdev/islr-engine';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
 import { AlertCircle, ChevronDown, Landmark, RefreshCw, RotateCcw } from 'lucide-react';
@@ -39,8 +38,8 @@ export function FiscalParamsDrawer({
   const resetFiscalParameters = useCalculatorStore((state) => state.resetFiscalParameters);
   const setGlobalManualRate = useCalculatorStore((state) => state.setGlobalManualRate);
 
-  const activeParams = customParams ?? OFFICIAL_FISCAL_PARAMETERS;
-  const isCustomized = isFiscalParametersCustomized(activeParams);
+  const activeParams = simulation.fiscalParameters;
+  const isCustomized = customParams !== null && isFiscalParametersCustomized(customParams);
   const hasOverrides = isCustomized || globalManualRate.trim().length > 0;
   const triggerAccessibleLabel = hasOverrides
     ? 'Parámetros fiscales y tasa BCV (personalizados)'
@@ -72,10 +71,14 @@ export function FiscalParamsDrawer({
     key: K,
     value: FiscalParameters[K],
   ) => {
-    const accepted = setFiscalParameters({
+    const nextParams: FiscalParameters = {
       ...activeParams,
       [key]: value,
-    });
+      ...(key === 'utValueBs'
+        ? { utReference: { ...activeParams.utReference, basis: 'manual' as const } }
+        : {}),
+    };
+    const accepted = setFiscalParameters(nextParams);
     if (!accepted) {
       setParamError(
         'Valor fuera de rango permitido por las reglas fiscales. Verifica que la UT sea positiva y que el ejercicio fiscal sea válido.',
@@ -86,13 +89,19 @@ export function FiscalParamsDrawer({
   };
 
   const statutoryRows = [
-    { label: 'Umbral neto · Art. 77', ut: activeParams.filingThresholdNetUt },
-    { label: 'Umbral bruto · Art. 77', ut: activeParams.filingThresholdGrossUt },
-    { label: 'Desgravamen único · Art. 60', ut: activeParams.singleDeductionUt },
-    { label: 'Tope alquiler · Art. 59', ut: activeParams.rentCapUt },
-    { label: 'Tope hipoteca · Art. 59', ut: activeParams.mortgageInterestCapUt },
-    { label: 'Rebaja personal · Art. 61', ut: activeParams.personalRebateUt },
-    { label: 'Rebaja por carga · Art. 61', ut: activeParams.dependentRebateUt },
+    { label: 'Umbral para declarar · Art. 75', ut: activeParams.filingThresholdNetUt },
+    { label: 'Tramo exento / desgravamen único · Art. 58', ut: activeParams.exemptBaseUt },
+    { label: 'Tope educación · Art. 57', ut: activeParams.educationCapUt },
+    { label: 'Tope salud · Art. 57', ut: activeParams.healthCapUt },
+    { label: 'Tope salud catastrófica · Art. 57', ut: activeParams.catastrophicHealthCapUt },
+    { label: 'Tope vivienda · Art. 57', ut: activeParams.housingCapUt },
+    { label: 'Tope alimentación · Art. 57', ut: activeParams.foodCapUt },
+    { label: 'Tope vestimenta · Art. 57', ut: activeParams.clothingCapUt },
+    { label: 'Tope global · Art. 57', ut: activeParams.globalDeductionCapUt },
+    {
+      label: 'Tope global catastrófico · Art. 57',
+      ut: activeParams.globalCatastrophicDeductionCapUt,
+    },
   ];
 
   return (
@@ -156,6 +165,21 @@ export function FiscalParamsDrawer({
           </AppButton>
         </div>
 
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-subtle p-3.5 text-xs tabular-nums">
+          <div className="flex flex-col gap-0.5">
+            <span className="font-semibold text-ink">
+              UT vigente: {formatBs(activeParams.utValueBs)}
+            </span>
+            <span className="text-ink-muted">
+              {activeParams.utReference.basis === 'manual'
+                ? 'Override manual'
+                : activeParams.utReference.basis === 'inpc'
+                  ? `Ajuste INPC (${formatIsoDate(activeParams.utReference.effectiveDate)})`
+                  : `EUR/BCV al ${formatIsoDate(activeParams.utReference.effectiveDate)}`}
+            </span>
+          </div>
+        </div>
+
         <OptionalStepperField
           name="global-manual-rate"
           label="Tasa global USD/Bs manual (opcional)"
@@ -197,6 +221,7 @@ export function FiscalParamsDrawer({
           <StepperField
             name="ut-value-bs"
             label="Unidad Tributaria (Bs.)"
+            description="COT Art. 356: referencia BCV EUR hasta 2028; editable como override."
             value={activeParams.utValueBs}
             min={1}
             step={1}
@@ -211,7 +236,7 @@ export function FiscalParamsDrawer({
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="text-xs font-semibold text-ink">Base legal vigente</span>
               <span className="text-xs text-ink-muted tabular-nums">
-                Ley de ISLR · UT oficial {formatBs(OFFICIAL_FISCAL_PARAMETERS.utValueBs)}
+                Reforma ISLR {activeParams.fiscalYear} · UT ref. {formatBs(activeParams.utValueBs)}
               </span>
             </div>
             <ChevronDown
@@ -222,8 +247,8 @@ export function FiscalParamsDrawer({
 
           <CollapsiblePanel>
             <p className="mt-2 text-xs leading-relaxed text-ink-muted tabular-nums">
-              G.O. Ext. N° 6.210 · {OFFICIAL_FISCAL_PARAMETERS.utReference.gazetteReference} (desde{' '}
-              {formatIsoDate(OFFICIAL_FISCAL_PARAMETERS.utReference.effectiveDate)}).
+              {activeParams.utReference.gazetteReference} (ref.{' '}
+              {formatIsoDate(activeParams.utReference.effectiveDate)}).
             </p>
 
             <dl className="mt-3 divide-y divide-border/70 border-t border-border/70">

@@ -26,22 +26,28 @@ const IncomeEntrySchema = DatedMoneySchema.extend({
 });
 
 const ShareDraftSchema = z.object({
-  v: z.literal(1),
-  incomeMode: z.enum(['lump-sum', 'entries']),
+  v: z.literal(2),
+  incomeMode: z.enum(['lump-sum', 'entries', 'labor']),
   lumpSumIncome: DatedMoneySchema,
   incomeEntries: z.array(IncomeEntrySchema).min(1).max(100),
+  laborIncome: z.object({
+    regular: UndatedMoneySchema,
+    accidental: UndatedMoneySchema,
+    bonus: UndatedMoneySchema,
+  }),
   annualGrossIncomeOverride: UndatedMoneySchema.extend({
     enabled: z.boolean(),
   }),
   deductions: z.object({
     regimeSelection: RegimeSchema,
     education: DatedMoneySchema,
-    hcmInsurance: DatedMoneySchema,
-    medicalServices: DatedMoneySchema,
+    health: DatedMoneySchema,
+    catastrophicHealth: z.boolean(),
     housingType: HousingSchema,
     housing: DatedMoneySchema,
+    food: DatedMoneySchema,
+    clothing: DatedMoneySchema,
   }),
-  dependentCount: z.number().int().min(0).max(50),
   credits: z.object({
     withholdings: UndatedMoneySchema,
     advances: UndatedMoneySchema,
@@ -55,7 +61,7 @@ export const SHARE_HASH_PREFIX = '#s=';
 
 export function encodeDraftToHash(draft: SimulationDraft): string {
   const payload = {
-    v: 1 as const,
+    v: 2 as const,
     ...draft,
   };
   const compressed = LZString.compressToEncodedURIComponent(JSON.stringify(payload));

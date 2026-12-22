@@ -129,7 +129,7 @@ function resolveDatedUsdRate(params: {
 
   const lookup =
     !hasDateError && isValidIsoDate(trimmedDate)
-      ? lookupBcvRateForDate(context.bcvRates, trimmedDate)
+      ? lookupBcvRateForDate(context.bcvRates, trimmedDate, 'USD')
       : null;
   const suggestedBcvRateBs =
     lookup && lookup.rateBs !== null ? positiveRateOrNull(lookup.rateBs) : null;
@@ -203,7 +203,7 @@ function resolveDatedUsdRate(params: {
 }
 
 /**
- * Pure numeric resolver for dated Bs/USD amounts (income entries & Art. 59 deductions).
+ * Pure numeric resolver for dated Bs/USD amounts (income entries & Art. 57 deductions).
  */
 export function resolveDatedMonetaryAmount(
   input: DatedMonetaryInput,
@@ -283,7 +283,7 @@ export function resolveDatedMonetaryAmount(
 }
 
 /**
- * Pure numeric resolver for undated Bs/USD amounts (tax credits & Art. 77 gross income override).
+ * Pure numeric resolver for undated Bs/USD amounts (tax credits & Art. 57 gross income override).
  */
 export function resolveUndatedMonetaryAmount(
   input: UndatedMonetaryInput,

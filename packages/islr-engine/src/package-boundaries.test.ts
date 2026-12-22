@@ -43,6 +43,7 @@ describe('Package architectural isolation boundaries', () => {
       'fiscal-parameters.ts',
       'index.ts',
       'islr.ts',
+      'labor-income.ts',
       'monetary.ts',
       'numeric.ts',
     ]);

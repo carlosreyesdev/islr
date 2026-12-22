@@ -15,10 +15,9 @@ type BreakdownUnit = 'bs' | 'ut' | 'usd';
 
 const PRINT_STEP_LABELS: Record<BreakdownStepId, string> = {
   'annual-net-enrichment': 'Enriquecimiento neto anual',
-  'applied-deduction': 'Desgravamen aplicado',
+  'applied-deduction': 'Desgravamen detallado (Art. 57)',
   'taxable-enrichment': 'Enriquecimiento neto gravable',
   'tax-per-tariff': 'Impuesto según Tarifa N° 1',
-  'applied-rebates': 'Rebajas personales y familiares (Art. 61)',
   'fiscal-year-tax': 'Impuesto del ejercicio',
   'tax-credits': 'Retenciones, anticipos y créditos',
   'final-balance': 'Saldo final liquidado',
@@ -64,7 +63,6 @@ function buildReceiptRows(simulation: IslrSimulationOutput): ReceiptRow[] {
   const deductionStep = getStep('applied-deduction');
   const taxableStep = getStep('taxable-enrichment');
   const tariffStep = getStep('tax-per-tariff');
-  const rebatesStep = getStep('applied-rebates');
   const fiscalTaxStep = getStep('fiscal-year-tax');
   const creditsStep = getStep('tax-credits');
   const finalStep = getStep('final-balance');
@@ -114,7 +112,7 @@ function buildReceiptRows(simulation: IslrSimulationOutput): ReceiptRow[] {
   });
 
   const hasTaxSectionItems =
-    tariffStep.amountBs > 0 || rebatesStep.amountBs > 0 || creditsStep.amountBs > 0;
+    tariffStep.amountBs > 0 || activeBracket?.ratePercent === 0 || creditsStep.amountBs > 0;
 
   if (hasTaxSectionItems) {
     let firstInTaxSection = true;
@@ -124,7 +122,7 @@ function buildReceiptRows(simulation: IslrSimulationOutput): ReceiptRow[] {
       return value;
     };
 
-    if (tariffStep.amountBs > 0) {
+    if (tariffStep.amountBs > 0 || activeBracket?.ratePercent === 0) {
       rows.push({
         id: 'tariff',
         label: tariffLabel,
@@ -134,17 +132,7 @@ function buildReceiptRows(simulation: IslrSimulationOutput): ReceiptRow[] {
       });
     }
 
-    if (rebatesStep.amountBs > 0) {
-      rows.push({
-        id: 'rebates',
-        label: 'Rebajas (Art. 61)',
-        step: rebatesStep,
-        kind: 'deduction',
-        sectionBreak: consumeSectionBreak(),
-      });
-    }
-
-    if (creditsStep.amountBs > 0 && tariffStep.amountBs > 0) {
+    if (creditsStep.amountBs > 0 && (tariffStep.amountBs > 0 || activeBracket?.ratePercent === 0)) {
       rows.push({
         id: 'fiscal-year-tax',
         label: 'Impuesto del ejercicio',
@@ -438,7 +426,7 @@ export function BreakdownCollapsible({ simulation }: { simulation: IslrSimulatio
           {simulation.fiscalParameters.utValueBs} · Tasa ref.{' '}
           {formatRate(simulation.referenceRate.rateBs)}
         </div>
-        <h3 className="text-sm font-semibold text-ink">Liquidación paso a paso (8 pasos)</h3>
+        <h3 className="text-sm font-semibold text-ink">Liquidación paso a paso (7 pasos)</h3>
         <StepsPrintTable simulation={simulation} />
         <h3 className="text-sm font-semibold text-ink">Tarifa N° 1 (Art. 50 Ley de ISLR)</h3>
         <BracketsTable simulation={simulation} />

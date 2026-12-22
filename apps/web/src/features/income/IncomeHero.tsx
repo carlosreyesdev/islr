@@ -19,9 +19,10 @@ import { AppButton } from '../../ui/button';
 import { Segmented } from '../../ui/segmented';
 import { GrossOverrideEditor } from '../adjustments/AdjustmentsEditor';
 import { IncomeEntriesEditor, isPlaceholderOnlyIncomeEntries } from './IncomeEntriesEditor';
+import { LaborIncomeEditor } from './LaborIncomeEditor';
 
 type IncomePeriod = 'annual' | 'monthly';
-type IncomeView = IncomePeriod | 'entries';
+type IncomeView = IncomePeriod | 'entries' | 'labor';
 
 const CURRENCY_OPTIONS: readonly { value: CurrencyCode; label: string }[] = [
   { value: 'USD', label: 'USD' },
@@ -32,6 +33,7 @@ const VIEW_OPTIONS: readonly { value: IncomeView; label: string }[] = [
   { value: 'annual', label: 'Anual' },
   { value: 'monthly', label: 'Mensual ×12' },
   { value: 'entries', label: 'Por pagos' },
+  { value: 'labor', label: 'Sueldo' },
 ];
 
 interface QuickPreset {
@@ -111,7 +113,8 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
     setMonthlyAmount(annual !== null && annual > 0 ? roundTwoDecimals(annual / 12) : null);
   }, [lumpSum.amount]);
 
-  const activeView: IncomeView = incomeMode === 'entries' ? 'entries' : period;
+  const activeView: IncomeView =
+    incomeMode === 'entries' ? 'entries' : incomeMode === 'labor' ? 'labor' : period;
   const registeredEntriesCount = isPlaceholderOnlyIncomeEntries(incomeEntries)
     ? 0
     : incomeEntries.length;
@@ -141,7 +144,11 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
       setIncomeMode('entries');
       return;
     }
-    if (incomeMode === 'entries') {
+    if (nextView === 'labor') {
+      setIncomeMode('labor');
+      return;
+    }
+    if (incomeMode === 'entries' || incomeMode === 'labor') {
       setIncomeMode('lump-sum');
     }
     if (nextView === 'monthly' && period !== 'monthly') {
@@ -203,18 +210,22 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
           >
             {activeView === 'entries'
               ? 'Registra tus pagos por fecha'
-              : activeView === 'monthly'
-                ? '¿Cuánto ganas al mes?'
-                : '¿Cuánto ganaste en el año?'}
+              : activeView === 'labor'
+                ? 'Ingresos del trabajo dependiente'
+                : activeView === 'monthly'
+                  ? '¿Cuánto ganas al mes?'
+                  : '¿Cuánto ganaste en el año?'}
           </h2>
           <p className="text-xs leading-relaxed text-ink-muted text-pretty">
             {activeView === 'entries'
               ? registeredEntriesCount > 0
                 ? `Sumando ${registeredEntriesCount} ${registeredEntriesCount === 1 ? 'pago' : 'pagos'} con su tasa BCV por fecha.`
                 : 'Agrega cada ingreso con su fecha para aplicar la tasa BCV correspondiente.'
-              : activeView === 'monthly'
-                ? 'Multiplicamos tu ingreso mensual por 12 meses para proyectar tu ejercicio fiscal.'
-                : 'Ingresa tu ingreso neto anual en dólares o bolívares.'}
+              : activeView === 'labor'
+                ? 'Separa tu remuneración regular, las percepciones accidentales y los aguinaldos para aplicar las exclusiones del Art. 31.'
+                : activeView === 'monthly'
+                  ? 'Multiplicamos tu ingreso mensual por 12 meses para proyectar tu ejercicio fiscal.'
+                  : 'Ingresa tu ingreso neto anual en dólares o bolívares.'}
           </p>
         </div>
 
@@ -226,7 +237,7 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
             onValueChange={handleViewChange}
             options={VIEW_OPTIONS}
           />
-          {activeView !== 'entries' ? (
+          {activeView !== 'entries' && activeView !== 'labor' ? (
             <Segmented
               ariaLabel="Moneda del ingreso anual"
               size="sm"
@@ -323,9 +334,9 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
           ) : (
             <div className="flex flex-col gap-2.5 print:hidden">
               <p className="text-xs leading-relaxed text-ink-muted">
-                Aplicamos automáticamente el desgravamen único (
-                {formatUt(simulation.fiscalParameters.singleDeductionUt)}) y tu rebaja personal (
-                {formatUt(simulation.fiscalParameters.personalRebateUt)}).
+                Aplicamos automáticamente la exención de base de{' '}
+                {formatUt(simulation.fiscalParameters.exemptBaseUt)} (desgravamen único, Art. 58).
+                Puedes optar por desgravámenes detallados con factura (Art. 57).
               </p>
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted">
@@ -347,9 +358,13 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
             </div>
           )}
         </div>
-      ) : (
+      ) : incomeMode === 'entries' ? (
         <div className="mt-4">
           <IncomeEntriesEditor simulation={simulation} />
+        </div>
+      ) : (
+        <div className="mt-5">
+          <LaborIncomeEditor simulation={simulation} />
         </div>
       )}
 
@@ -361,8 +376,8 @@ export function IncomeHero({ simulation }: { simulation: IslrSimulationOutput })
               aria-hidden="true"
             />
             {showLumpSumUsdRateControls
-              ? 'Ajustar tasa BCV o ingresos brutos (Art. 77)'
-              : 'Ingresos brutos distintos (Art. 77)'}
+              ? 'Ajustar tasa BCV o ingresos brutos (Art. 57)'
+              : 'Ingresos brutos distintos (Art. 57)'}
             {hasAdvancedOverride ? (
               <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
             ) : null}

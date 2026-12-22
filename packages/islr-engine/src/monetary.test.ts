@@ -7,9 +7,9 @@ import {
 } from './monetary.js';
 
 const BCV_RATES: readonly BcvRatePoint[] = Object.freeze([
-  Object.freeze({ date: '2026-01-15', rateBs: 55.25 }),
-  Object.freeze({ date: '2026-02-20', rateBs: 60.5 }),
-  Object.freeze({ date: '2026-03-06', rateBs: 65.0 }),
+  Object.freeze({ date: '2026-01-15', currency: 'USD', rateBs: 55.25 }),
+  Object.freeze({ date: '2026-02-20', currency: 'USD', rateBs: 60.5 }),
+  Object.freeze({ date: '2026-03-06', currency: 'USD', rateBs: 65.0 }),
 ]);
 
 const BASE_DATED_CTX: DatedMonetaryResolutionContext = Object.freeze({

@@ -1,4 +1,4 @@
-import type { BcvRatePoint } from '@carlosreyesdev/islr-engine';
+import { type BcvRatePoint, OFFICIAL_FISCAL_PARAMETERS } from '@carlosreyesdev/islr-engine';
 import { describe, expect, it } from 'vitest';
 import {
   createInitialDraft,
@@ -10,38 +10,37 @@ import {
 } from './engine';
 
 const SAMPLE_RATES: BcvRatePoint[] = [
-  { date: '2026-01-30', rateBs: 334.25 },
-  { date: '2026-03-06', rateBs: 372.45 },
+  { date: '2026-01-30', currency: 'USD', rateBs: 334.25 },
+  { date: '2026-03-06', currency: 'USD', rateBs: 372.45 },
 ];
 
 describe('engine draft adapter', () => {
-  it('evaluates lump-sum USD income with official BCV lookup and deductions', () => {
+  it('evaluates lump-sum USD income with official BCV lookup', () => {
     const draft = createInitialDraft('2026-03-06');
     draft.lumpSumIncome = {
-      amount: '1.200,00',
+      amount: '25000',
       currency: 'USD',
       date: '2026-03-06',
       manualRate: '',
     };
-    draft.dependentCount = 2;
 
     const output = evaluateDraft(draft, SAMPLE_RATES);
 
-    expect(output.income.totalBs).toBe(446940);
+    expect(output.income.totalBs).toBe(25000 * 372.45);
     expect(output.referenceRate.rateBs).toBe(372.45);
-    expect(output.result.dependentCount).toBe(2);
+    expect(output.result.filingObligation.isMandatory).toBe(true);
     expect(output.result.outcome).toBe('tax-payable');
     expect(output.result.taxPayableBs).toBeGreaterThan(0);
   });
 
-  it('evaluates entries income mode and itemized housing cap', () => {
+  it('evaluates entries income mode and the Art. 57 housing cap', () => {
     const draft = createInitialDraft('2026-03-06');
     draft.incomeMode = 'entries';
     draft.incomeEntries = [
       {
         id: 'e1',
         description: 'Enero',
-        amount: '500',
+        amount: '5000',
         currency: 'USD',
         date: '2026-01-30',
         manualRate: '',
@@ -49,7 +48,7 @@ describe('engine draft adapter', () => {
       {
         id: 'e2',
         description: 'Marzo',
-        amount: '50000',
+        amount: '500000',
         currency: 'Bs',
         date: '2026-03-06',
         manualRate: '',
@@ -57,7 +56,7 @@ describe('engine draft adapter', () => {
     ];
     draft.deductions.housingType = 'rent';
     draft.deductions.housing = {
-      amount: '60000',
+      amount: '5000000',
       currency: 'Bs',
       date: '2026-03-06',
       manualRate: '',
@@ -66,9 +65,41 @@ describe('engine draft adapter', () => {
     const output = evaluateDraft(draft, SAMPLE_RATES);
 
     expect(output.income.entries).toHaveLength(2);
-    expect(output.income.totalBs).toBe(500 * 334.25 + 50000);
+    expect(output.income.totalBs).toBe(5000 * 334.25 + 500000);
     expect(output.deductions.totals.housing.isCapped).toBe(true);
-    expect(output.deductions.totals.housing.capUt).toBe(800);
+    expect(output.deductions.totals.housing.capUt).toBe(2730);
+  });
+
+  it('evaluates Art. 31 labor mode and derives UT from EUR/BCV when available', () => {
+    const draft = createInitialDraft('2026-03-06');
+    draft.incomeMode = 'labor';
+    draft.fiscalParameters = {
+      ...OFFICIAL_FISCAL_PARAMETERS,
+      utValueBs: 1000,
+    };
+    draft.laborIncome = {
+      regular: { amount: '9000000', currency: 'Bs', manualRate: '' },
+      accidental: { amount: '1000000', currency: 'Bs', manualRate: '' },
+      bonus: { amount: '3000000', currency: 'Bs', manualRate: '' },
+    };
+
+    const output = evaluateDraft(draft, SAMPLE_RATES);
+
+    expect(output.labor.hasEnteredAmount).toBe(true);
+    expect(output.labor.breakdown.accidentalTaxableUt).toBe(1000);
+    expect(output.labor.breakdown.yearEndBonusExemptUt).toBe(2250);
+    expect(output.labor.breakdown.yearEndBonusTaxableUt).toBe(750);
+    expect(output.labor.totalTaxableUt).toBe(10750);
+    expect(output.result.annualNetEnrichmentUt).toBe(10750);
+    expect(output.result.taxPerTariffUt).toBe(94);
+
+    // With EUR series available, the official UT resolves from EUR at fiscal-year close
+    const withEur = evaluateDraft(createInitialDraft('2026-03-06'), [
+      ...SAMPLE_RATES,
+      { date: '2026-03-06', currency: 'EUR', rateBs: 402.45 },
+    ]);
+    expect(withEur.fiscalParameters.utValueBs).toBe(402.45);
+    expect(withEur.fiscalParameters.utReference.basis).toBe('bcv-eur');
   });
 
   it('maps error codes, rate sources, warnings, and filing reasons to Spanish copy', () => {
@@ -78,5 +109,6 @@ describe('engine draft adapter', () => {
       'desgravamen único',
     );
     expect(getFilingObligationCopy('mandatory-net').title).toBe('Declaración obligatoria');
+    expect(getFilingObligationCopy('below-threshold').description).toContain('8.400 UT');
   });
 });

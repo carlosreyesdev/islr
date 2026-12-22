@@ -23,28 +23,28 @@ export function EmptyResultPreview({ simulation }: { simulation: IslrSimulationO
 
   const items = [
     {
-      label: 'Desgravamen único (Art. 60)',
-      ut: formatUt(fiscalParameters.singleDeductionUt),
-      bs: formatBs(fiscalParameters.singleDeductionUt * utBs),
-      usd: toRefUsd(fiscalParameters.singleDeductionUt * utBs),
+      label: 'Desgravamen único / tramo exento (Art. 58)',
+      ut: formatUt(fiscalParameters.exemptBaseUt),
+      bs: formatBs(fiscalParameters.exemptBaseUt * utBs),
+      usd: toRefUsd(fiscalParameters.exemptBaseUt * utBs),
     },
     {
-      label: 'Rebaja personal (Art. 61)',
-      ut: formatUt(fiscalParameters.personalRebateUt),
-      bs: formatBs(fiscalParameters.personalRebateUt * utBs),
-      usd: toRefUsd(fiscalParameters.personalRebateUt * utBs),
-    },
-    {
-      label: 'Umbral neto para declarar (Art. 77)',
+      label: 'Umbral neto para declarar (Art. 75)',
       ut: formatUt(fiscalParameters.filingThresholdNetUt),
       bs: formatBs(fiscalParameters.filingThresholdNetUt * utBs),
       usd: toRefUsd(fiscalParameters.filingThresholdNetUt * utBs),
     },
     {
-      label: 'Umbral bruto para declarar (Art. 77)',
-      ut: formatUt(fiscalParameters.filingThresholdGrossUt),
-      bs: formatBs(fiscalParameters.filingThresholdGrossUt * utBs),
-      usd: toRefUsd(fiscalParameters.filingThresholdGrossUt * utBs),
+      label: 'Tope global de desgravámenes (Art. 57)',
+      ut: formatUt(fiscalParameters.globalDeductionCapUt),
+      bs: formatBs(fiscalParameters.globalDeductionCapUt * utBs),
+      usd: toRefUsd(fiscalParameters.globalDeductionCapUt * utBs),
+    },
+    {
+      label: 'Tope global por enfermedad catastrófica (Art. 57)',
+      ut: formatUt(fiscalParameters.globalCatastrophicDeductionCapUt),
+      bs: formatBs(fiscalParameters.globalCatastrophicDeductionCapUt * utBs),
+      usd: toRefUsd(fiscalParameters.globalCatastrophicDeductionCapUt * utBs),
     },
   ];
 
@@ -98,8 +98,8 @@ export function EmptyResultPreview({ simulation }: { simulation: IslrSimulationO
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="text-sm font-semibold text-ink">Referencia fiscal vigente</span>
               <span className="text-xs text-ink-muted tabular-nums">
-                Umbrales Art. 77 · {formatUt(fiscalParameters.filingThresholdNetUt)} neto ·{' '}
-                {formatUt(fiscalParameters.singleDeductionUt)} único
+                Art. 75 · {formatUt(fiscalParameters.filingThresholdNetUt)} neto ·{' '}
+                {formatUt(fiscalParameters.exemptBaseUt)} exento
               </span>
             </div>
           </div>
@@ -151,8 +151,8 @@ export function ResultCard({ simulation }: { simulation: IslrSimulationOutput })
 
   const regimeLabel =
     result.deductionRegime === 'itemized'
-      ? 'Desgravamen detallado (Art. 59)'
-      : `Desgravamen único (${formatUt(result.configuredDeductionUt)})`;
+      ? 'Desgravamen detallado (Art. 57)'
+      : `Desgravamen único (${formatUt(simulation.fiscalParameters.exemptBaseUt)})`;
 
   const usdEntriesWithRate = simulation.income.entries.filter(
     (entry) => entry.currency === 'USD' && entry.effectiveRateBs !== null && entry.amountBs > 0,
@@ -211,7 +211,7 @@ export function ResultCard({ simulation }: { simulation: IslrSimulationOutput })
               <span>Tasa efectiva</span>
               <HelpTip
                 label="Ayuda sobre tasa efectiva"
-                text="Porcentaje real de tu enriquecimiento neto anual que representa el impuesto del ejercicio, después de aplicar desgravámenes, sustraendo y rebajas."
+                text="Porcentaje real de tu enriquecimiento neto anual que representa el impuesto del ejercicio, después de aplicar el tramo exento, desgravámenes y sustraendo."
               />
             </dt>
             <dd className="font-mono text-sm font-semibold text-ink">

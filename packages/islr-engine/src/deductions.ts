@@ -17,16 +17,13 @@ import {
 
 export type DeductionRegimeSelection = 'auto' | 'single' | 'itemized';
 export type HousingDeductionType = 'none' | 'mortgage' | 'rent';
-export type UncappedDeductionCategoryKey = 'education' | 'hcmInsurance' | 'medicalServices';
-export type HousingDeductionCategoryKey = 'mortgage' | 'rent';
-export type ItemizedDeductionFieldKey = UncappedDeductionCategoryKey | HousingDeductionCategoryKey;
+export type ItemizedDeductionCategoryKey = 'education' | 'health' | 'housing' | 'food' | 'clothing';
 
-export interface ResolvedHousingTotals {
-  type: HousingDeductionType;
-  capUt: number;
-  capBs: number;
+export interface ResolvedDeductionCategoryTotals {
   enteredBs: number;
   enteredUt: number;
+  capUt: number;
+  capBs: number;
   allowedBs: number;
   allowedUt: number;
   excessBs: number;
@@ -34,18 +31,48 @@ export interface ResolvedHousingTotals {
   isCapped: boolean;
 }
 
+export interface ResolvedHousingTotals extends ResolvedDeductionCategoryTotals {
+  type: HousingDeductionType;
+}
+
 export interface ItemizedDeductionAmountsBs {
   educationBs: number;
-  hcmInsuranceBs: number;
-  medicalServicesBs: number;
+  healthBs: number;
+  /** Certified catastrophic, rare, orphan or highly complex disease expenses present (Art. 57 num. 2). */
+  catastrophicHealth: boolean;
   housingType: HousingDeductionType;
   housingAmountBs: number;
+  foodBs: number;
+  clothingBs: number;
 }
 
 export interface ItemizedDeductionTotals {
+  education: ResolvedDeductionCategoryTotals;
+  health: ResolvedDeductionCategoryTotals;
   housing: ResolvedHousingTotals;
+  food: ResolvedDeductionCategoryTotals;
+  clothing: ResolvedDeductionCategoryTotals;
+  catastrophicHealth: boolean;
+
   totalEnteredBs: number;
   totalEnteredUt: number;
+
+  /** Sum of individually capped categories, before the Art. 57 global joint limit. */
+  totalAllowedByCategoryBs: number;
+  totalAllowedByCategoryUt: number;
+
+  /** Lesser of the statutory global cap and 50% (or configured %) of gross taxable income. */
+  globalCapUt: number;
+  globalCapBs: number;
+  statutoryGlobalCapUt: number;
+  statutoryGlobalCapBs: number;
+  grossIncomeGlobalCapBs: number;
+  isGlobalCapLimitedByGrossIncome: boolean;
+
+  globalCapApplied: boolean;
+  globalExcessBs: number;
+  globalExcessUt: number;
+
   totalAllowedBs: number;
   totalAllowedUt: number;
   totalEnteredUsd: number | null;
@@ -58,10 +85,8 @@ export type ComparisonRecommendation = 'itemized' | 'single' | 'tie-zero-tax' | 
 export interface DeductionComparisonInput {
   fiscalParameters: FiscalParameters;
   annualNetEnrichmentBs: number;
-  annualGrossIncomeBs?: number | null;
   itemizedDeductions: Pick<ItemizedDeductionTotals, 'totalAllowedUt' | 'totalAllowedBs'>;
   regimeSelection: DeductionRegimeSelection;
-  dependentCount: number;
   credits: TaxCreditsBreakdown;
   globalReferenceRateBs: number | null;
 }
@@ -82,43 +107,31 @@ export interface DeductionComparisonResult {
   manualSelectionPenaltyBs: number;
   manualSelectionPenaltyUt: number;
   manualSelectionPenaltyUsd: number | null;
-  deductionDeltaUt: number;
-  deductionDeltaBs: number;
 }
 
-/**
- * Evaluates Art. 59 primary residence housing deduction cap (mortgage interest or rent).
- */
-export function evaluateHousingDeductionCap(
-  housingType: HousingDeductionType,
-  enteredBsInput: number,
-  fiscalParameters: Pick<FiscalParameters, 'utValueBs' | 'mortgageInterestCapUt' | 'rentCapUt'>,
-): ResolvedHousingTotals {
-  if (housingType === 'none') {
-    return {
-      type: 'none',
-      capUt: 0,
-      capBs: 0,
-      enteredBs: 0,
-      enteredUt: 0,
-      allowedBs: 0,
-      allowedUt: 0,
-      excessBs: 0,
-      excessUt: 0,
-      isCapped: false,
-    };
-  }
+function emptyCategoryTotals(): ResolvedDeductionCategoryTotals {
+  return {
+    enteredBs: 0,
+    enteredUt: 0,
+    capUt: 0,
+    capBs: 0,
+    allowedBs: 0,
+    allowedUt: 0,
+    excessBs: 0,
+    excessUt: 0,
+    isCapped: false,
+  };
+}
 
-  const utValueBs = safeNonNegative(fiscalParameters.utValueBs);
+function resolveCappedCategory(
+  enteredBsInput: number,
+  capUtInput: number,
+  utValueBsInput: number,
+): ResolvedDeductionCategoryTotals {
+  const utValueBs = safeNonNegative(utValueBsInput);
   const enteredBs = roundBs(safeNonNegative(enteredBsInput));
   const enteredUt = bsToUt(enteredBs, utValueBs);
-  const capUt = roundUt(
-    safeNonNegative(
-      housingType === 'mortgage'
-        ? fiscalParameters.mortgageInterestCapUt
-        : fiscalParameters.rentCapUt,
-    ),
-  );
+  const capUt = roundUt(safeNonNegative(capUtInput));
   const capBs = utToBs(capUt, utValueBs);
   const isCapped = enteredUt > capUt || enteredBs > capBs;
 
@@ -128,11 +141,10 @@ export function evaluateHousingDeductionCap(
   const excessBs = isCapped ? roundBs(Math.max(0, enteredBs - allowedBs)) : 0;
 
   return {
-    type: housingType,
-    capUt,
-    capBs,
     enteredBs,
     enteredUt,
+    capUt,
+    capBs,
     allowedBs,
     allowedUt,
     excessBs,
@@ -142,33 +154,119 @@ export function evaluateHousingDeductionCap(
 }
 
 /**
- * Aggregates Art. 59 itemized deductions from pure Bs amounts, applying housing caps.
+ * Evaluates the Art. 57 housing deduction cap (mortgage interest or rent + condominium).
+ */
+export function evaluateHousingDeductionCap(
+  housingType: HousingDeductionType,
+  enteredBsInput: number,
+  fiscalParameters: Pick<FiscalParameters, 'utValueBs' | 'housingCapUt'>,
+): ResolvedHousingTotals {
+  if (housingType === 'none') {
+    return { type: 'none', ...emptyCategoryTotals() };
+  }
+
+  return {
+    type: housingType,
+    ...resolveCappedCategory(
+      enteredBsInput,
+      fiscalParameters.housingCapUt,
+      fiscalParameters.utValueBs,
+    ),
+  };
+}
+
+/**
+ * Aggregates Art. 57 detailed deductions from pure Bs amounts, applying individual caps,
+ * the global joint cap (50% of gross taxable income or statutory multiple), and the
+ * catastrophic-disease regime.
  */
 export function evaluateItemizedDeductionTotals(
   amounts: ItemizedDeductionAmountsBs,
-  fiscalParameters: Pick<FiscalParameters, 'utValueBs' | 'mortgageInterestCapUt' | 'rentCapUt'>,
+  fiscalParameters: Pick<
+    FiscalParameters,
+    | 'utValueBs'
+    | 'educationCapUt'
+    | 'healthCapUt'
+    | 'catastrophicHealthCapUt'
+    | 'housingCapUt'
+    | 'foodCapUt'
+    | 'clothingCapUt'
+    | 'globalDeductionCapUt'
+    | 'globalCatastrophicDeductionCapUt'
+    | 'globalDeductionGrossIncomeCapPercent'
+  >,
+  annualGrossIncomeBs: number,
   globalReferenceRateBs: number | null,
 ): ItemizedDeductionTotals {
   const utValueBs = safeNonNegative(fiscalParameters.utValueBs);
   const safeGlobalReferenceRate = positiveRateOrNull(globalReferenceRateBs);
+  const catastrophicHealth = Boolean(amounts.catastrophicHealth);
 
-  const educationBs = roundBs(safeNonNegative(amounts.educationBs));
-  const hcmInsuranceBs = roundBs(safeNonNegative(amounts.hcmInsuranceBs));
-  const medicalServicesBs = roundBs(safeNonNegative(amounts.medicalServicesBs));
+  const education = resolveCappedCategory(
+    amounts.educationBs,
+    fiscalParameters.educationCapUt,
+    utValueBs,
+  );
+  const health = resolveCappedCategory(
+    amounts.healthBs,
+    catastrophicHealth ? fiscalParameters.catastrophicHealthCapUt : fiscalParameters.healthCapUt,
+    utValueBs,
+  );
   const housing = evaluateHousingDeductionCap(
     amounts.housingType,
     amounts.housingAmountBs,
     fiscalParameters,
   );
+  const food = resolveCappedCategory(amounts.foodBs, fiscalParameters.foodCapUt, utValueBs);
+  const clothing = resolveCappedCategory(
+    amounts.clothingBs,
+    fiscalParameters.clothingCapUt,
+    utValueBs,
+  );
 
-  const totalEnteredBs = roundBs(
-    educationBs + hcmInsuranceBs + medicalServicesBs + housing.enteredBs,
-  );
-  const totalAllowedBs = roundBs(
-    educationBs + hcmInsuranceBs + medicalServicesBs + housing.allowedBs,
-  );
+  const categories = [education, health, housing, food, clothing] as const;
+
+  const totalEnteredBs = roundBs(categories.reduce((sum, item) => sum + item.enteredBs, 0));
   const totalEnteredUt = bsToUt(totalEnteredBs, utValueBs);
-  const totalAllowedUt = bsToUt(totalAllowedBs, utValueBs);
+  const totalAllowedByCategoryBs = roundBs(
+    categories.reduce((sum, item) => sum + item.allowedBs, 0),
+  );
+  const totalAllowedByCategoryUt = roundUt(
+    categories.reduce((sum, item) => sum + item.allowedUt, 0),
+  );
+
+  const statutoryGlobalCapUt = roundUt(
+    safeNonNegative(
+      catastrophicHealth
+        ? fiscalParameters.globalCatastrophicDeductionCapUt
+        : fiscalParameters.globalDeductionCapUt,
+    ),
+  );
+  const statutoryGlobalCapBs = utToBs(statutoryGlobalCapUt, utValueBs);
+
+  const grossIncomeBs = roundBs(safeNonNegative(annualGrossIncomeBs));
+  const grossIncomeCapPercent =
+    safeNonNegative(fiscalParameters.globalDeductionGrossIncomeCapPercent) / 100;
+  const grossIncomeGlobalCapBs = roundBs(grossIncomeBs * grossIncomeCapPercent);
+
+  const isGlobalCapLimitedByGrossIncome = grossIncomeGlobalCapBs < statutoryGlobalCapBs;
+  const globalCapBs = isGlobalCapLimitedByGrossIncome
+    ? grossIncomeGlobalCapBs
+    : statutoryGlobalCapBs;
+  const globalCapUt = isGlobalCapLimitedByGrossIncome
+    ? bsToUt(globalCapBs, utValueBs)
+    : statutoryGlobalCapUt;
+
+  const globalCapApplied =
+    totalAllowedByCategoryUt > globalCapUt || totalAllowedByCategoryBs > globalCapBs;
+  const totalAllowedUt = globalCapApplied ? globalCapUt : totalAllowedByCategoryUt;
+  const totalAllowedBs = globalCapApplied ? globalCapBs : totalAllowedByCategoryBs;
+  const globalExcessUt = globalCapApplied
+    ? roundUt(Math.max(0, totalAllowedByCategoryUt - totalAllowedUt))
+    : 0;
+  const globalExcessBs = globalCapApplied
+    ? roundBs(Math.max(0, totalAllowedByCategoryBs - totalAllowedBs))
+    : 0;
 
   const totalEnteredUsd =
     safeGlobalReferenceRate !== null ? bsToUsd(totalEnteredBs, safeGlobalReferenceRate) : null;
@@ -176,9 +274,30 @@ export function evaluateItemizedDeductionTotals(
     safeGlobalReferenceRate !== null ? bsToUsd(totalAllowedBs, safeGlobalReferenceRate) : null;
 
   return {
+    education,
+    health,
     housing,
+    food,
+    clothing,
+    catastrophicHealth,
+
     totalEnteredBs,
     totalEnteredUt,
+
+    totalAllowedByCategoryBs,
+    totalAllowedByCategoryUt,
+
+    globalCapUt,
+    globalCapBs,
+    statutoryGlobalCapUt,
+    statutoryGlobalCapBs,
+    grossIncomeGlobalCapBs,
+    isGlobalCapLimitedByGrossIncome,
+
+    globalCapApplied,
+    globalExcessBs,
+    globalExcessUt,
+
     totalAllowedBs,
     totalAllowedUt,
     totalEnteredUsd,
@@ -188,33 +307,24 @@ export function evaluateItemizedDeductionTotals(
 }
 
 /**
- * Evaluates Single Deduction (Art. 60) vs. Itemized Deductions (Art. 59) through
- * Tarifa N° 1, classifying optimal regime, tie states, and exact savings.
+ * Evaluates Single Deduction (Art. 58 — via 0% first bracket) vs. Detailed Deductions
+ * (Art. 57) through Tarifa N° 1, classifying optimal regime, tie states, and exact savings.
  */
 export function compareDeductionRegimes(
   input: DeductionComparisonInput,
 ): DeductionComparisonResult {
-  const {
-    fiscalParameters,
-    annualNetEnrichmentBs,
-    annualGrossIncomeBs,
-    itemizedDeductions,
-    regimeSelection,
-    dependentCount,
-    credits,
-  } = input;
+  const { fiscalParameters, annualNetEnrichmentBs, itemizedDeductions, regimeSelection, credits } =
+    input;
 
   const safeGlobalReferenceRate = positiveRateOrNull(input.globalReferenceRateBs);
 
   const singleResult = calculateIslr({
     fiscalParameters,
     annualNetEnrichmentBs,
-    annualGrossIncomeBs,
     deduction: {
       regime: 'single',
-      amountUt: fiscalParameters.singleDeductionUt,
+      amountUt: 0,
     },
-    dependentCount,
     credits,
     globalReferenceRateBs: safeGlobalReferenceRate,
   });
@@ -222,13 +332,11 @@ export function compareDeductionRegimes(
   const itemizedResult = calculateIslr({
     fiscalParameters,
     annualNetEnrichmentBs,
-    annualGrossIncomeBs,
     deduction: {
       regime: 'itemized',
       amountUt: itemizedDeductions.totalAllowedUt,
       amountBs: itemizedDeductions.totalAllowedBs,
     },
-    dependentCount,
     credits,
     globalReferenceRateBs: safeGlobalReferenceRate,
   });
@@ -289,12 +397,6 @@ export function compareDeductionRegimes(
       ? 0
       : null;
 
-  const singleDeductionBs = utToBs(fiscalParameters.singleDeductionUt, fiscalParameters.utValueBs);
-  const deductionDeltaUt = roundUt(
-    itemizedDeductions.totalAllowedUt - fiscalParameters.singleDeductionUt,
-  );
-  const deductionDeltaBs = roundBs(itemizedDeductions.totalAllowedBs - singleDeductionBs);
-
   return {
     regimeSelection,
     activeRegime,
@@ -311,7 +413,5 @@ export function compareDeductionRegimes(
     manualSelectionPenaltyBs,
     manualSelectionPenaltyUt,
     manualSelectionPenaltyUsd,
-    deductionDeltaUt,
-    deductionDeltaBs,
   };
 }

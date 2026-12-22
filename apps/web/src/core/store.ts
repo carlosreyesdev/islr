@@ -1,5 +1,4 @@
 import {
-  clampDependentCount,
   type DeductionRegimeSelection,
   type FiscalParameters,
   getCaracasTodayIsoDate,
@@ -16,6 +15,7 @@ import {
   type GrossOverrideDraft,
   type IncomeEntryDraft,
   type IncomeMode,
+  type LaborIncomeDraft,
   type SimulationDraft,
   type UndatedMoneyDraft,
 } from './engine';
@@ -29,7 +29,8 @@ export interface SavedScenario {
   draft: SimulationDraft;
 }
 
-export type UncappedDeductionField = 'education' | 'hcmInsurance' | 'medicalServices';
+export type DeductionCategoryField = 'education' | 'health' | 'food' | 'clothing';
+export type LaborIncomeField = keyof LaborIncomeDraft;
 export type CreditField = keyof CreditsDraft;
 
 export interface CalculatorStoreState {
@@ -44,14 +45,15 @@ export interface CalculatorStoreState {
   updateIncomeEntry: (id: string, patch: Partial<Omit<IncomeEntryDraft, 'id'>>) => void;
   removeIncomeEntry: (id: string) => void;
   restoreIncomeEntry: (entry: IncomeEntryDraft, index: number) => void;
+  updateLaborIncome: (field: LaborIncomeField, patch: Partial<UndatedMoneyDraft>) => void;
   updateGrossOverride: (patch: Partial<GrossOverrideDraft>) => void;
 
   setRegimeSelection: (selection: DeductionRegimeSelection) => void;
-  updateDeduction: (field: UncappedDeductionField, patch: Partial<DatedMoneyDraft>) => void;
+  updateDeduction: (field: DeductionCategoryField, patch: Partial<DatedMoneyDraft>) => void;
+  setCatastrophicHealth: (checked: boolean) => void;
   setHousingType: (housingType: HousingDeductionType) => void;
   updateHousing: (patch: Partial<DatedMoneyDraft>) => void;
 
-  setDependentCount: (count: number) => void;
   updateCredit: (field: CreditField, patch: Partial<UndatedMoneyDraft>) => void;
 
   setGlobalManualRate: (rate: string) => void;
@@ -76,7 +78,7 @@ function createId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export const STORAGE_KEY = 'islr-calculator-state';
+export const STORAGE_KEY = 'islr-calculator-state-v2';
 
 export function isDraftPristine(draft: SimulationDraft): boolean {
   const hasLumpSum =
@@ -85,15 +87,21 @@ export function isDraftPristine(draft: SimulationDraft): boolean {
   const hasEntries = draft.incomeEntries.some(
     (entry) => entry.amount.trim().length > 0 || entry.manualRate.trim().length > 0,
   );
+  const hasLaborIncome =
+    draft.laborIncome.regular.amount.trim().length > 0 ||
+    draft.laborIncome.accidental.amount.trim().length > 0 ||
+    draft.laborIncome.bonus.amount.trim().length > 0;
   const hasGrossOverride =
     draft.annualGrossIncomeOverride.enabled ||
     draft.annualGrossIncomeOverride.amount.trim().length > 0;
   const hasDeductions =
     draft.deductions.regimeSelection !== 'auto' ||
+    draft.deductions.catastrophicHealth ||
     draft.deductions.housingType !== 'none' ||
     draft.deductions.education.amount.trim().length > 0 ||
-    draft.deductions.hcmInsurance.amount.trim().length > 0 ||
-    draft.deductions.medicalServices.amount.trim().length > 0 ||
+    draft.deductions.health.amount.trim().length > 0 ||
+    draft.deductions.food.amount.trim().length > 0 ||
+    draft.deductions.clothing.amount.trim().length > 0 ||
     draft.deductions.housing.amount.trim().length > 0;
   const hasCredits =
     draft.credits.withholdings.amount.trim().length > 0 ||
@@ -103,9 +111,9 @@ export function isDraftPristine(draft: SimulationDraft): boolean {
   return !(
     hasLumpSum ||
     hasEntries ||
+    hasLaborIncome ||
     hasGrossOverride ||
     hasDeductions ||
-    draft.dependentCount > 0 ||
     hasCredits ||
     draft.globalManualRate.trim().length > 0 ||
     draft.fiscalParameters !== null
@@ -212,6 +220,17 @@ export const useCalculatorStore = create<CalculatorStoreState>()(
           };
         }),
 
+      updateLaborIncome: (field, patch) =>
+        set((state) => ({
+          draft: {
+            ...state.draft,
+            laborIncome: {
+              ...state.draft.laborIncome,
+              [field]: { ...state.draft.laborIncome[field], ...patch },
+            },
+          },
+        })),
+
       updateGrossOverride: (patch) =>
         set((state) => ({
           draft: {
@@ -245,6 +264,17 @@ export const useCalculatorStore = create<CalculatorStoreState>()(
           },
         })),
 
+      setCatastrophicHealth: (catastrophicHealth) =>
+        set((state) => ({
+          draft: {
+            ...state.draft,
+            deductions: {
+              ...state.draft.deductions,
+              catastrophicHealth,
+            },
+          },
+        })),
+
       setHousingType: (housingType) =>
         set((state) => ({
           draft: {
@@ -264,14 +294,6 @@ export const useCalculatorStore = create<CalculatorStoreState>()(
               ...state.draft.deductions,
               housing: { ...state.draft.deductions.housing, ...patch },
             },
-          },
-        })),
-
-      setDependentCount: (count) =>
-        set((state) => ({
-          draft: {
-            ...state.draft,
-            dependentCount: clampDependentCount(count),
           },
         })),
 
@@ -370,7 +392,7 @@ export const useCalculatorStore = create<CalculatorStoreState>()(
     }),
     {
       name: STORAGE_KEY,
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         draft: state.draft,

@@ -19,6 +19,7 @@ import {
   type UndatedMonetaryInput,
 } from '@carlosreyesdev/islr-engine';
 import { parseDraftNumber, parseOptionalPositiveRate } from './format';
+import { resolveEffectiveFiscalParameters } from './ut';
 
 export interface DatedMoneyDraft {
   amount: string;
@@ -45,10 +46,12 @@ export interface GrossOverrideDraft extends UndatedMoneyDraft {
 export interface DeductionsDraft {
   regimeSelection: DeductionRegimeSelection;
   education: DatedMoneyDraft;
-  hcmInsurance: DatedMoneyDraft;
-  medicalServices: DatedMoneyDraft;
+  health: DatedMoneyDraft;
+  catastrophicHealth: boolean;
   housingType: HousingDeductionType;
   housing: DatedMoneyDraft;
+  food: DatedMoneyDraft;
+  clothing: DatedMoneyDraft;
 }
 
 export interface CreditsDraft {
@@ -57,15 +60,21 @@ export interface CreditsDraft {
   priorCredits: UndatedMoneyDraft;
 }
 
-export type IncomeMode = 'lump-sum' | 'entries';
+export interface LaborIncomeDraft {
+  regular: UndatedMoneyDraft;
+  accidental: UndatedMoneyDraft;
+  bonus: UndatedMoneyDraft;
+}
+
+export type IncomeMode = 'lump-sum' | 'entries' | 'labor';
 
 export interface SimulationDraft {
   incomeMode: IncomeMode;
   lumpSumIncome: DatedMoneyDraft;
   incomeEntries: IncomeEntryDraft[];
+  laborIncome: LaborIncomeDraft;
   annualGrossIncomeOverride: GrossOverrideDraft;
   deductions: DeductionsDraft;
-  dependentCount: number;
   credits: CreditsDraft;
   globalManualRate: string;
   fiscalParameters: FiscalParameters | null;
@@ -114,6 +123,11 @@ export function createInitialDraft(
     incomeMode: 'lump-sum',
     lumpSumIncome: createDatedMoneyDraft(defaultDate, 'USD'),
     incomeEntries: [createIncomeEntryDraft('income-1', defaultDate, 'USD', 'Salario / honorarios')],
+    laborIncome: {
+      regular: createUndatedMoneyDraft('Bs'),
+      accidental: createUndatedMoneyDraft('Bs'),
+      bonus: createUndatedMoneyDraft('Bs'),
+    },
     annualGrossIncomeOverride: {
       enabled: false,
       ...createUndatedMoneyDraft('Bs'),
@@ -121,12 +135,13 @@ export function createInitialDraft(
     deductions: {
       regimeSelection: 'auto',
       education: createDatedMoneyDraft(defaultDate, 'Bs'),
-      hcmInsurance: createDatedMoneyDraft(defaultDate, 'Bs'),
-      medicalServices: createDatedMoneyDraft(defaultDate, 'Bs'),
+      health: createDatedMoneyDraft(defaultDate, 'Bs'),
+      catastrophicHealth: false,
       housingType: 'none',
       housing: createDatedMoneyDraft(defaultDate, 'Bs'),
+      food: createDatedMoneyDraft(defaultDate, 'Bs'),
+      clothing: createDatedMoneyDraft(defaultDate, 'Bs'),
     },
-    dependentCount: 0,
     credits: {
       withholdings: createUndatedMoneyDraft('Bs'),
       advances: createUndatedMoneyDraft('Bs'),
@@ -164,15 +179,26 @@ export function toSimulationInput(
 ): IslrSimulationInput {
   const globalRate = parseOptionalPositiveRate(draft.globalManualRate);
   const income: IslrSimulationInput['income'] =
-    draft.incomeMode === 'entries'
+    draft.incomeMode === 'labor'
+      ? { amount: 0, currency: 'Bs' }
+      : draft.incomeMode === 'entries'
+        ? {
+            entries: draft.incomeEntries.map((entry) => ({
+              id: entry.id,
+              description: entry.description,
+              ...toDatedMonetaryInput(entry),
+            })),
+          }
+        : toDatedMonetaryInput(draft.lumpSumIncome);
+
+  const laborIncome: IslrSimulationInput['laborIncome'] =
+    draft.incomeMode === 'labor'
       ? {
-          entries: draft.incomeEntries.map((entry) => ({
-            id: entry.id,
-            description: entry.description,
-            ...toDatedMonetaryInput(entry),
-          })),
+          regularPermanent: toUndatedMonetaryInput(draft.laborIncome.regular),
+          accidentalNonPermanent: toUndatedMonetaryInput(draft.laborIncome.accidental),
+          yearEndBonus: toUndatedMonetaryInput(draft.laborIncome.bonus),
         }
-      : toDatedMonetaryInput(draft.lumpSumIncome);
+      : null;
 
   const housing =
     draft.deductions.housingType === 'none'
@@ -183,22 +209,24 @@ export function toSimulationInput(
         };
 
   return {
-    fiscalParameters: draft.fiscalParameters,
+    fiscalParameters: resolveEffectiveFiscalParameters(draft.fiscalParameters, bcvRates),
     bcvRates,
     globalReferenceRateBs:
       globalRate.value !== null && !globalRate.isInvalid ? globalRate.value : null,
     income,
+    laborIncome,
     annualGrossIncomeOverride: draft.annualGrossIncomeOverride.enabled
       ? toUndatedMonetaryInput(draft.annualGrossIncomeOverride)
       : null,
     deductions: {
       regimeSelection: draft.deductions.regimeSelection,
       education: toDatedMonetaryInput(draft.deductions.education),
-      hcmInsurance: toDatedMonetaryInput(draft.deductions.hcmInsurance),
-      medicalServices: toDatedMonetaryInput(draft.deductions.medicalServices),
+      health: toDatedMonetaryInput(draft.deductions.health),
+      catastrophicHealth: draft.deductions.catastrophicHealth,
+      food: toDatedMonetaryInput(draft.deductions.food),
+      clothing: toDatedMonetaryInput(draft.deductions.clothing),
       housing,
     },
-    dependentCount: draft.dependentCount,
     credits: {
       withholdings: toUndatedMonetaryInput(draft.credits.withholdings),
       advances: toUndatedMonetaryInput(draft.credits.advances),
@@ -256,7 +284,7 @@ export function getRateSourceLabel(source: AppliedRateSource | CreditRateSource)
 export function getWarningMessage(warning: SimulationWarning): string {
   switch (warning.code) {
     case 'gross-income-below-net':
-      return 'El ingreso bruto anual (Art. 77) es menor al enriquecimiento neto calculado.';
+      return 'El ingreso bruto anual (tope global Art. 57) es menor al enriquecimiento neto calculado.';
     case 'suboptimal-manual-regime':
       return warning.detail === 'itemized'
         ? 'Seleccionaste desgravamen único manualmente, pero los desgravámenes detallados te generan menor impuesto.'
@@ -273,30 +301,20 @@ export function getFilingObligationCopy(reason: FilingObligationReason): {
   switch (reason) {
     case 'no-income':
       return {
-        title: 'Sin ingresos registrados',
-        description: 'Ingresa tus percepciones anuales para evaluar la obligación de declarar.',
+        title: 'Sin enriquecimiento neto registrado',
+        description:
+          'Ingresa tus percepciones anuales para evaluar la obligación de declarar y calcular el impuesto.',
       };
     case 'below-threshold':
       return {
         title: 'No obligado a declarar',
         description:
-          'No supera los umbrales del Art. 77 (1.000 UT de enriquecimiento neto ni 1.500 UT de ingresos brutos).',
+          'No supera el umbral de 8.400 UT de enriquecimiento global neto anual (Art. 75).',
       };
     case 'mandatory-net':
       return {
         title: 'Declaración obligatoria',
-        description: 'Supera el umbral de 1.000 UT de enriquecimiento neto anual (Art. 77).',
-      };
-    case 'mandatory-gross':
-      return {
-        title: 'Declaración obligatoria',
-        description: 'Supera el umbral de 1.500 UT de ingresos brutos anuales (Art. 77).',
-      };
-    case 'mandatory-both':
-      return {
-        title: 'Declaración obligatoria',
-        description:
-          'Supera ambos umbrales del Art. 77 (enriquecimiento neto > 1.000 UT e ingresos brutos > 1.500 UT).',
+        description: 'Supera el umbral de 8.400 UT de enriquecimiento global neto anual (Art. 75).',
       };
   }
 }

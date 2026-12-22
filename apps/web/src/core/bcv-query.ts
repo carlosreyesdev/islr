@@ -1,4 +1,5 @@
 import {
+  type BcvCurrency,
   type BcvRatePoint,
   getCaracasTodayIsoDate,
   getLatestBcvRate,
@@ -10,6 +11,7 @@ import { z } from 'zod';
 
 const BcvPointSchema = z.object({
   date: z.string(),
+  currency: z.enum(['USD', 'EUR']),
   rateBs: z.number(),
 });
 
@@ -32,13 +34,21 @@ const DolarApiHistoricalSchema = z.array(
 
 export interface BcvRatesData {
   rates: BcvRatePoint[];
-  latest: BcvRatePoint | null;
+  latestUsd: BcvRatePoint | null;
+  latestEur: BcvRatePoint | null;
   source: 'live' | 'snapshot' | 'empty';
   liveError: boolean;
 }
 
-const LIVE_OFFICIAL_URL = 'https://ve.dolarapi.com/v1/dolares/oficial';
-const LIVE_HISTORICAL_URL = 'https://ve.dolarapi.com/v1/historicos/dolares/oficial';
+const LIVE_OFFICIAL_URLS: Record<BcvCurrency, string> = {
+  USD: 'https://ve.dolarapi.com/v1/dolares/oficial',
+  EUR: 'https://ve.dolarapi.com/v1/euros/oficial',
+};
+
+const LIVE_HISTORICAL_URLS: Record<BcvCurrency, string> = {
+  USD: 'https://ve.dolarapi.com/v1/historicos/dolares/oficial',
+  EUR: 'https://ve.dolarapi.com/v1/historicos/euros/oficial',
+};
 
 async function fetchJsonWithTimeout(
   url: string,
@@ -85,10 +95,13 @@ async function loadLocalSnapshot(signal?: AbortSignal): Promise<BcvRatePoint[]> 
   }
 }
 
-async function loadLiveRates(signal?: AbortSignal): Promise<BcvRatePoint[]> {
+async function loadLiveCurrencyRates(
+  currency: BcvCurrency,
+  signal?: AbortSignal,
+): Promise<BcvRatePoint[]> {
   const [officialResult, historicalResult] = await Promise.allSettled([
-    fetchJsonWithTimeout(LIVE_OFFICIAL_URL, 5000, signal),
-    fetchJsonWithTimeout(LIVE_HISTORICAL_URL, 6000, signal),
+    fetchJsonWithTimeout(LIVE_OFFICIAL_URLS[currency], 5000, signal),
+    fetchJsonWithTimeout(LIVE_HISTORICAL_URLS[currency], 6000, signal),
   ]);
 
   const livePoints: BcvRatePoint[] = [];
@@ -97,7 +110,11 @@ async function loadLiveRates(signal?: AbortSignal): Promise<BcvRatePoint[]> {
     const parsedHistory = DolarApiHistoricalSchema.safeParse(historicalResult.value);
     if (parsedHistory.success) {
       for (const item of parsedHistory.data) {
-        livePoints.push({ date: toIsoDateOnly(item.fecha), rateBs: item.promedio });
+        livePoints.push({
+          date: toIsoDateOnly(item.fecha),
+          currency,
+          rateBs: item.promedio,
+        });
       }
     }
   }
@@ -107,12 +124,21 @@ async function loadLiveRates(signal?: AbortSignal): Promise<BcvRatePoint[]> {
     if (parsedOfficial.success) {
       livePoints.push({
         date: toIsoDateOnly(parsedOfficial.data.fechaActualizacion),
+        currency,
         rateBs: parsedOfficial.data.promedio,
       });
     }
   }
 
   return normalizeBcvRatePoints(livePoints);
+}
+
+async function loadLiveRates(signal?: AbortSignal): Promise<BcvRatePoint[]> {
+  const [usdPoints, eurPoints] = await Promise.all([
+    loadLiveCurrencyRates('USD', signal),
+    loadLiveCurrencyRates('EUR', signal),
+  ]);
+  return normalizeBcvRatePoints([...usdPoints, ...eurPoints]);
 }
 
 export async function fetchBcvRates(signal?: AbortSignal): Promise<BcvRatesData> {
@@ -126,7 +152,8 @@ export async function fetchBcvRates(signal?: AbortSignal): Promise<BcvRatesData>
 
   return {
     rates: merged,
-    latest: getLatestBcvRate(merged),
+    latestUsd: getLatestBcvRate(merged, 'USD'),
+    latestEur: getLatestBcvRate(merged, 'EUR'),
     source: hasLive ? 'live' : merged.length > 0 ? 'snapshot' : 'empty',
     liveError: !hasLive,
   };

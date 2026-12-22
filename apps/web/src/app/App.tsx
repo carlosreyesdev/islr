@@ -24,6 +24,7 @@ export function App() {
 
   const hasResult =
     simulation.income.totalBs > 0 ||
+    simulation.labor.hasEnteredAmount ||
     simulation.credits.totalBs > 0 ||
     simulation.warnings.length > 0;
 

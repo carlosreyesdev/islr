@@ -2,20 +2,12 @@ import type { IslrSimulationOutput } from '@carlosreyesdev/islr-engine';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
 import { ChevronDown, Sliders } from 'lucide-react';
 import { formatBs } from '../../core/format';
-import { useCalculatorStore } from '../../core/store';
 import { AppTabsList, AppTabsPanel, AppTabsTab, Tabs } from '../../ui/tabs';
-import { RebatesAndCreditsEditor } from '../adjustments/AdjustmentsEditor';
+import { CreditsEditor } from '../adjustments/AdjustmentsEditor';
 import { DeductionsEditor } from '../deductions/DeductionsEditor';
 
 export function CustomizeCollapsible({ simulation }: { simulation: IslrSimulationOutput }) {
-  const dependentCount = useCalculatorStore((state) => state.draft.dependentCount);
-
   const summaryBits: string[] = [
-    dependentCount === 0
-      ? '0 cargas'
-      : dependentCount === 1
-        ? '1 carga'
-        : `${dependentCount} cargas`,
     simulation.comparison.activeRegime === 'itemized'
       ? 'Desgravamen detallado'
       : 'Desgravamen único',
@@ -63,12 +55,12 @@ export function CustomizeCollapsible({ simulation }: { simulation: IslrSimulatio
           <div className="border-t border-border px-5 py-4">
             <Tabs defaultValue="credits">
               <AppTabsList aria-label="Opciones para personalizar el cálculo">
-                <AppTabsTab value="credits">Cargas y créditos</AppTabsTab>
+                <AppTabsTab value="credits">Créditos</AppTabsTab>
                 <AppTabsTab value="deductions">Desgravámenes</AppTabsTab>
               </AppTabsList>
 
               <AppTabsPanel value="credits">
-                <RebatesAndCreditsEditor simulation={simulation} />
+                <CreditsEditor simulation={simulation} />
               </AppTabsPanel>
 
               <AppTabsPanel value="deductions">
