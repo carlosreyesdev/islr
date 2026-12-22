@@ -145,7 +145,7 @@ export function MoneyField(props: MoneyFieldProps) {
             </InputGroup>
           )}
           {hint && errorMessages.length === 0 ? (
-            <FieldDescription className="text-xs leading-relaxed text-ink-muted">
+            <FieldDescription className="text-xs leading-relaxed text-ink-muted text-pretty">
               {hint}
             </FieldDescription>
           ) : null}

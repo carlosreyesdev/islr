@@ -48,6 +48,7 @@ function CategoryField({ field, label, hint, helpText, category, simulation }: C
     <div className="flex flex-col gap-2.5">
       <MoneyField
         dated
+        grouping
         label={label}
         hint={hint}
         helpText={helpText}
@@ -57,7 +58,7 @@ function CategoryField({ field, label, hint, helpText, category, simulation }: C
       />
 
       {category.enteredUt > 0 || category.capUt > 0 ? (
-        <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-subtle p-3.5 text-xs tabular-nums">
+        <div className="flex flex-col gap-2 border-t border-border/70 pt-2.5 text-xs tabular-nums">
           <AppMeter
             label={`Uso del tope de ${label.toLowerCase()}`}
             value={categoryRatio(category)}
@@ -181,7 +182,7 @@ export function DeductionsEditor({ simulation }: { simulation: IslrSimulationOut
       ) : null}
 
       <div className="flex flex-col gap-5 border-t border-border pt-4">
-        <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-subtle p-3.5 text-xs tabular-nums">
+        <div className="flex flex-col gap-2 border-y border-border py-3 text-xs tabular-nums">
           <AppMeter
             label="Límite global de desgravámenes (Art. 57)"
             value={globalCapRatio}
@@ -258,6 +259,7 @@ export function DeductionsEditor({ simulation }: { simulation: IslrSimulationOut
             <>
               <MoneyField
                 dated
+                grouping
                 label={
                   deductions.housingType === 'mortgage'
                     ? 'Intereses hipotecarios'
@@ -273,7 +275,7 @@ export function DeductionsEditor({ simulation }: { simulation: IslrSimulationOut
                 onChange={updateHousing}
               />
 
-              <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-subtle p-3.5 text-xs tabular-nums">
+              <div className="flex flex-col gap-2 border-t border-border/70 pt-2.5 text-xs tabular-nums">
                 <AppMeter
                   label="Uso del tope legal de vivienda"
                   value={

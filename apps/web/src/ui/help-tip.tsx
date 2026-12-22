@@ -16,7 +16,7 @@ export function HelpTip({ label, text, className }: HelpTipProps) {
         aria-label={label}
         title={label}
         className={cn(
-          "relative inline-flex h-[1.15em] w-[1.15em] shrink-0 items-center justify-center rounded-full align-[-0.18em] text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring cursor-pointer before:absolute before:-inset-2.5 before:content-['']",
+          "relative inline-flex h-[1.15em] w-[1.15em] shrink-0 items-center justify-center rounded-full align-[-0.18em] text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring cursor-pointer before:absolute before:-inset-3 before:content-['']",
           className,
         )}
       >

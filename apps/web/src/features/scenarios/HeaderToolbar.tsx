@@ -143,17 +143,18 @@ export function HeaderToolbar({
             </h1>
             <p className="truncate font-mono text-xs text-ink-muted tabular-nums">
               <span className="sm:hidden">
-                UT&nbsp;{simulation.fiscalParameters.utValueBs} · BCV{' '}
+                UT {Math.round(simulation.fiscalParameters.utValueBs).toLocaleString('es-VE')} · USD{' '}
                 {simulation.referenceRate.rateBs !== null
-                  ? simulation.referenceRate.rateBs.toLocaleString('es-VE', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })
+                  ? Math.round(simulation.referenceRate.rateBs).toLocaleString('es-VE')
                   : '—'}
               </span>
               <span className="hidden sm:inline">
-                UT Bs.&nbsp;{simulation.fiscalParameters.utValueBs} · BCV{' '}
-                {formatRate(simulation.referenceRate.rateBs)}
+                UT Bs.{' '}
+                {simulation.fiscalParameters.utValueBs.toLocaleString('es-VE', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}{' '}
+                · BCV {formatRate(simulation.referenceRate.rateBs)}
               </span>
             </p>
           </div>

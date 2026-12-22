@@ -19,6 +19,7 @@ export function LaborIncomeEditor({ simulation }: { simulation: IslrSimulationOu
 
       <div className="flex flex-col gap-5">
         <MoneyField
+          grouping
           label="Remuneración regular y permanente"
           hint="Sueldos, salarios y demás ingresos devengados de forma regular y permanente en el año."
           helpText="Incluye la remuneración anual fija, comisiones regulares y demás percepciones permanentes del trabajo dependiente, sin viáticos ni prestaciones sociales."
@@ -28,6 +29,7 @@ export function LaborIncomeEditor({ simulation }: { simulation: IslrSimulationOu
         />
 
         <MoneyField
+          grouping
           label="Percepciones accidentales o no permanentes"
           hint={`No gravadas mientras, sumadas a tu remuneración regular, no superen ${formatUt(labor.breakdown.accidentalExemptLimitUt)}; el exceso queda gravado.`}
           helpText="Bonos únicos, comisiones extraordinarias y otras percepciones no permanentes. La exención se limita al espacio que quede de la fracción básica exenta después de tu remuneración regular."
@@ -37,6 +39,7 @@ export function LaborIncomeEditor({ simulation }: { simulation: IslrSimulationOu
         />
 
         <MoneyField
+          grouping
           label="Aguinaldos y bonificaciones de fin de año"
           hint={`Excluidos hasta 0,25 veces tu remuneración regular (${formatBs(breakdown.yearEndBonusExemptLimitBs)} en tu caso); el exceso tributa íntegramente.`}
           helpText="Aguinaldos, bonificaciones de fin de año y conceptos similares. El exceso sobre el 25% de la remuneración anual regular se incorpora íntegramente al enriquecimiento neto gravable."
@@ -47,7 +50,7 @@ export function LaborIncomeEditor({ simulation }: { simulation: IslrSimulationOu
       </div>
 
       {labor.hasEnteredAmount ? (
-        <div className="rounded-xl border border-border bg-surface-subtle p-3.5 text-xs tabular-nums">
+        <div className="border-t border-border pt-3.5 text-xs tabular-nums">
           <dl className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-ink-muted">Total laboral anual</dt>

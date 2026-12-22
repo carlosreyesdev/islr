@@ -56,12 +56,10 @@ export function EmptyResultPreview({ simulation }: { simulation: IslrSimulationO
           className="flex items-baseline justify-between gap-3 py-3 text-xs tabular-nums"
         >
           <dt className="text-ink-muted">{item.label}</dt>
-          <dd className="text-right font-mono">
+          <dd className="flex shrink-0 flex-col items-end font-mono">
             <span className="font-semibold text-ink">{item.ut}</span>
-            <span className="block text-ink-muted">
-              {item.bs}
-              {item.usd ? ` · ${item.usd}` : ''}
-            </span>
+            <span className="text-ink-muted">{item.bs}</span>
+            {item.usd ? <span className="text-ink-muted">{item.usd}</span> : null}
           </dd>
         </div>
       ))}
@@ -238,14 +236,13 @@ export function ResultCard({ simulation }: { simulation: IslrSimulationOutput })
         </dl>
 
         <div className="mt-4 flex flex-col gap-2 border-t border-border pt-3.5 text-xs leading-relaxed text-ink-muted">
-          <p className="text-pretty">
-            <strong className="font-semibold text-ink">{filingCopy.title}</strong> · {regimeLabel}.
-            <HelpTip
-              label={`Ayuda sobre ${filingCopy.title}`}
-              text={filingCopy.description}
-              className="ml-1"
-            />
-          </p>
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-pretty">
+            <span>
+              <strong className="font-semibold text-ink">{filingCopy.title}</strong> · {regimeLabel}
+              .
+            </span>
+            <HelpTip label={`Ayuda sobre ${filingCopy.title}`} text={filingCopy.description} />
+          </div>
 
           {breakdown.rates.nextBracketMargin ? (
             <p className="tabular-nums">
